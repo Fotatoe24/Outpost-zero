@@ -4,7 +4,7 @@ extends Control
 
 signal building_selected(definition: BuildingDefinition)
 
-const STATUS_SECONDS := 2.5
+const STATUS_SECONDS := 3.0
 const ICON_WIDTH := 64
 const SELECTED_COLOR := Color("ffd84a")
 const BUTTON_SIZE := Vector2(96.0, 100.0)
