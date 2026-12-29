@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## The player's items and the simulation speed.
+## The player's items, the simulation speed and whether building is free.
 
 const ICON_SIZE := Vector2(32.0, 32.0)
 
@@ -10,6 +10,7 @@ var _counts: Dictionary[StringName, Label] = {}
 
 @onready var _items: HBoxContainer = %Items
 @onready var _speed: Label = %Speed
+@onready var _free_building: Label = %FreeBuilding
 
 
 func _ready() -> void:
@@ -27,6 +28,7 @@ func _ready() -> void:
 		_counts[item.id] = count
 	runner.simulation.player_inventory.changed.connect(_update_items)
 	runner.speed_changed.connect(_update_speed)
+	runner.free_building_changed.connect(_free_building.set_visible)
 	_update_items()
 	_update_speed(runner.speed)
 

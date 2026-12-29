@@ -9,6 +9,8 @@ extends Resource
 @export var footprint := Vector2i.ONE
 ## Solid buildings block the player.
 @export var solid: bool = true
+## Item ID -> amount. Given back in full when it is removed.
+@export var cost: Dictionary[StringName, int] = {}
 
 @export_group("Sprites")
 ## One sprite sheet, or four if the building rotates. Rotations go clockwise:
@@ -28,6 +30,8 @@ extends Resource
 @export var output_capacity: int = 0
 ## Items of any kind it can hold. Only for storage buildings.
 @export var storage_capacity: int = 0
+## Belts neither load nor empty it, and waiting for input is not a problem.
+@export var hand_loaded: bool = false
 
 @export_group("Belt")
 ## 0 if it is not a belt.

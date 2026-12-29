@@ -8,6 +8,10 @@ script = ExtResource("1")
 id = &"drill"
 display_name = "Drill"
 footprint = Vector2i(2, 2)
+cost = Dictionary[StringName, int]({
+&"mechanical_component": 3,
+&"stone": 5
+})
 sprites = Array[Texture2D]([ExtResource("2")])
 frame_count = 4
 solid = true

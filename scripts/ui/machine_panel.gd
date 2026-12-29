@@ -122,6 +122,8 @@ func _refresh() -> void:
 		_status.modulate = IDLE_COLOR
 	else:
 		_status.text = STATUS_TEXT[_machine.status]
+		if _machine.status == MachineState.Status.IDLE and _machine.definition.hand_loaded:
+			_status.text = "Idle, insert items to start"
 		match _machine.status:
 			MachineState.Status.WORKING:
 				_status.modulate = WORKING_COLOR
@@ -167,10 +169,7 @@ func _refresh_network() -> void:
 
 func _is_in_reach(building: PlacedBuilding) -> bool:
 	var feet: Vector2 = Grid.screen_to_grid(player.global_position)
-	var footprint := Rect2(building.get_footprint())
-	var nearest: Vector2 = feet.clamp(footprint.position, footprint.end)
-	var distance: Vector2 = (feet - nearest).abs()
-	return maxf(distance.x, distance.y) <= runner.simulation.player_settings.reach
+	return Grid.get_distance(feet, building.get_footprint()) <= runner.simulation.player_settings.reach
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:

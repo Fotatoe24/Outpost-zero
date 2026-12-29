@@ -4,7 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-starting_items = Dictionary[StringName, int]({
-&"coal": 20
-})
+starting_items = Dictionary[StringName, int]({})
 reach = 3.0
+gather_reach = 1.0

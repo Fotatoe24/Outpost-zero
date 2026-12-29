@@ -27,7 +27,7 @@ func _ready() -> void:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = ICON_SIZE
 	add_child(icon)
-	_count.custom_minimum_size.x = 130.0
+	_count.custom_minimum_size.x = 205.0
 	add_child(_count)
 	if _can_insert:
 		_insert_buttons = [_add_button("+1", "Insert one"), _add_button("+All", "Insert all")]

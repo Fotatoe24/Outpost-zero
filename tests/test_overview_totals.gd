@@ -74,7 +74,7 @@ func _advance(ticks: int) -> void:
 
 func _check(moment: String) -> void:
 	_overview._refresh()
-	for item: ItemDefinition in ItemCatalog.get_all():
+	for item: ItemDefinition in Diagnostics.get_machine_items():
 		var made: int = 0
 		var used: int = 0
 		for id: int in _simulation.machines:

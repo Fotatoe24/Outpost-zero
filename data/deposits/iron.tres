@@ -8,4 +8,5 @@ script = ExtResource("1")
 id = &"iron"
 display_name = "Iron deposit"
 item_id = &"iron_ore"
+hand_seconds = 1.5
 sprite = ExtResource("2")

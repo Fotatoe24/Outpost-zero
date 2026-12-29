@@ -6,7 +6,10 @@ extends RefCounted
 ## 1: buildings only. 2: adds machine contents and the player's inventory.
 ## 3: adds items on belts.
 ## 4: adds the last minute of production history.
-const VERSION := 4
+## 5: adds gatherables that aren't full, and which buildings were free.
+const VERSION := 5
+## What new games started with in version 1, which didn't save it.
+const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
 
 static func save_game(simulation: Simulation, path: String) -> Error:
@@ -41,18 +44,17 @@ static func load_game(simulation: Simulation, path: String) -> Error:
 		return ERR_FILE_CORRUPT
 	if version < 1 or version > VERSION:
 		return ERR_FILE_UNRECOGNIZED
-	_upgrade(contents, int(version), simulation.player_settings)
+	_upgrade(contents, int(version))
 	return OK if simulation.load_dictionary(contents) else ERR_FILE_CORRUPT
 
 
-static func _upgrade(contents: Dictionary, version: int, settings: PlayerSettings) -> void:
+static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 2:
-		var items: Dictionary = {}
-		for item_id: StringName in settings.starting_items:
-			items[String(item_id)] = float(settings.starting_items[item_id])
 		contents["machines"] = []
-		contents["player_inventory"] = items
+		contents["player_inventory"] = VERSION_1_ITEMS
 	if version < 3:
 		contents["belts"] = []
 	if version < 4:
 		contents["second_ticks"] = 0.0
+	if version < 5:
+		contents["gatherables"] = []

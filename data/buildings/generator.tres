@@ -10,6 +10,10 @@ script = ExtResource("1")
 id = &"generator"
 display_name = "Generator"
 footprint = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"stone": 10,
+&"scrap": 10
+})
 sprites = Array[Texture2D]([ExtResource("2")])
 frame_count = 1
 solid = true

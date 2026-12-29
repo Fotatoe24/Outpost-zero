@@ -21,7 +21,7 @@ var _stopped_buttons: Dictionary[int, Button] = {}
 
 
 func _ready() -> void:
-	for item: ItemDefinition in ItemCatalog.get_all():
+	for item: ItemDefinition in Diagnostics.get_machine_items():
 		_add_item_label(item.display_name)
 		_item_labels[item.id] = [_add_item_label(""), _add_item_label("")]
 	hide()

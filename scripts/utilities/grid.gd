@@ -63,6 +63,22 @@ static func clamp_to_map(screen_position: Vector2, margin: float) -> Vector2:
 	return grid_to_screen(screen_to_grid(screen_position).clamp(low, Vector2(MAP_SIZE) - low))
 
 
+## Distance in tiles from a grid position to the nearest edge of a footprint, or
+## 0 inside it. Diagonals count like straight lines.
+static func get_distance(grid_position: Vector2, footprint: Rect2i) -> float:
+	var area := Rect2(footprint)
+	var distance: Vector2 = (grid_position - grid_position.clamp(area.position, area.end)).abs()
+	return maxf(distance.x, distance.y)
+
+
+## Scrambles a tile coordinate into a non-negative number that is always the
+## same for that tile. Different salts give unrelated numbers.
+static func hash_tile(tile: Vector2i, salt: int = 0) -> int:
+	var value: int = (tile.x * 73856093) ^ (tile.y * 19349663) ^ (salt * 83492791)
+	value = ((value ^ (value >> 13)) * 1274126177) & 0x7fffffff
+	return value ^ (value >> 16)
+
+
 ## Every tile inside a footprint.
 static func get_footprint_tiles(footprint: Rect2i) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []

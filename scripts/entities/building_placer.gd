@@ -93,7 +93,9 @@ func _update_preview() -> void:
 		range_outline.show_range(footprint, _definition.power_range)
 	else:
 		range_outline.hide()
-	_color = VALID_COLOR if building_manager.can_place(_definition, tile) else INVALID_COLOR
+	var is_affordable: bool = building_manager.runner.simulation.get_missing_items(_definition).is_empty()
+	var is_valid: bool = is_affordable and building_manager.can_place(_definition, tile)
+	_color = VALID_COLOR if is_valid else INVALID_COLOR
 	_sprite.modulate = Color(_color, SPRITE_ALPHA)
 	queue_redraw()
 
@@ -110,7 +112,11 @@ func _place() -> void:
 func _place_at(tile: Vector2i) -> void:
 	if not building_manager.can_place(_definition, tile):
 		return
-	var building: PlacedBuilding = building_manager.data.place(_definition, tile, _get_rotation())
+	var simulation: Simulation = building_manager.runner.simulation
+	var building: PlacedBuilding = simulation.place_building(_definition, tile, _get_rotation())
+	if building == null:
+		build_bar.show_missing(simulation.get_missing_items(_definition))
+		return
 	if _is_dragging:
 		_dragged[tile] = building.id
 

@@ -1,0 +1,90 @@
+class_name Gathering
+extends RefCounted
+## The player gathering by hand, from the nearest tree, rock or scrap pile, or
+## else from a deposit.
+
+const NO_TILE := Vector2i(-1, -1)
+
+## What would be gathered now, or NO_TILE if nothing is in reach.
+var target: Vector2i = NO_TILE
+## Ticks spent on the current item, and ticks it takes.
+var progress: int = 0
+var duration: int = 1
+
+var _gatherables: GatherableData
+var _world_data: WorldData
+var _buildings: BuildingData
+var _inventory: Inventory
+
+
+func _init(
+	gatherables: GatherableData, world_data: WorldData, buildings: BuildingData, inventory: Inventory
+) -> void:
+	_gatherables = gatherables
+	_world_data = world_data
+	_buildings = buildings
+	_inventory = inventory
+
+
+## `position` is in grid units and `reach` in tiles.
+func tick(position: Vector2, reach: float, is_active: bool) -> void:
+	# While gathering, the target stays the same until it is empty or too far.
+	var is_target_kept: bool = is_active and progress > 0 and _can_gather(target, position, reach)
+	if not is_target_kept:
+		progress = 0
+		target = _find_target(position, reach)
+	if not is_active or target == NO_TILE:
+		progress = 0
+		return
+	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
+	var deposit: DepositDefinition = _world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
+	var seconds: float = gatherable.definition.seconds_per_item if gatherable != null else deposit.hand_seconds
+	duration = maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
+	progress += 1
+	if progress < duration:
+		return
+	progress = 0
+	if gatherable != null:
+		_inventory.add(gatherable.definition.item_id, 1)
+		_gatherables.take(gatherable)
+	else:
+		_inventory.add(deposit.item_id, 1)
+
+
+func reset() -> void:
+	progress = 0
+	target = NO_TILE
+
+
+func _can_gather(tile: Vector2i, position: Vector2, reach: float) -> bool:
+	# The distance comes last because it is the slowest to check.
+	if not _gatherables.is_blocked(tile) and not _is_open_deposit(tile):
+		return false
+	return Grid.get_distance(position, Rect2i(tile, Vector2i.ONE)) <= reach
+
+
+func _is_open_deposit(tile: Vector2i) -> bool:
+	if not Grid.is_tile_in_map(tile):
+		return false
+	return _world_data.get_deposit_index(tile) >= 0 and _buildings.get_at(tile) == null
+
+
+func _find_target(position: Vector2, reach: float) -> Vector2i:
+	var best: Vector2i = NO_TILE
+	var best_distance: float = INF
+	var is_best_deposit: bool = true
+	var from := Vector2i((position - Vector2(reach, reach)).floor())
+	var to := Vector2i((position + Vector2(reach, reach)).floor())
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(from, to - from + Vector2i.ONE)):
+		if not _can_gather(tile, position, reach):
+			continue
+		var is_deposit: bool = not _gatherables.is_blocked(tile)
+		var distance: float = position.distance_squared_to(Vector2(tile) + Vector2(0.5, 0.5))
+		var is_better: bool = distance < best_distance
+		if is_deposit != is_best_deposit:
+			is_better = is_best_deposit
+		if is_better:
+			best = tile
+			best_distance = distance
+			is_best_deposit = is_deposit
+	return best

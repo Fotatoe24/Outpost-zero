@@ -5,9 +5,13 @@ extends RefCounted
 ## Loaded on first use. Preloading them could run before ItemDefinition has
 ## compiled, which leaves the resources without their script.
 const PATHS: Array[String] = [
+	"res://data/items/wood.tres",
+	"res://data/items/stone.tres",
+	"res://data/items/scrap.tres",
 	"res://data/items/coal.tres",
 	"res://data/items/iron_ore.tres",
 	"res://data/items/iron_ingot.tres",
+	"res://data/items/mechanical_component.tres",
 ]
 
 static var _definitions: Array[ItemDefinition] = []

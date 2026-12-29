@@ -19,6 +19,9 @@ script = ExtResource("1")
 id = &"conveyor"
 display_name = "Conveyor"
 footprint = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"scrap": 1
+})
 sprites = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
 frame_count = 4
 solid = false

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/workbench.png" id="2"]
+[ext_resource type="Resource" path="res://data/recipes/make_component.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"workbench"
+display_name = "Workbench"
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"wood": 20
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+recipe = ExtResource("3")
+input_capacity = 20
+output_capacity = 10
+hand_loaded = true

@@ -37,7 +37,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		load_game()
 
 
-## A solid building can't be placed on top of the player.
+## Whether a building fits, leaving its cost aside. A solid one can't be placed
+## on top of the player.
 func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	if not runner.simulation.can_place(definition, tile):
 		return false
@@ -66,7 +67,7 @@ func load_game() -> void:
 	var error: Error = SaveManager.load_game(runner.simulation, save_path)
 	match error:
 		OK:
-			_move_player_off_buildings()
+			_move_player_to_free_tile()
 			status_changed.emit("Loaded %d buildings" % data.get_all().size())
 		ERR_FILE_NOT_FOUND:
 			status_changed.emit("No save file yet")
@@ -74,14 +75,15 @@ func load_game() -> void:
 			status_changed.emit("Load failed: %s" % error_string(error))
 
 
-func _move_player_off_buildings() -> void:
-	for building: PlacedBuilding in data.get_all():
-		if building.definition.solid and player.overlaps_footprint(building.get_footprint()):
+func _move_player_to_free_tile() -> void:
+	var standing_on: Vector2i = Grid.screen_to_tile(player.global_position)
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(standing_on, Vector2i.ONE).grow(1)):
+		if runner.simulation.is_solid(tile) and player.overlaps_footprint(Rect2i(tile, Vector2i.ONE)):
 			player.global_position = _find_free_position(player.global_position)
 			return
 
 
-## Center of the nearest tile without a solid building.
+## Center of the nearest tile without anything solid.
 func _find_free_position(from: Vector2) -> Vector2:
 	var best: Vector2 = from
 	var best_distance: float = INF
@@ -90,8 +92,7 @@ func _find_free_position(from: Vector2) -> Vector2:
 		var distance: float = from.distance_squared_to(center)
 		if distance >= best_distance:
 			continue
-		var building: PlacedBuilding = data.get_at(tile)
-		if building == null or not building.definition.solid:
+		if not runner.simulation.is_solid(tile):
 			best = center
 			best_distance = distance
 	return best

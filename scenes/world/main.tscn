@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/entities/belt_item_view.gd" id="11"]
 [ext_resource type="Script" path="res://scripts/entities/status_icon_view.gd" id="12"]
 [ext_resource type="PackedScene" path="res://scenes/ui/factory_overview.tscn" id="13"]
+[ext_resource type="Script" path="res://scripts/systems/gatherable_manager.gd" id="14"]
+[ext_resource type="Script" path="res://scripts/entities/gather_target_view.gd" id="15"]
 
 [node name="Main" type="Node2D"]
 
@@ -43,6 +45,10 @@ world_manager = NodePath("../WorldManager")
 [node name="TileHighlight" type="Node2D" parent="."]
 script = ExtResource("2")
 
+[node name="GatherTargetView" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
+script = ExtResource("15")
+runner = NodePath("../SimulationRunner")
+
 [node name="PowerRangeOutline" type="Node2D" parent="."]
 visible = false
 script = ExtResource("8")
@@ -50,8 +56,15 @@ script = ExtResource("8")
 [node name="Entities" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Player" parent="Entities" instance=ExtResource("3")]
+[node name="Player" parent="Entities" node_paths=PackedStringArray("runner") instance=ExtResource("3")]
 position = Vector2(32, 2064)
+runner = NodePath("../../SimulationRunner")
+
+[node name="GatherableManager" type="Node" parent="." node_paths=PackedStringArray("runner", "world_manager", "view_parent")]
+script = ExtResource("14")
+runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
+view_parent = NodePath("../Entities")
 
 [node name="StatusIcons" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
 script = ExtResource("12")
@@ -69,7 +82,8 @@ range_outline = NodePath("../PowerRangeOutline")
 
 [node name="Interface" type="CanvasLayer" parent="."]
 
-[node name="BuildBar" parent="Interface" instance=ExtResource("6")]
+[node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("6")]
+runner = NodePath("../../SimulationRunner")
 
 [node name="Hud" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("9")]
 runner = NodePath("../../SimulationRunner")

@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody2D
-## Eight-direction movement, walk animation and camera zoom.
+## Eight-direction movement, gathering, walk animation and camera zoom.
 
 ## Horizontal speed in pixels per second. Vertical movement is halved to match
 ## the 2:1 projection, which also makes diagonals follow the tile edges.
@@ -11,6 +11,8 @@ const MAP_MARGIN := 0.5
 ## Going below 0.75 would show unloaded chunks (see WorldManager.LOAD_RADIUS).
 const ZOOM_LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0, 3.0]
 const WALK_FRAMES_PER_SECOND := 8.0
+
+@export var runner: SimulationRunner
 
 var _zoom_index: int = 1
 var _walk_time: float = 0.0
@@ -33,6 +35,8 @@ func _physics_process(delta: float) -> void:
 	velocity = direction * ISOMETRIC_SCALE * SPEED
 	move_and_slide()
 	global_position = Grid.clamp_to_map(global_position, MAP_MARGIN)
+	runner.simulation.player_position = Grid.screen_to_grid(global_position)
+	runner.simulation.is_gathering = Input.is_action_pressed("gather")
 	_animate(direction, delta)
 
 

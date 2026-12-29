@@ -17,37 +17,43 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) is complete.
+The factory prototype (tech stack document, section 7) and MVP step 1 (gathering, building costs, Workbench) are complete.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
-- **Buildings:** drill and smelter (2x2), storage, generator and conveyor (1x1). Definitions are in `data/buildings`.
+- **Gathering:** trees, rocks and scrap piles (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
+- **Buildings:** drill and smelter (2x2), Workbench, storage, generator and conveyor (1x1). Definitions, including costs, are in `data/buildings`.
+- **Costs:** paid from the player's inventory and refunded in full on removal. Buildings placed with free building refund nothing.
+- **Workbench:** 2 iron ingots into 1 Mechanical Component, no power, loaded and emptied by hand only (`hand_loaded`).
 - **Production:** drills mine the deposit they stand on, smelters turn iron ore into ingots, generators burn coal. Recipes are in `data/recipes`.
 - **Power:** generators with coal and overlapping ranges form one network. In a shortage, the oldest buildings (lowest IDs) are served first.
 - **Conveyors:** 1 tile per second, 2 items per tile, with corners, side joins and queues. Machines only load belts that point directly away from them.
-- **Player:** eight-direction movement, unlimited inventory, starts with 20 coal, uses buildings within 3 tiles (`data/player.tres`).
+- **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
-Not built yet: costs, gathering, survival, research, and everything else in the design document.
+Not built yet: survival, research, and everything else in the design document.
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | WASD or arrow keys | Walk (also returns the camera to the player) |
+| E (hold) | Gather from the nearest tree, rock, scrap pile or deposit |
 | Mouse wheel | Zoom |
 | Left click | Place the selected building, or open a nearby building's panel |
 | Left click and drag | Place a line of conveyors |
 | R | Rotate conveyors |
-| X | Remove the building under the mouse and take its items |
+| X | Remove the building under the mouse, and take its items and cost |
 | Right click or Esc | Leave build mode, close panels |
 | Tab | Factory overview |
 | T | Toggle 10x speed, for testing |
+| F2 | Toggle free building, for testing (debug builds only) |
 | F6 / F9 | Save / load |
 
 ## Code structure
 
 - `Simulation` owns all game state and advances only through `tick()`, 10 times per game second. `SimulationRunner` calls it.
 - Scenes and UI read the simulation and never keep their own copy of its state. `Diagnostics` holds the rate and explanation logic the UI shows.
+- Place buildings through `Simulation.place_building()`, which checks and takes the cost. `BuildingData.place()` skips both.
 - All grid/screen conversion goes through `Grid`.
 - Load data resources on first use, as the catalogs do. Preloading them in scripts can run before their class has compiled, which loses their script.
 
@@ -55,11 +61,13 @@ Not built yet: costs, gathering, survival, research, and everything else in the 
 
 Run from the project folder. The exit code is the number of failures.
 
-`godot --headless --path . -s res://tests/test_overview_totals.gd`
+- `godot --headless --path . -s res://tests/test_overview_totals.gd`
+- `godot --headless --fixed-fps 60 --path . -s res://tests/test_gathering_and_costs.gd`
+- `godot --headless --fixed-fps 60 --path . -s res://tests/test_first_drill.gd` plays from an empty inventory to a first drill
 
 ## Saves
 
-- Versioned JSON at `user://buildings.json`, currently version 4 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history.
+- Versioned JSON at `user://buildings.json`, currently version 5 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

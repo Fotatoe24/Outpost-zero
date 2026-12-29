@@ -76,11 +76,13 @@ func is_generator() -> bool:
 
 ## Whether it makes items that belts can carry away.
 func has_products() -> bool:
-	return not is_storage() and not produces.is_empty()
+	return not is_storage() and not definition.hand_loaded and not produces.is_empty()
 
 
 ## Whether a belt can deliver one of this item now.
 func accepts(item_id: StringName) -> bool:
+	if definition.hand_loaded:
+		return false
 	return (is_storage() or consumes.has(item_id)) and input.has_space_for(1)
 
 
@@ -95,7 +97,7 @@ func get_readiness() -> Status:
 		return Status.OUTPUT_FULL
 	for item_id: StringName in consumes:
 		if input.get_count(item_id) < consumes[item_id]:
-			return Status.NO_INPUT
+			return Status.IDLE if definition.hand_loaded else Status.NO_INPUT
 	return Status.WORKING
 
 

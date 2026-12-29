@@ -1,6 +1,6 @@
 class_name WorldData
 extends RefCounted
-## Terrain and deposits for the whole map, stored per chunk. Plain data: it knows
+## Terrain, deposits and gatherables for the whole map. Plain data: it knows
 ## nothing about scenes, visuals or which chunks are currently loaded.
 
 enum Terrain { DIRT, CONCRETE }
@@ -13,6 +13,19 @@ const PATCHES: Dictionary[Rect2i, int] = {
 	Rect2i(54, 60, 6, 6): 0,
 	Rect2i(64, 54, 6, 6): 1,
 }
+
+## Where the player starts.
+const START_TILE := Vector2i(64, 64)
+## Tiles without gatherables around the start and around deposits.
+const START_CLEARANCE := 6
+const DEPOSIT_CLEARANCE := 2
+## Chance per free tile, in tenths of a percent.
+const GATHERABLE_CHANCE := 43
+## Picked for having plenty of everything near the start.
+const LAYOUT_SEED := 68
+
+## Tile -> index into GatherableCatalog, and sprite variant. Never changes.
+var gatherables: Dictionary[Vector2i, Vector2i] = {}
 
 ## Chunk coordinate -> one terrain ID per tile, row by row.
 var _terrain: Dictionary[Vector2i, PackedByteArray] = {}
@@ -27,6 +40,7 @@ func _init() -> void:
 			_deposits[Vector2i(x, y)] = _create_layer(NO_DEPOSIT)
 	for patch: Rect2i in PATCHES:
 		_add_patch(patch, PATCHES[patch])
+	_scatter_gatherables()
 
 
 ## The tile must be inside the map.
@@ -69,3 +83,34 @@ func _add_patch(patch: Rect2i, deposit_index: int) -> void:
 		var at_end: bool = tile.y == patch.position.y or tile.y == last.y
 		if not (at_side and at_end):
 			_deposits[Grid.tile_to_chunk(tile)][_get_index(tile)] = deposit_index + 1
+
+
+## Same result every time. Gatherables never touch, not even at corners, so they
+## can't form walls that trap the player.
+func _scatter_gatherables() -> void:
+	var clear_areas: Array[Rect2i] = [Rect2i(START_TILE, Vector2i.ONE).grow(START_CLEARANCE)]
+	for patch: Rect2i in PATCHES:
+		clear_areas.append(patch.grow(DEPOSIT_CLEARANCE))
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+		if Grid.hash_tile(tile, LAYOUT_SEED * 3 + 1) % 1000 >= GATHERABLE_CHANCE:
+			continue
+		if clear_areas.any(func(area: Rect2i) -> bool: return area.has_point(tile)):
+			continue
+		var is_next_to_other: bool = false
+		for neighbor: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, Vector2i.ONE).grow(1)):
+			is_next_to_other = is_next_to_other or gatherables.has(neighbor)
+		if not is_next_to_other:
+			gatherables[tile] = _choose_gatherable(tile)
+
+
+func _choose_gatherable(tile: Vector2i) -> Vector2i:
+	var definitions: Array[GatherableDefinition] = GatherableCatalog.get_all()
+	var total: int = 0
+	for definition: GatherableDefinition in definitions:
+		total += definition.share
+	var roll: int = Grid.hash_tile(tile, LAYOUT_SEED * 3 + 2) % total
+	var index: int = 0
+	while roll >= definitions[index].share:
+		roll -= definitions[index].share
+		index += 1
+	return Vector2i(index, Grid.hash_tile(tile, LAYOUT_SEED * 3 + 3) % definitions[index].sprites.size())

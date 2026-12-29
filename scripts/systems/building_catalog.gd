@@ -5,6 +5,7 @@ extends RefCounted
 ## Loaded on first use. Preloading them could run before BuildingDefinition has
 ## compiled, which leaves the resources without their script.
 const PATHS: Array[String] = [
+	"res://data/buildings/workbench.tres",
 	"res://data/buildings/drill.tres",
 	"res://data/buildings/smelter.tres",
 	"res://data/buildings/storage.tres",

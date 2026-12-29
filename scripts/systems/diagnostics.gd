@@ -27,6 +27,18 @@ static func is_stopped(machine: MachineState) -> bool:
 	return machine.status != MachineState.Status.NO_INPUT or not machine.history.has_any(MachineState.CYCLES)
 
 
+## Items that some machine can make or use, in display order.
+static func get_machine_items() -> Array[ItemDefinition]:
+	var ids: Array[StringName] = []
+	for deposit: DepositDefinition in DepositCatalog.get_all():
+		ids.append(deposit.item_id)
+	for building: BuildingDefinition in BuildingCatalog.get_all():
+		if building.recipe != null:
+			ids.append_array(building.recipe.inputs.keys())
+			ids.append_array(building.recipe.outputs.keys())
+	return ItemCatalog.get_all().filter(func(item: ItemDefinition) -> bool: return ids.has(item.id))
+
+
 ## Amount of an item all current machines made in the last minute.
 static func get_total_made(simulation: Simulation, item_id: StringName) -> int:
 	var total: int = 0

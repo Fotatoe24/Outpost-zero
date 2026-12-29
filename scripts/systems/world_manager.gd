@@ -46,6 +46,10 @@ func is_chunk_loaded(chunk: Vector2i) -> bool:
 	return _loaded_chunks.has(chunk)
 
 
+func get_loaded_chunks() -> Array[Vector2i]:
+	return _loaded_chunks.keys()
+
+
 func _get_center_chunks() -> Array[Vector2i]:
 	return [
 		Grid.tile_to_chunk(Grid.screen_to_tile(player.global_position)),
@@ -94,18 +98,11 @@ func _get_ground_source(tile: Vector2i) -> int:
 		return GROUND_TEXTURES.size() + deposit
 	if world_data.get_terrain(tile) == WorldData.Terrain.CONCRETE:
 		return CONCRETE_SOURCE
-	var roll: int = _hash_tile(tile) % 100
+	# The same tile always gives the same result, so reloading a chunk keeps it.
+	var roll: int = Grid.hash_tile(tile) % 100
 	if roll < RARE_DIRT_PERCENT:
 		return 2
 	return roll % 2
-
-
-## Scrambles a tile coordinate into a non-negative number. The same tile always
-## gives the same result, so its ground variant survives chunk reloading.
-func _hash_tile(tile: Vector2i) -> int:
-	var value: int = (tile.x * 73856093) ^ (tile.y * 19349663)
-	value = ((value ^ (value >> 13)) * 1274126177) & 0x7fffffff
-	return value ^ (value >> 16)
 
 
 func _create_tile_set() -> TileSet:

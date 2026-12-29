@@ -18,6 +18,11 @@ func get_all() -> Array[PlacedBuilding]:
 	return _buildings.values()
 
 
+## The building must exist.
+func get_by_id(id: int) -> PlacedBuilding:
+	return _buildings[id]
+
+
 ## Returns null if the tile is empty.
 func get_at(tile: Vector2i) -> PlacedBuilding:
 	return _buildings[_occupied[tile]] if _occupied.has(tile) else null
@@ -30,11 +35,13 @@ func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	return true
 
 
-## Returns null if the building doesn't fit.
-func place(definition: BuildingDefinition, tile: Vector2i, rotation: int) -> PlacedBuilding:
+## Returns null if the building doesn't fit. Costs are up to Simulation.
+func place(
+	definition: BuildingDefinition, tile: Vector2i, rotation: int, is_free: bool = false
+) -> PlacedBuilding:
 	if not can_place(definition, tile):
 		return null
-	var building := PlacedBuilding.new(_next_id, definition, tile, rotation)
+	var building := PlacedBuilding.new(_next_id, definition, tile, rotation, is_free)
 	_next_id += 1
 	_add(building)
 	return building
@@ -62,6 +69,7 @@ func to_dictionary() -> Dictionary:
 			"x": building.tile.x,
 			"y": building.tile.y,
 			"rotation": building.rotation,
+			"free": building.is_free,
 		})
 	return {"next_id": _next_id, "buildings": entries}
 
@@ -108,7 +116,9 @@ func _read_building(entry: Dictionary) -> bool:
 	for key: String in ["id", "x", "y", "rotation"]:
 		if not JsonValues.is_whole_number(entry.get(key)):
 			return false
-	if not entry.get("type") is String:
+	# Missing in saves from before version 5.
+	var is_free: Variant = entry.get("free", false)
+	if not entry.get("type") is String or not is_free is bool:
 		return false
 	var id := int(entry["id"])
 	var definition: BuildingDefinition = BuildingCatalog.find(entry["type"])
@@ -120,5 +130,5 @@ func _read_building(entry: Dictionary) -> bool:
 		return false
 	if rotation < 0 or rotation >= definition.get_rotation_count():
 		return false
-	_add(PlacedBuilding.new(id, definition, tile, rotation))
+	_add(PlacedBuilding.new(id, definition, tile, rotation, is_free))
 	return true
