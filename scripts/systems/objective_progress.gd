@@ -13,6 +13,7 @@ const SURVIVED_NIGHT := &"survived_night"
 const HANDS_FREE_MINUTES := &"hands_free_minutes"
 ## Technologies finished in a Research Station.
 const RESEARCHED := &"researched"
+const SEARCHED_RUIN := &"searched_ruin"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
 ## Items the player has had at least once.
@@ -72,8 +73,9 @@ static func get_researched_key(technology_id: StringName) -> StringName:
 	return StringName("researched_%s" % technology_id)
 
 
-static func get_built_on_key(building_id: StringName, deposit_id: StringName) -> StringName:
-	return StringName("built_%s_on_%s" % [building_id, deposit_id])
+## `kind` is one of DepositDefinition.counts_as.
+static func get_built_on_key(building_id: StringName, kind: StringName) -> StringName:
+	return StringName("built_%s_on_%s" % [building_id, kind])
 
 
 func tick() -> void:

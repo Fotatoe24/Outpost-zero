@@ -1,0 +1,31 @@
+class_name RuinManager
+extends Node
+## Shows the ruins the player has found. There are so few that they don't depend
+## on loaded chunks. Must come after `view_parent` in the scene, so that views are
+## ready as soon as they are added.
+
+const VIEW_SCENE: PackedScene = preload("res://scenes/world/ruin.tscn")
+
+@export var runner: SimulationRunner
+## Parent for the views, depth-sorted together with the player.
+@export var view_parent: Node2D
+
+var _views: Dictionary[RuinData.Ruin, RuinView] = {}
+
+
+func _ready() -> void:
+	var simulation: Simulation = runner.simulation
+	for ruin: RuinData.Ruin in simulation.ruins.get_all():
+		_views[ruin] = VIEW_SCENE.instantiate()
+		view_parent.add_child(_views[ruin])
+		_views[ruin].setup(ruin.definition)
+	simulation.ruins.changed.connect(_update.unbind(1))
+	simulation.ruins.replaced.connect(_update)
+	simulation.exploration.revealed.connect(_update.unbind(1))
+	simulation.exploration.replaced.connect(_update)
+	_update()
+
+
+func _update() -> void:
+	for ruin: RuinData.Ruin in _views:
+		_views[ruin].show_state(ruin, runner.simulation.exploration.is_any_explored(ruin.get_footprint()))

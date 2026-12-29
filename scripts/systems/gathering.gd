@@ -1,7 +1,9 @@
 class_name Gathering
 extends RefCounted
 ## The player gathering by hand, from the nearest tree, rock or scrap pile, or
-## else from a deposit.
+## else from a deposit. Also searches ruins.
+
+signal ruin_searched(ruin: RuinData.Ruin)
 
 const NO_TILE := Vector2i(-1, -1)
 
@@ -18,15 +20,21 @@ var _gatherables: GatherableData
 var _world_data: WorldData
 var _buildings: BuildingData
 var _inventory: Inventory
+var _ruins: RuinData
+## Ticks to search a ruin.
+var _search_duration: int
 
 
 func _init(
-	gatherables: GatherableData, world_data: WorldData, buildings: BuildingData, inventory: Inventory
+	gatherables: GatherableData, world_data: WorldData, buildings: BuildingData, inventory: Inventory,
+	ruins: RuinData, search_seconds: float
 ) -> void:
 	_gatherables = gatherables
 	_world_data = world_data
 	_buildings = buildings
 	_inventory = inventory
+	_ruins = ruins
+	_search_duration = maxi(1, roundi(search_seconds * Simulation.TICKS_PER_SECOND))
 
 
 ## `position` is in grid units and `reach` in tiles. Returns the item that was
@@ -39,6 +47,13 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 		target = _find_target(position, reach)
 	if not is_active or target == NO_TILE:
 		progress = 0.0
+		return &""
+	if _ruins.can_search(target):
+		duration = _search_duration
+		progress += 1.0
+		if progress >= duration:
+			progress = 0.0
+			ruin_searched.emit(_ruins.get_at(target))
 		return &""
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
 	var deposit: DepositDefinition = _world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
@@ -55,6 +70,11 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	return item_id
 
 
+## Null if the target isn't a ruin.
+func get_target_ruin() -> RuinData.Ruin:
+	return _ruins.get_at(target)
+
+
 func reset() -> void:
 	progress = 0.0
 	target = NO_TILE
@@ -62,9 +82,14 @@ func reset() -> void:
 
 func _can_gather(tile: Vector2i, position: Vector2, reach: float) -> bool:
 	# The distance comes last because it is the slowest to check.
-	if not _gatherables.is_blocked(tile) and not _is_open_deposit(tile):
+	if not _is_object(tile) and not _is_open_deposit(tile):
 		return false
 	return Grid.get_distance(position, Rect2i(tile, Vector2i.ONE)) <= reach
+
+
+## Whether there is something on a tile, rather than in the ground.
+func _is_object(tile: Vector2i) -> bool:
+	return _gatherables.is_blocked(tile) or _ruins.can_search(tile)
 
 
 func _is_open_deposit(tile: Vector2i) -> bool:
@@ -82,7 +107,7 @@ func _find_target(position: Vector2, reach: float) -> Vector2i:
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(from, to - from + Vector2i.ONE)):
 		if not _can_gather(tile, position, reach):
 			continue
-		var is_deposit: bool = not _gatherables.is_blocked(tile)
+		var is_deposit: bool = not _is_object(tile)
 		var distance: float = position.distance_squared_to(Vector2(tile) + Vector2(0.5, 0.5))
 		var is_better: bool = distance < best_distance
 		if is_deposit != is_best_deposit:

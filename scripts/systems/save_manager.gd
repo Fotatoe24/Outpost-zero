@@ -14,7 +14,8 @@ extends RefCounted
 ## defaults where they are read.
 ## 10: adds research. 11: adds splitters and the charge of batteries.
 ## 12: adds the playtime and where the player is.
-const VERSION := 12
+## 13: adds ruins and what is explored.
+const VERSION := 13
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -110,6 +111,10 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		var ticks: Variant = contents.get("clock")
 		contents["playtime"] = floorf(ticks / Simulation.TICKS_PER_SECOND) if ticks is float else 0.0
 		contents["player_position"] = null
+	if version < 13:
+		# Simulation finds places for the ruins, and works out what was explored.
+		contents["ruins"] = []
+		contents["explored"] = null
 
 
 static func _get_full_needs() -> Dictionary:

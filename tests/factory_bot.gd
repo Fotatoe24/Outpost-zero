@@ -42,7 +42,10 @@ func _start_counting() -> void:
 	_simulation.research.finished.connect(
 		func(technology: TechnologyDefinition) -> void: _report("researched: %s" % technology.display_name)
 	)
-	_simulation.player_died.connect(func(_lost: Dictionary, _is_at_shelter: bool) -> void: _deaths += 1)
+	_simulation.player_died.connect(func(_lost: Dictionary, _is_at_shelter: bool) -> void:
+		_deaths += 1
+		_report("died")
+	)
 
 
 ## Called when the first `count` objectives should be done.

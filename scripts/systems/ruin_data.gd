@@ -1,0 +1,139 @@
+class_name RuinData
+extends RefCounted
+## Every ruin on the map, where it stands and whether it has been searched. They
+## are solid, stay forever and can't be built on.
+
+## A ruin was searched.
+signal changed(ruin: Ruin)
+## Everything was replaced by a saved state.
+signal replaced
+
+
+class Ruin:
+	var definition: RuinDefinition
+	## First tile (lowest X and Y).
+	var tile: Vector2i
+	var is_searched: bool = false
+
+	func get_footprint() -> Rect2i:
+		return Rect2i(tile, definition.footprint)
+
+
+var _ruins: Array[Ruin] = []
+var _by_tile: Dictionary[Vector2i, Ruin] = {}
+
+
+func _init() -> void:
+	for definition: RuinDefinition in RuinCatalog.get_all():
+		var ruin := Ruin.new()
+		ruin.definition = definition
+		ruin.tile = definition.tile
+		_ruins.append(ruin)
+	_index_tiles()
+
+
+func get_all() -> Array[Ruin]:
+	return _ruins
+
+
+## Null if there is none on this tile.
+func get_at(tile: Vector2i) -> Ruin:
+	return _by_tile.get(tile)
+
+
+func can_search(tile: Vector2i) -> bool:
+	return _by_tile.has(tile) and not _by_tile[tile].is_searched
+
+
+func get_searched_count() -> int:
+	return _ruins.filter(func(ruin: Ruin) -> bool: return ruin.is_searched).size()
+
+
+func mark_searched(ruin: Ruin) -> void:
+	ruin.is_searched = true
+	changed.emit(ruin)
+
+
+func copy_from(other: RuinData) -> void:
+	for index: int in _ruins.size():
+		_ruins[index].tile = other._ruins[index].tile
+		_ruins[index].is_searched = other._ruins[index].is_searched
+	_index_tiles()
+	replaced.emit()
+
+
+func to_array() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for ruin: Ruin in _ruins:
+		entries.append({
+			"id": String(ruin.definition.id), "x": ruin.tile.x, "y": ruin.tile.y, "searched": ruin.is_searched
+		})
+	return entries
+
+
+## Returns false if the saved values are invalid. Unknown ruins are skipped.
+## Those that aren't in the save get a place where nothing is in the way, so that
+## adding ruins never breaks saves.
+func read(entries: Variant, world_data: WorldData, buildings: BuildingData) -> bool:
+	if not entries is Array:
+		return false
+	var saved: Dictionary[StringName, Dictionary] = {}
+	for entry: Variant in entries:
+		if not entry is Dictionary or not entry.get("id") is String or not entry.get("searched") is bool:
+			return false
+		if not JsonValues.is_whole_number(entry.get("x")) or not JsonValues.is_whole_number(entry.get("y")):
+			return false
+		if saved.has(StringName(entry["id"])):
+			return false
+		saved[StringName(entry["id"])] = entry
+	_by_tile.clear()
+	var added: Array[Ruin] = []
+	for ruin: Ruin in _ruins:
+		if not saved.has(ruin.definition.id):
+			added.append(ruin)
+			continue
+		var entry: Dictionary = saved[ruin.definition.id]
+		ruin.tile = Vector2i(int(entry["x"]), int(entry["y"]))
+		ruin.is_searched = entry["searched"]
+		for tile: Vector2i in Grid.get_footprint_tiles(ruin.get_footprint()):
+			if not Grid.is_tile_in_map(tile) or buildings.get_at(tile) != null or _by_tile.has(tile):
+				return false
+			_by_tile[tile] = ruin
+	for ruin: Ruin in added:
+		ruin.tile = _find_place(ruin.definition, world_data, buildings)
+		_index_tiles_of(ruin)
+	return true
+
+
+## The nearest place with nothing on it or right beside it, so that a ruin never
+## closes a path.
+func _find_place(definition: RuinDefinition, world_data: WorldData, buildings: BuildingData) -> Vector2i:
+	var near: Vector2i = definition.tile
+	var best: Vector2i = near
+	var best_distance: int = -1
+	var inside := Rect2i(Vector2i.ONE, Grid.MAP_SIZE - definition.footprint - Vector2i.ONE)
+	for tile: Vector2i in Grid.get_footprint_tiles(inside):
+		var distance: int = near.distance_squared_to(tile)
+		if best_distance >= 0 and distance >= best_distance:
+			continue
+		var is_free: bool = Grid.get_footprint_tiles(Rect2i(tile, definition.footprint).grow(1)).all(
+			func(covered: Vector2i) -> bool:
+				if buildings.get_at(covered) != null or _by_tile.has(covered):
+					return false
+				return not world_data.gatherables.has(covered) and world_data.get_deposit_index(covered) < 0
+		)
+		if is_free:
+			best = tile
+			best_distance = distance
+	return best
+
+
+func _index_tiles() -> void:
+	_by_tile.clear()
+	for ruin: Ruin in _ruins:
+		_index_tiles_of(ruin)
+
+
+func _index_tiles_of(ruin: Ruin) -> void:
+	for tile: Vector2i in Grid.get_footprint_tiles(ruin.get_footprint()):
+		_by_tile[tile] = ruin

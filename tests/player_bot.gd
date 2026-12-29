@@ -52,11 +52,29 @@ func _mine(item_id: StringName, amount: int) -> void:
 	await _hold_gather(item_id, amount)
 
 
+## Not if all that is left is something else in the ground.
+func _is_worth_gathering(item_id: StringName) -> bool:
+	var target: Vector2i = _simulation.gathering.target
+	if target == Gathering.NO_TILE or _simulation.gatherables.is_blocked(target):
+		return target != Gathering.NO_TILE
+	var deposit: DepositDefinition = _simulation.world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
+	return deposit != null and deposit.item_id == item_id
+
+
+## Walks to the front of a ruin and searches it.
+func _search_ruin(tile: Vector2i) -> void:
+	await _look_after_player()
+	await _walk_to(tile + Vector2i(1, 2))
+	_set_key(KEY_E, true)
+	await _wait_until(func() -> bool: return _simulation.ruins.get_at(tile).is_searched)
+	_set_key(KEY_E, false)
+
+
 ## Until there are enough, or nothing is left here.
 func _hold_gather(item_id: StringName, amount: int) -> void:
 	_set_key(KEY_E, true)
 	await _wait(3)
-	while _simulation.gathering.target != Gathering.NO_TILE and _is_in_time():
+	while _is_worth_gathering(item_id) and _is_in_time():
 		if _simulation.player_inventory.get_count(item_id) >= amount:
 			break
 		await _wait(1)

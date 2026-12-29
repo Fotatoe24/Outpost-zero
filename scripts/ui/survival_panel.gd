@@ -27,6 +27,7 @@ const WARNINGS: Dictionary[Survival.Need, String] = {
 const LOSING_HEALTH := "Losing health! "
 const NIGHT_NOTICE := "Night is coming. Stay near a lit campfire."
 const SLEEP_HINT := "Hold E to sleep until morning."
+const SEARCH_HINT := "Hold E to search the %s."
 const NOTICE_SECONDS := 10.0
 const DEATH_SECONDS := 8.0
 const ICON_SIDE := 24.0
@@ -38,6 +39,8 @@ const BLINKS_PER_SECOND := 2.0
 
 ## The warning or hint shown now.
 var _message: String = ""
+## Hints are no reason to worry, so they make no sound.
+var _is_hint: bool = false
 var _bars: Dictionary[Survival.Need, ColorBar] = {}
 
 @onready var _grid: GridContainer = %Needs
@@ -71,7 +74,7 @@ func _process(_delta: float) -> void:
 	if message != _message:
 		_message = message
 		build_bar.show_warning(message)
-		if not message.is_empty() and message != SLEEP_HINT:
+		if not message.is_empty() and not _is_hint:
 			warned.emit()
 
 
@@ -95,6 +98,7 @@ func _consume(need: Survival.Need, full_message: String, missing_message: String
 
 
 func _get_message(simulation: Simulation) -> String:
+	_is_hint = false
 	var warning: int = simulation.survival.get_warning()
 	if simulation.survival.is_losing_health():
 		return LOSING_HEALTH + WARNINGS[warning]
@@ -103,7 +107,12 @@ func _get_message(simulation: Simulation) -> String:
 	if warning >= 0:
 		return WARNINGS[warning]
 	if simulation.can_sleep() and not simulation.is_sleeping:
+		_is_hint = true
 		return SLEEP_HINT
+	var ruin: RuinData.Ruin = simulation.gathering.get_target_ruin()
+	if ruin != null and not simulation.is_gathering:
+		_is_hint = true
+		return SEARCH_HINT % ruin.definition.display_name.to_lower()
 	return ""
 
 

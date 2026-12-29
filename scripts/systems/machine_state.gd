@@ -58,6 +58,8 @@ var research: Research
 
 ## What it gathers from, or null.
 var gather_area: GatherArea
+## What a drill stands on. Null for other buildings.
+var deposit: DepositDefinition
 
 ## Item ID -> how many of the inputs came by conveyor. Those are used up first.
 var conveyed_input: Dictionary[StringName, int] = {}
@@ -86,9 +88,9 @@ static var _stop_keys: Dictionary[Status, StringName] = {
 }
 
 
-## `deposit` is what lies under the building, or null.
+## `p_deposit` is what lies under the building, or null.
 func _init(
-	p_building: PlacedBuilding, deposit: DepositDefinition,
+	p_building: PlacedBuilding, p_deposit: DepositDefinition,
 	p_gather_area: GatherArea = null, p_research: Research = null
 ) -> void:
 	building = p_building
@@ -105,6 +107,7 @@ func _init(
 		research = p_research
 		follow_research()
 	elif definition.is_drill():
+		deposit = p_deposit
 		duration = _get_duration(definition.mining_seconds)
 		if deposit != null:
 			produces[deposit.item_id] = 1
@@ -355,6 +358,8 @@ func _find_recipe() -> void:
 ## `seconds` is without upgrades.
 func _get_duration(seconds: float) -> int:
 	var normal: float = building.get_cycle_seconds(seconds) * Simulation.TICKS_PER_SECOND
+	if deposit != null:
+		normal /= deposit.drill_speed
 	return maxi(1, roundi(normal if produces.is_empty() else normal / speed))
 
 

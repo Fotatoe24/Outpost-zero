@@ -61,6 +61,18 @@ var _actions: Dictionary[StringName, Callable] = {
 		for index: int in 6:
 			smelter.add_from_belt(&"iron_ore")
 		_run_ticks(simulation, 610),
+	&"find_ruin": func(simulation: Simulation) -> void:
+		var ruin: RuinData.Ruin = simulation.ruins.get_all().filter(
+			func(one: RuinData.Ruin) -> bool: return not one.is_searched
+		)[0]
+		simulation.player_position = Vector2(ruin.tile) + Vector2(1.0, 2.5)
+		simulation.is_gathering = true
+		_run_ticks(simulation, 51)
+		simulation.is_gathering = false,
+	&"build_rich_drill": func(simulation: Simulation) -> void:
+		simulation.player_position = Vector2(16.5, 22.5)
+		simulation.tick()
+		_build(simulation, &"drill", Vector2i(18, 17)),
 	&"build_research_station": func(simulation: Simulation) -> void:
 		_build(simulation, &"research_station", Vector2i(65, 65)),
 	&"research_technology": func(simulation: Simulation) -> void:
@@ -129,7 +141,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 27 and _actions.size() == 27, "27 objectives, all tested")
+	_expect(all.size() == 29 and _actions.size() == 29, "29 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -158,7 +170,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 27
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 29
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 
@@ -394,7 +406,7 @@ func _test_interface() -> void:
 	await _wait(170)
 	_expect(panel._title.text.begins_with("Done"), "still there after 2.8 s")
 	await _wait(20)
-	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 27", "then the next one")
+	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 29", "then the next one")
 	simulation.progress.add(&"gathered_stone", 12)
 	simulation.progress.add(&"gathered_scrap", 4)
 	simulation.progress.add(&"built_workbench")

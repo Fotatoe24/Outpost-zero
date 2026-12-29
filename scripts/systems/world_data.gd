@@ -8,7 +8,8 @@ enum Terrain { DIRT, CONCRETE }
 ## Chunks store an index into DepositCatalog plus one.
 const NO_DEPOSIT := 0
 
-## Handcrafted patches near the start: area -> index into DepositCatalog.
+## Handcrafted patches near the start: area -> index into DepositCatalog. The
+## gatherables were scattered around them, so changing these would move those.
 const PATCHES: Dictionary[Rect2i, int] = {
 	Rect2i(54, 60, 6, 6): 0,
 	Rect2i(64, 54, 6, 6): 1,
@@ -28,6 +29,8 @@ const ADDED_SEED := 1008
 
 ## Tile -> index into GatherableCatalog, and sprite variant. Never changes.
 var gatherables: Dictionary[Vector2i, Vector2i] = {}
+## Every patch, also the far ones: area -> index into DepositCatalog.
+var patches: Dictionary[Rect2i, int] = PATCHES.duplicate()
 
 ## Chunk coordinate -> one terrain ID per tile, row by row.
 var _terrain: Dictionary[Vector2i, PackedByteArray] = {}
@@ -43,6 +46,10 @@ func _init() -> void:
 	for patch: Rect2i in PATCHES:
 		_add_patch(patch, PATCHES[patch])
 	_scatter_gatherables()
+	var settings: ExplorationSettings = load("res://data/exploration.tres")
+	for patch: Rect2i in settings.patches:
+		patches[patch] = DepositCatalog.find_index(settings.patches[patch])
+		_add_patch(patch, patches[patch])
 
 
 ## The tile must be inside the map.

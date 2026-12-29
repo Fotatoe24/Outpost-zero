@@ -16,6 +16,8 @@ var _views: Dictionary[Vector2i, GatherableView] = {}
 func _ready() -> void:
 	var simulation: Simulation = runner.simulation
 	simulation.gatherables.changed.connect(_update)
+	simulation.exploration.revealed.connect(_update_tiles)
+	simulation.exploration.replaced.connect(func() -> void: _update_tiles(_views.keys()))
 	simulation.buildings.building_added.connect(_on_building_changed)
 	simulation.buildings.building_removed.connect(_on_building_changed)
 	world_manager.chunk_loaded.connect(_on_chunk_loaded)
@@ -28,11 +30,16 @@ func _ready() -> void:
 func _update(gatherable: GatherableData.Gatherable) -> void:
 	if _views.has(gatherable.tile):
 		var is_built_on: bool = runner.simulation.buildings.get_at(gatherable.tile) != null
-		_views[gatherable.tile].show_state(gatherable, is_built_on)
+		var is_seen: bool = runner.simulation.exploration.is_explored(gatherable.tile)
+		_views[gatherable.tile].show_state(gatherable, is_seen and not is_built_on)
 
 
 func _on_building_changed(building: PlacedBuilding) -> void:
-	for tile: Vector2i in Grid.get_footprint_tiles(building.get_footprint()):
+	_update_tiles(Grid.get_footprint_tiles(building.get_footprint()))
+
+
+func _update_tiles(tiles: Array[Vector2i]) -> void:
+	for tile: Vector2i in tiles:
 		if _views.has(tile):
 			_update(runner.simulation.gatherables.get_at(tile))
 

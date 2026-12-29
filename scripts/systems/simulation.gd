@@ -14,6 +14,10 @@ signal supply_used(item: ItemDefinition)
 ## The player ate or drank something, from the inventory or a shelter.
 signal item_consumed(item: ItemDefinition)
 signal item_gathered(item_id: StringName)
+## `items` maps item IDs to amounts found. `technology` is null if there was none.
+signal ruin_searched(
+	ruin: RuinData.Ruin, items: Dictionary[StringName, int], technology: TechnologyDefinition
+)
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -28,6 +32,9 @@ var player_inventory := Inventory.new()
 var player_settings: PlayerSettings = load("res://data/player.tres")
 var gatherables: GatherableData
 var gathering: Gathering
+var ruins := RuinData.new()
+var exploration := Exploration.new()
+var exploration_settings: ExplorationSettings = load("res://data/exploration.tres")
 var progress := ObjectiveProgress.new()
 var research := Research.new()
 var survival_settings: SurvivalSettings = load("res://data/survival.tres")
@@ -50,6 +57,8 @@ var free_building: bool = false:
 		research.needs_no_items = value
 
 var _power := PowerSolver.new()
+## The tile the player last looked around from.
+var _seen_from := Vector2i(-1, -1)
 ## Ticks done in the current game second.
 var _second_ticks: int = 0
 ## IDs of buildings that can keep the player warm.
@@ -70,7 +79,10 @@ var _supplied_needs: Dictionary[Survival.Need, bool] = {}
 func _init(p_world_data: WorldData) -> void:
 	world_data = p_world_data
 	gatherables = GatherableData.new(world_data)
-	gathering = Gathering.new(gatherables, world_data, buildings, player_inventory)
+	gathering = Gathering.new(
+		gatherables, world_data, buildings, player_inventory, ruins, exploration_settings.search_seconds
+	)
+	gathering.ruin_searched.connect(_on_ruin_searched)
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
 	buildings.building_rotated.connect(_on_building_changed)
@@ -81,11 +93,13 @@ func _init(p_world_data: WorldData) -> void:
 	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
 		player_inventory.add(item_id, player_settings.starting_items[item_id])
+	_look_around()
 
 
 func tick() -> void:
 	progress.tick()
 	_tick_clock()
+	_look_around()
 	_update_sleep()
 	var generators: Array[MachineState] = []
 	var batteries: Array[MachineState] = []
@@ -127,12 +141,12 @@ func tick() -> void:
 
 
 ## Whether a building fits, leaving its cost aside. Drills must stand entirely on
-## one type of deposit.
+## one type of deposit. Nothing can be built where the player hasn't been.
 func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	if not buildings.can_place(definition, tile):
 		return false
 	for covered: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, definition.footprint)):
-		if gatherables.is_blocked(covered):
+		if gatherables.is_blocked(covered) or ruins.get_at(covered) != null or not exploration.is_explored(covered):
 			return false
 	return not definition.is_drill() or world_data.get_deposit_under(Rect2i(tile, definition.footprint)) != null
 
@@ -236,7 +250,7 @@ func insert_items(machine: MachineState, item_id: StringName, amount: int) -> vo
 ## Whether something solid is on a tile.
 func is_solid(tile: Vector2i) -> bool:
 	var building: PlacedBuilding = buildings.get_at(tile)
-	return gatherables.is_blocked(tile) or (building != null and building.definition.solid)
+	return gatherables.is_blocked(tile) or ruins.get_at(tile) != null or (building != null and building.definition.solid)
 
 
 ## Removes a building. The player gets its contents, and what was paid for it and
@@ -339,6 +353,8 @@ func to_dictionary() -> Dictionary:
 	saved["splitters"] = splitter_entries
 	saved["second_ticks"] = _second_ticks
 	saved["gatherables"] = gatherables.to_array()
+	saved["ruins"] = ruins.to_array()
+	saved["explored"] = exploration.to_text()
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
 	saved["research"] = research.to_dictionary()
@@ -374,6 +390,9 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_second_ticks = loaded._second_ticks
 	gatherables.copy_from(loaded.gatherables)
 	gathering.reset()
+	ruins.copy_from(loaded.ruins)
+	exploration.copy_from(loaded.exploration)
+	_seen_from = Vector2i(-1, -1)
 	clock.ticks = loaded.clock.ticks
 	survival.copy_from(loaded.survival)
 	_is_surviving_night = loaded._is_surviving_night
@@ -393,6 +412,8 @@ func load_dictionary(saved: Dictionary) -> bool:
 func _read(saved: Dictionary) -> bool:
 	# Read before the buildings, which clear the tiles they stand on.
 	if not gatherables.read(saved.get("gatherables")) or not buildings.load_dictionary(saved):
+		return false
+	if not ruins.read(saved.get("ruins"), world_data, buildings) or not saved.has("explored"):
 		return false
 	# Before the machines, whose speed depends on it.
 	if not saved.has("research") or (saved["research"] != null and not research.read(saved["research"])):
@@ -415,6 +436,10 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if saved["research"] == null:
 		_estimate_research()
+	if saved["explored"] == null:
+		_estimate_exploration()
+	elif not exploration.read(saved["explored"]):
+		return false
 	return true
 
 
@@ -514,6 +539,13 @@ func _estimate_research() -> void:
 			research.mark_researched(technology)
 
 
+## For saves from before version 13. The player has been where the buildings are.
+func _estimate_exploration() -> void:
+	_look_around()
+	for building: PlacedBuilding in buildings.get_all():
+		exploration.reveal(building.tile, exploration_settings.sight)
+
+
 func _get_lock(technology: TechnologyDefinition) -> TechnologyDefinition:
 	return null if free_building or technology == null or research.is_done(technology) else technology
 
@@ -528,7 +560,8 @@ func _count_built(building: PlacedBuilding) -> void:
 	progress.add(ObjectiveProgress.get_built_key(building.definition.id))
 	var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
 	if building.definition.is_drill() and deposit != null:
-		progress.add(ObjectiveProgress.get_built_on_key(building.definition.id, deposit.id))
+		for kind: StringName in deposit.counts_as:
+			progress.add(ObjectiveProgress.get_built_on_key(building.definition.id, kind))
 
 
 ## Call when a machine has completed a cycle.
@@ -567,6 +600,13 @@ func _tick_clock() -> void:
 	elif clock.is_morning() and _is_surviving_night:
 		_is_surviving_night = false
 		progress.add(ObjectiveProgress.SURVIVED_NIGHT)
+
+
+func _look_around() -> void:
+	var tile := Vector2i(player_position.floor())
+	if tile != _seen_from:
+		_seen_from = tile
+		exploration.reveal(tile, exploration_settings.sight)
 
 
 func _update_sleep() -> void:
@@ -673,6 +713,26 @@ func _respawn_player() -> void:
 
 func _is_player_on(tile: Vector2i) -> bool:
 	return Grid.get_distance(player_position, Rect2i(tile, Vector2i.ONE)) < PLAYER_RADIUS
+
+
+func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
+	ruins.mark_searched(ruin)
+	var found: Dictionary[StringName, int] = ruin.definition.items.duplicate()
+	var technology: TechnologyDefinition = null
+	if ruin.definition.technology != &"":
+		technology = TechnologyCatalog.find(ruin.definition.technology)
+		if research.is_done(technology):
+			technology = null
+			for item_id: StringName in ruin.definition.items_if_researched:
+				found[item_id] = found.get(item_id, 0) + ruin.definition.items_if_researched[item_id]
+	for item_id: StringName in found:
+		player_inventory.add(item_id, found[item_id])
+	if technology != null:
+		# What it has already received isn't needed anymore.
+		research.get_items(technology).move_all_to(player_inventory)
+		research.mark_researched(technology)
+	progress.add(ObjectiveProgress.SEARCHED_RUIN)
+	ruin_searched.emit(ruin, found, technology)
 
 
 func _on_building_added(building: PlacedBuilding) -> void:

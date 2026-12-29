@@ -71,4 +71,4 @@ text = "Sleeping"
 [node name="Keys" type="Label" parent="Bottom"]
 layout_mode = 2
 theme_type_variation = &"OutlinedLabel"
-text = "Tab Overview   Y Research   F1 Controls   Esc Menu"
+text = "Tab Overview   Y Research   M Map   F1 Controls   Esc Menu"

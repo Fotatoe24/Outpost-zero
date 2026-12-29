@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RuinDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ruin_truck.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"stranded_truck"
+display_name = "Stranded truck"
+tile = Vector2i(13, 56)
+items = Dictionary[StringName, int]({
+&"food": 8,
+&"clean_water": 8,
+&"fuel": 6
+})
+sprite = ExtResource("2")

@@ -122,6 +122,8 @@ func _update_preview() -> void:
 	var is_affordable: bool = simulation.get_missing_items(_definition.cost).is_empty()
 	var is_unlocked: bool = simulation.get_building_lock(_definition) == null and not simulation.is_at_max_count(_definition)
 	_lines = _describe_gather_area(simulation.get_gather_area(_definition, footprint))
+	if _definition.is_drill():
+		_lines = _describe_deposit(simulation.world_data, footprint)
 	_links.clear()
 	if _definition.is_power_pole() or _definition.is_battery() or _definition.needs_daylight:
 		for other: PlacedBuilding in simulation.get_joined_power_buildings(_definition, footprint):
@@ -131,6 +133,16 @@ func _update_preview() -> void:
 	_color = VALID_COLOR if is_valid else INVALID_COLOR
 	_sprite.modulate = Color(_color, SPRITE_ALPHA)
 	queue_redraw()
+
+
+func _describe_deposit(world_data: WorldData, footprint: Rect2i) -> Array[String]:
+	for tile: Vector2i in Grid.get_footprint_tiles(footprint):
+		if not building_manager.runner.simulation.exploration.is_explored(tile):
+			return []
+	var deposit: DepositDefinition = world_data.get_deposit_under(footprint)
+	if deposit == null or deposit.drill_speed == 1.0:
+		return []
+	return ["%s: %sx as fast" % [deposit.display_name, String.num(deposit.drill_speed)]]
 
 
 func _describe_gather_area(area: GatherArea) -> Array[String]:
@@ -149,7 +161,10 @@ func _place() -> void:
 	var building: PlacedBuilding = building_manager.data.get_at(tile)
 	var is_line_start: bool = _definition.is_belt() and building != null and building.definition.is_belt()
 	if not building_manager.can_place(_definition, tile) and not is_line_start:
-		build_bar.refused.emit()
+		if building_manager.runner.simulation.exploration.is_explored(tile):
+			build_bar.refused.emit()
+		else:
+			build_bar.show_error("Explore this place first")
 	if _definition.is_belt():
 		_is_dragging = true
 		_drag_tile = tile

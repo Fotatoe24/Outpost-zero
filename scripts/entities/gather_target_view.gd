@@ -10,6 +10,8 @@ const BAR_SIZE := Vector2(32.0, 5.0)
 
 ## Draws above everything else in the world.
 var _bar := Node2D.new()
+## Of what is outlined, in tiles.
+var _size := Vector2i.ONE
 
 
 func _ready() -> void:
@@ -22,12 +24,17 @@ func _process(_delta: float) -> void:
 	var gathering: Gathering = runner.simulation.gathering
 	visible = gathering.target != Gathering.NO_TILE
 	if visible:
-		position = Grid.tile_to_screen(gathering.target)
+		var ruin: RuinData.Ruin = gathering.get_target_ruin()
+		var footprint: Rect2i = ruin.get_footprint() if ruin != null else Rect2i(gathering.target, Vector2i.ONE)
+		position = Grid.get_footprint_center(footprint)
+		if footprint.size != _size:
+			_size = footprint.size
+			queue_redraw()
 		_bar.queue_redraw()
 
 
 func _draw() -> void:
-	var outline: PackedVector2Array = Grid.get_footprint_outline(Vector2i.ONE)
+	var outline: PackedVector2Array = Grid.get_footprint_outline(_size)
 	draw_colored_polygon(outline, Color(COLOR, 0.15))
 	outline.append(outline[0])
 	draw_polyline(outline, COLOR, 2.0)
@@ -40,7 +47,10 @@ func _draw_bar() -> void:
 	var share: float = minf((gathering.progress + runner.get_tick_fraction()) / gathering.duration, 1.0)
 	var top: float = -Grid.HALF_TILE.y
 	var gatherable: GatherableData.Gatherable = runner.simulation.gatherables.get_at(gathering.target)
-	if gatherable != null:
+	var ruin: RuinData.Ruin = gathering.get_target_ruin()
+	if ruin != null:
+		top = Grid.TILE_SIZE.y - ruin.definition.sprite.get_height()
+	elif gatherable != null:
 		top = Grid.HALF_TILE.y - gatherable.definition.sprites[gatherable.variant].get_height()
 	var corner := Vector2(-BAR_SIZE.x / 2.0, top - BAR_SIZE.y)
 	_bar.draw_rect(Rect2(corner - Vector2.ONE, BAR_SIZE + Vector2(2.0, 2.0)), BAR_BACK_COLOR)

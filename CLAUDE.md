@@ -23,9 +23,10 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound, and the interface in the style of `docs/ui_mockup.png`.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound, the interface in the style of `docs/ui_mockup.png`, and exploration.
 
-- **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
+- **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal patch at the start, and 3 more of each and 2 rich ones farther away.
+- **Exploration:** everything more than 12 tiles from where the player has been is dark, and can't be built on. Drills work 2x as fast on the rich patches, which are farthest from the start (`data/exploration.tres`). 8 ruins (`data/ruins`, solid) are searched once by holding E for 5 seconds. All give items, and the 3 towers a technology, or more items if it is already researched. M opens a map with the patches, ruins and buildings found. The minimap under the clock makes room for a machine's window.
 - **Day and night:** 10 minutes of game time, 7 of day from 06:00 and 3 of night from 22:48. Working smelters, lit campfires and shelters give light.
 - **Survival:** health, food, water and warmth, 0 to 100. All balance values are in `data/survival.tres`. Warmth drops only at night, more than 5 tiles from a lit campfire or a shelter. A need at 0 drains health. Death costs 20% of carried items and never harms buildings.
 - **Gathering:** trees, rocks, scrap piles and berry bushes (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
@@ -46,7 +47,7 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Splitters:** take turns between the belts leading away, skip blocked ones, and take turns between the belts coming in. They hold up to 4 items and only connect to conveyors.
 - **Storage:** holds 100 items, a Warehouse 500.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
-- **Objectives:** 27 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand and then Autonomous Industry. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
+- **Objectives:** 29 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand and then Autonomous Industry. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
 - **Menus:** the game starts in the main menu. Esc closes what is open, and otherwise pauses. 3 save slots, and an autosave every 5 minutes, when the window closes and when leaving to the main menu (`data/saves.tres`). Overwriting a slot, loading over a running game and replacing the autosave with a new game are confirmed first.
 - **Interface:** item slots at the top left, tabs with building slots at the bottom, and a tooltip with the cost as have / need. A machine's window shows its picture, status, reason and tip, input > progress > output, bars for its rates, and Take all, Fill and Settings. Storage shows its own items and the player's. Take all takes the products, or everything if the building makes nothing.
 - **Sound:** effects are in `data/sounds`, named after their file in `assets/audio`. Machines with a `loop_sound` are heard while they work, the nearest 4 at once. Day and night ambience blend with the light (`data/audio.tres`). Volumes and fullscreen are kept in `user://settings.cfg`.
@@ -59,7 +60,7 @@ Not built yet: everything else in the design document.
 | Input | Action |
 |---|---|
 | WASD or arrow keys | Walk (also returns the camera to the player) |
-| E (hold) | Gather from the nearest tree, rock, scrap pile, berry bush or deposit, or sleep beside a shelter at night |
+| E (hold) | Gather from the nearest tree, rock, scrap pile, berry bush or deposit, search a ruin, or sleep beside a shelter at night |
 | F / G | Eat / drink (clean water first) |
 | 1 to 9 | Pick a building from the open tab |
 | Mouse wheel | Zoom |
@@ -72,6 +73,7 @@ Not built yet: everything else in the design document.
 | Esc | Pause, if nothing is open |
 | Tab | Factory overview |
 | Y | Research |
+| M | Map |
 | T | Toggle 10x speed, for testing (debug builds only) |
 | O | Hide or show the objectives |
 | F1 | List of all controls |
@@ -109,6 +111,11 @@ Not built yet: everything else in the design document.
 - Building descriptions are in `data/buildings`, without numbers. `BuildTooltip` adds those from the definition.
 - `Diagnostics.explain()` says why a machine is stopped or slow, and `get_tip()` what to do about it.
 - The controls list is in `ControlsPanel`; update it when controls change.
+- `Exploration` holds the explored tiles, and `RuinData` the ruins. `Gathering` searches them, and `Simulation` gives what they hold and emits `ruin_searched`. `Research.finished` is only for the Research Station.
+- `WorldData.PATCHES` are the two patches the trees were scattered around, so they must never change. Add others to `data/exploration.tres`, where no tree ever was. `WorldData.patches` has all of them.
+- `DepositDefinition.drill_speed` makes a patch rich, and `counts_as` names the objective counters for buildings on it. New deposits go at the end of `DepositCatalog`.
+- `FogView` darkens the ground below everything that stands on it. Views on unexplored tiles must hide themselves.
+- `MapPicture` is the texture of the map and the minimap, with one pixel per tile. `MapView` draws it, and `MapMarker` the signs on it and in the legend.
 - All grid/screen conversion goes through `Grid`.
 - Load data resources on first use, as the catalogs do. Preloading them in scripts can run before their class has compiled, which loses their script.
 
@@ -127,6 +134,7 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_research.gd` checks costs, locks, effects, upgrades, saves and the research screen
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_full_research.gd` plays from an empty inventory until everything is researched, and reports the game time
 - `godot --headless --path . -s res://tests/test_tier_3.gd` checks splitters (every item counted in every tick), poles, solar panels, batteries, the Warehouse, faster machines and saves
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_exploration.gd` checks patches, every ruin, the darkness, the map and all old saves
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_menus.gd` checks save slots, the import, autosaves, settings and both menus
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_audio.gd` checks which sound each action plays, machine loops and ambience
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
@@ -135,8 +143,8 @@ Run from the project folder. The exit code is the number of failures.
 
 ## Saves
 
-- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 12 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position.
+- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 13 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position. 13: ruins and explored tiles. In older saves, everything near buildings counts as explored, and ruins with a building in the way stand on the nearest free place.
 - `buildings.json`, from before there were slots, is moved into slot 1 once, and a copy stays as `buildings_imported.json`.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

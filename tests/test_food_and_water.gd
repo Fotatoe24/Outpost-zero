@@ -363,6 +363,7 @@ func _test_in_game() -> void:
 func _create() -> Simulation:
 	var simulation := Simulation.new(_world_data)
 	simulation.free_building = true
+	simulation.exploration.reveal(WorldData.START_TILE, 100)
 	return simulation
 
 

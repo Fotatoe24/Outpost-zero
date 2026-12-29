@@ -515,6 +515,7 @@ func _place(simulation: Simulation, id: StringName, tile: Vector2i) -> MachineSt
 func _create() -> Simulation:
 	var simulation := Simulation.new(_world_data)
 	simulation.free_building = true
+	simulation.exploration.reveal(WorldData.START_TILE, 100)
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(48, 60, 40, 25)):
 		simulation.gatherables.clear(tile)
 	return simulation

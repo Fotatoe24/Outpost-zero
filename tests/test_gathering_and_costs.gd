@@ -37,7 +37,7 @@ func _test_layout() -> void:
 		if maxi(distance.x, distance.y) <= 16:
 			nearby[item_id] = nearby.get(item_id, 0) + gatherable.definition.amount
 		for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(gatherable.tile, Vector2i.ONE).grow(2)):
-			if Grid.is_tile_in_map(tile) and _world_data.get_deposit_index(tile) >= 0:
+			if WorldData.PATCHES.keys().any(func(patch: Rect2i) -> bool: return patch.has_point(tile)):
 				is_clear = false
 		is_clear = is_clear and maxi(distance.x, distance.y) > 6
 	print("      on the map: %s, items within 16 tiles: %s" % [counts, nearby])
@@ -64,6 +64,8 @@ func _test_layout() -> void:
 				reached[next] = true
 				queue.append(next)
 	var open_tiles: int = Grid.MAP_SIZE.x * Grid.MAP_SIZE.y - _world_data.gatherables.size()
+	for ruin: RuinDefinition in RuinCatalog.get_all():
+		open_tiles -= ruin.footprint.x * ruin.footprint.y
 	_expect(reached.size() == open_tiles, "every open tile can be reached on foot")
 
 
@@ -359,8 +361,8 @@ func _test_in_game() -> void:
 	for gatherable: GatherableData.Gatherable in simulation.gatherables.get_all():
 		var chunk: Vector2i = Grid.tile_to_chunk(gatherable.tile)
 		var is_shown: bool = views.has(gatherable.tile) and views[gatherable.tile].visible
-		missing += int(is_shown != manager.world_manager.is_chunk_loaded(chunk))
-	_expect(missing == 0 and not views.is_empty(), "shows exactly those in loaded chunks (%d)" % views.size())
+		missing += int(is_shown != (manager.world_manager.is_chunk_loaded(chunk) and simulation.exploration.is_explored(gatherable.tile)))
+	_expect(missing == 0 and not views.is_empty(), "shows exactly those in loaded chunks and explored places (%d)" % views.size())
 
 	# Walk into a rock from every side.
 	var rock: GatherableData.Gatherable = _find(simulation, &"rock")

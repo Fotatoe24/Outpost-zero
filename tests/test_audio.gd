@@ -62,6 +62,7 @@ func _test_effects() -> void:
 	var player: Player = _main.get_node("Entities/Player")
 	await _expect_sound(&"", func() -> void: pass, "nothing happens")
 	_simulation.free_building = true
+	_simulation.exploration.reveal(WorldData.START_TILE, 100)
 	placer._select(BuildingCatalog.find(&"storage"))
 	await _expect_sound(&"build_place", func() -> void: placer._place_at(Vector2i(66, 66)), "placing")
 	player.global_position = Grid.tile_to_screen(Vector2i(80, 80))
@@ -92,6 +93,8 @@ func _test_effects() -> void:
 	_simulation.survival.set_all(100)
 	await _expect_sound(&"objective_done", func() -> void: _simulation.progress.add(ObjectiveProgress.get_built_key(&"workbench")), "completing an objective")
 	await _expect_sound(&"research_done", func() -> void: _simulation.research.finished.emit(TechnologyCatalog.find(&"agriculture")), "finishing research", [&"objective_done"])
+	await _expect_sound(&"gather", func() -> void: _simulation.ruin_searched.emit(_simulation.ruins.get_all()[0], {&"wood": 1} as Dictionary[StringName, int], null), "searching a ruin")
+	await _expect_sound(&"research_done", func() -> void: _simulation.ruin_searched.emit(_simulation.ruins.get_all()[0], {&"wood": 1} as Dictionary[StringName, int], TechnologyCatalog.find(&"solar")), "finding a technology")
 	await _expect_sound(&"death", func() -> void:
 		_simulation.survival.change(Survival.Need.HEALTH, -100.0)
 		_simulation._respawn_player(), "dying")

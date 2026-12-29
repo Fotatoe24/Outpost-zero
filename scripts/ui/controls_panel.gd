@@ -4,7 +4,7 @@ extends Control
 
 const CONTROLS: Array[Array] = [
 	["WASD or arrow keys", "Walk"],
-	["E (hold)", "Gather, or sleep beside a shelter at night"],
+	["E (hold)", "Gather, search a ruin, or sleep at a shelter"],
 	["F / G", "Eat / drink"],
 	["1 to 9", "Pick a building from the open tab"],
 	["Left click", "Place a building, or open one nearby"],
@@ -19,6 +19,7 @@ const CONTROLS: Array[Array] = [
 	["Mouse wheel", "Zoom"],
 	["Tab", "Factory overview"],
 	["Y", "Research"],
+	["M", "Map"],
 	["O", "Hide or show the objectives"],
 	["F6 / F9", "Save / load"],
 	["F1", "Hide or show this list"],

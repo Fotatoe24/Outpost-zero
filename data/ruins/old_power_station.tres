@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RuinDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ruin_factory.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_power_station"
+display_name = "Old power station"
+tile = Vector2i(76, 16)
+items = Dictionary[StringName, int]({
+&"coal": 30,
+&"mechanical_component": 6
+})
+sprite = ExtResource("2")

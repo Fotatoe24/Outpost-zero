@@ -10,3 +10,5 @@ display_name = "Coal deposit"
 item_id = &"coal"
 hand_seconds = 1.5
 sprite = ExtResource("2")
+counts_as = Array[StringName]([&"coal"])
+map_color = Color(0.2, 0.22, 0.28, 1)

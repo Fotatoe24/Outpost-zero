@@ -1,0 +1,306 @@
+{
+	"version": 12,
+	"next_id": 11,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "generator",
+			"x": 60,
+			"y": 63,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "drill",
+			"x": 57,
+			"y": 61,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "storage",
+			"x": 85,
+			"y": 75,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 4,
+			"type": "warehouse",
+			"x": 25,
+			"y": 64,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 5,
+			"type": "smelter",
+			"x": 108,
+			"y": 112,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 6,
+			"type": "storage",
+			"x": 44,
+			"y": 49,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 7,
+			"type": "conveyor",
+			"x": 80,
+			"y": 75,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 8,
+			"type": "conveyor",
+			"x": 81,
+			"y": 75,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 9,
+			"type": "conveyor",
+			"x": 82,
+			"y": 75,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 10,
+			"type": "conveyor",
+			"x": 83,
+			"y": 75,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 4
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 40,
+				"series": {
+					"busy": [
+						0,
+						20,
+						10,
+						40
+					],
+					"cycles": [
+						0,
+						49,
+						1,
+						1,
+						0,
+						10
+					],
+					"cycles_burn_coal": [
+						0,
+						49,
+						1,
+						1,
+						0,
+						10
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+				"iron_ore": 1
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 40,
+				"series": {
+					"busy": [
+						0,
+						20,
+						10,
+						40
+					],
+					"cycles": [
+						0,
+						49,
+						1,
+						1,
+						0,
+						10
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 3,
+			"input": {
+
+			}
+		},
+		{
+			"id": 4,
+			"input": {
+
+			}
+		},
+		{
+			"id": 5,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 40,
+				"series": {
+					"stop_3": [
+						0,
+						20,
+						10,
+						40
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 6,
+			"input": {
+
+			}
+		}
+	],
+	"belts": [
+		{
+			"id": 7,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 8,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 9,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 10,
+			"items": [],
+			"last_feeder": 0
+		}
+	],
+	"splitters": [],
+	"second_ticks": 0,
+	"gatherables": [],
+	"player_inventory": {
+		"wood": 12
+	},
+	"progress": {
+		"counts": {
+			"built_generator": 1,
+			"built_drill": 1,
+			"built_drill_on_iron": 1,
+			"built_storage": 2,
+			"built_warehouse": 1,
+			"built_smelter": 1,
+			"built_conveyor": 4,
+			"made_iron_ore": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_generator_and_smelter",
+			"build_iron_drill"
+		],
+		"seen_items": [
+			"wood"
+		]
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"clock": 400,
+	"survival": {
+		"health": 36000000,
+		"food": 34400000,
+		"water": 33600000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 400,
+	"supplied_needs": [],
+	"playtime": 0,
+	"player_position": [
+		88.5,
+		78.5
+	]
+}

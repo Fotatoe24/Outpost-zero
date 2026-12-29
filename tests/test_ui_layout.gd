@@ -101,6 +101,7 @@ func _check_size(size: Vector2i) -> void:
 	await _check_survival(size)
 	var controls: ControlsPanel = _main.get_node("Interface/ControlsPanel")
 	await _check_research(size)
+	await _check_map(size)
 	controls.show()
 	await _wait(3)
 	var list: Rect2 = (controls.get_node("Panel") as Control).get_global_rect()
@@ -193,6 +194,27 @@ func _check_research(size: Vector2i) -> void:
 		await _save_screenshot("%d_research_%d" % [size.x, stage])
 		screen.hide()
 	_simulation.research.copy_from(research)
+
+
+func _check_map(size: Vector2i) -> void:
+	var screen: MapScreen = _main.get_node("Interface/MapScreen")
+	_simulation.exploration.reveal(WorldData.START_TILE, 100)
+	screen.open()
+	await _wait(3)
+	var problems: Array[String] = []
+	var panel: Control = screen.get_node("Panel")
+	if not root.get_visible_rect().encloses(panel.get_global_rect()):
+		problems.append("leaves the screen: %s" % panel.get_global_rect())
+	_find_cut_off_text(panel, panel.get_global_rect(), problems)
+	if screen._view.size.x > screen._view.custom_minimum_size.x + 1.0:
+		problems.append("the legend is wider than the map")
+	var view := Rect2(Vector2.ZERO, screen._view.size).grow(1.0)
+	for corner: Vector2 in [Vector2.ZERO, Vector2(128.0, 0.0), Vector2(128.0, 128.0), Vector2(0.0, 128.0)]:
+		if not view.has_point(screen._view.grid_to_view(corner)):
+			problems.append("corner %s isn't on the map" % corner)
+	_expect(problems.is_empty(), "%s: map %s" % [size, problems if not problems.is_empty() else ""])
+	await _save_screenshot("%d_map" % size.x)
+	screen.hide()
 
 
 func _check_categories(size: Vector2i) -> void:
@@ -310,6 +332,7 @@ func _check(situation: String) -> void:
 		"status message": _main.get_node("Interface/BuildBar/%Status"),
 		"warning": _main.get_node("Interface/BuildBar/%Warning"),
 		"needs": _main.get_node("Interface/SurvivalPanel/Panel"),
+		"minimap": _main.get_node("Interface/Minimap/Panel"),
 		"death message": _main.get_node("Interface/SurvivalPanel/%Death"),
 	}
 	var problems: Array[String] = []
