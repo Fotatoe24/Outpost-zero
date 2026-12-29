@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody2D
-## Eight-direction movement and camera zoom.
+## Eight-direction movement, walk animation and camera zoom.
 
 ## Horizontal speed in pixels per second. Vertical movement is halved to match
 ## the 2:1 projection, which also makes diagonals follow the tile edges.
@@ -10,9 +10,12 @@ const ISOMETRIC_SCALE := Vector2(1.0, 0.5)
 const MAP_MARGIN := 0.5
 ## Going below 0.75 would show unloaded chunks (see WorldManager.LOAD_RADIUS).
 const ZOOM_LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0, 3.0]
+const WALK_FRAMES_PER_SECOND := 8.0
 
 var _zoom_index: int = 1
+var _walk_time: float = 0.0
 
+@onready var _sprite: Sprite2D = $Sprite2D
 @onready var _camera: Camera2D = $Camera2D
 
 
@@ -20,11 +23,12 @@ func _ready() -> void:
 	_apply_zoom()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = direction * ISOMETRIC_SCALE * SPEED
 	move_and_slide()
 	global_position = Grid.clamp_to_map(global_position, MAP_MARGIN)
+	_animate(direction, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -40,10 +44,15 @@ func _apply_zoom() -> void:
 	_camera.zoom = Vector2.ONE * ZOOM_LEVELS[_zoom_index]
 
 
-## Placeholder survivor. The origin is at the feet.
-func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, ISOMETRIC_SCALE)
-	draw_circle(Vector2.ZERO, 12.0, Color(0.0, 0.0, 0.0, 0.35))
-	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(-7.0, -28.0, 14.0, 28.0), Color("d9822b"))
-	draw_circle(Vector2(0.0, -34.0), 7.0, Color("e8c39e"))
+## Sheet rows run from facing down (0) through right (2) to facing up (4).
+## Left-facing directions mirror the right-facing rows.
+func _animate(direction: Vector2, delta: float) -> void:
+	if direction.is_zero_approx():
+		_walk_time = 0.0
+		_sprite.frame_coords.x = 0
+		return
+	_walk_time += delta
+	var column: int = int(_walk_time * WALK_FRAMES_PER_SECOND) % _sprite.hframes
+	var row: int = roundi(Vector2.DOWN.angle_to(Vector2(absf(direction.x), direction.y)) / -(PI / 4.0))
+	_sprite.frame_coords = Vector2i(column, row)
+	_sprite.flip_h = direction.x < 0.0
