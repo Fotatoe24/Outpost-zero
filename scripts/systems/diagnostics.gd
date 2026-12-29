@@ -119,6 +119,14 @@ static func format_rate(per_minute: float) -> String:
 	return "%s/min" % String.num(per_minute, 1).trim_suffix(".0")
 
 
+## Names items with their amounts, in small letters.
+static func describe_items(amounts: Dictionary[StringName, int]) -> String:
+	var parts: Array[String] = []
+	for item_id: StringName in amounts:
+		parts.append("%s x%d" % [_get_item_name(item_id), amounts[item_id]])
+	return ", ".join(parts)
+
+
 static func _explain_no_power(simulation: Simulation, machine: MachineState) -> String:
 	var network: PowerSolver.Network = simulation.get_reachable_network(machine)
 	if network != null:
@@ -130,6 +138,8 @@ static func _explain_no_power(simulation: Simulation, machine: MachineState) -> 
 
 
 static func _explain_no_input(machine: MachineState) -> String:
+	if machine.research != null:
+		return "Waiting for %s" % describe_items(machine.research.get_missing_items(machine.research.current))
 	var item_id: StringName = _get_scarcest_input(machine)
 	var needed: float = machine.consumes[item_id] * get_max_cycles(machine)
 	var inputs: Array[StringName] = [item_id]
@@ -196,7 +206,7 @@ static func _explain_slow(machine: MachineState) -> String:
 	]
 	match worst:
 		MachineState.Status.NO_INPUT:
-			return _explain_no_input(machine)
+			return _explain_no_input(machine) if machine.research == null else ""
 		MachineState.Status.NO_POWER:
 			return "Slow: had no power for %s" % duration
 		MachineState.Status.OUTPUT_FULL:
@@ -208,12 +218,14 @@ static func _explain_slow(machine: MachineState) -> String:
 
 ## Amount of an item made or used per minute, over all its recipes.
 static func _get_rate(machine: MachineState, item_id: StringName, is_made: bool) -> float:
+	if machine.research != null:
+		return 0.0 if is_made else float(machine.history.get_total(MachineState.get_delivery_key(item_id)))
 	if machine.definition.other_recipes.is_empty():
 		return get_cycles(machine) * (machine.produces if is_made else machine.consumes).get(item_id, 0)
 	var total: float = 0.0
 	for recipe: RecipeDefinition in machine.definition.get_recipes():
 		var amount: int = (recipe.outputs if is_made else recipe.inputs).get(item_id, 0)
-		total += amount * machine.history.get_total(MachineState.get_recipe_key(recipe))
+		total += amount * (machine.output_factor if is_made else 1) * machine.history.get_total(MachineState.get_recipe_key(recipe))
 	return total
 
 
@@ -222,8 +234,14 @@ static func _is_long(machine: MachineState) -> bool:
 	return machine.duration > RateHistory.WINDOW_SECONDS * Simulation.TICKS_PER_SECOND
 
 
-## Whether it completed something in the measured time, or was busy with it.
+## Whether it completed something in the measured time, or was busy with it. A
+## Research Station that waits for items counts what conveyors bring.
 static func _has_worked(machine: MachineState) -> bool:
+	if machine.research != null:
+		return machine.consumes.keys().any(
+			func(item_id: StringName) -> bool:
+				return machine.history.has_any(MachineState.get_delivery_key(item_id))
+		)
 	return machine.history.has_any(MachineState.BUSY if _is_long(machine) else MachineState.CYCLES)
 
 

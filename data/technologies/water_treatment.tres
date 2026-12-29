@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_treatment"
+display_name = "Water Treatment"
+effect = "Unlocks the Water Purifier"
+place = Vector2i(0, 0)
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 10,
+&"mechanical_component": 2
+})
+seconds = 60.0
+buildings = Array[StringName]([&"water_purifier"])

@@ -93,12 +93,52 @@ func _check_size(size: Vector2i) -> void:
 	await _check_categories(size)
 	await _check_survival(size)
 	var controls: ControlsPanel = _main.get_node("Interface/ControlsPanel")
+	await _check_research(size)
 	controls.show()
 	await _wait(3)
 	var list: Rect2 = (controls.get_node("Panel") as Control).get_global_rect()
 	_expect(root.get_visible_rect().encloses(list), "%s: controls list fits: %s" % [size, list])
 	await _save_screenshot("%d_controls" % size.x)
 	controls.hide()
+
+
+## Every state a technology can have, with all costs partly delivered.
+func _check_research(size: Vector2i) -> void:
+	var research := Research.new()
+	research.copy_from(_simulation.research)
+	var screen: ResearchScreen = _main.get_node("Interface/ResearchScreen")
+	for stage: int in 3:
+		if stage == 1:
+			_simulation.research.mark_researched(TechnologyCatalog.find(&"forestry"))
+			_simulation.research.mark_researched(TechnologyCatalog.find(&"hand_tools"))
+			_simulation.choose_technology(TechnologyCatalog.find(&"efficient_generators"))
+			for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+				if not _simulation.research.is_done(technology):
+					_simulation.research._ticks[technology.id] = Research.get_duration(technology) - 1
+					for item_id: StringName in technology.cost:
+						_simulation.research.get_items(technology).add(item_id, technology.cost[item_id] - 1)
+		elif stage == 2:
+			for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+				_simulation.research.mark_researched(technology)
+		screen.open()
+		await _wait(3)
+		var problems: Array[String] = []
+		var panel: Control = screen.get_node("Panel")
+		if not root.get_visible_rect().encloses(panel.get_global_rect()):
+			problems.append("leaves the screen: %s" % panel.get_global_rect())
+		_find_cut_off_text(panel, panel.get_global_rect(), problems)
+		for card: TechnologyCard in screen._tree._cards.values():
+			if card.size != TechnologyCard.CARD_SIZE or card._layout.get_combined_minimum_size().x > card._layout.size.x:
+				problems.append("card too small: %s" % card.technology.id)
+			if not panel.get_global_rect().encloses(card.get_global_rect()):
+				problems.append("card outside: %s" % card.technology.id)
+		var three_columns: float = 3 * TechnologyCard.CARD_SIZE.x + 2 * TechnologyTree.COLUMN_GAP + 24.0
+		if three_columns > root.get_visible_rect().size.x:
+			problems.append("no room for a third tier")
+		_expect(problems.is_empty(), "%s: research screen %d %s" % [size, stage, problems if not problems.is_empty() else ""])
+		await _save_screenshot("%d_research_%d" % [size.x, stage])
+		screen.hide()
+	_simulation.research.copy_from(research)
 
 
 func _check_categories(size: Vector2i) -> void:
@@ -112,6 +152,12 @@ func _check_categories(size: Vector2i) -> void:
 		for button: Button in bar._buttons.values():
 			shown += int(button.is_visible_in_tree())
 		await _save_screenshot("%d_category_%d" % [size.x, category])
+		_simulation.free_building = false
+		bar._update_locks()
+		await _check("%s: category %s with locks" % [size, BuildBar.CATEGORY_NAMES[category]])
+		await _save_screenshot("%d_locks_%d" % [size.x, category])
+		_simulation.free_building = true
+		bar._update_locks()
 	_expect(shown == BuildingCatalog.get_all().size(), "%s: every building is in one category" % size)
 
 
@@ -163,6 +209,8 @@ func _build_factory() -> void:
 	_place(&"water_purifier", Vector2i(64, 61)).input.add(&"water", 10)
 	_place(&"water_purifier", Vector2i(66, 61))
 	_place(&"woodcutter", Vector2i(58, 69))
+	_place(&"research_station", Vector2i(61, 71))
+	_simulation.choose_technology(TechnologyCatalog.find(&"efficient_generators"))
 	var workbench: MachineState = _place(&"workbench", Vector2i(64, 69))
 	_simulation.upgrade_building(workbench.building.id)
 	workbench.output.add(&"mechanical_component", 2)

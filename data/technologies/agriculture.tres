@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"agriculture"
+display_name = "Agriculture"
+effect = "Unlocks the farm"
+place = Vector2i(0, 1)
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 10,
+&"wood": 10
+})
+seconds = 60.0
+buildings = Array[StringName]([&"farm"])

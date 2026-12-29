@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody2D
 ## Eight-direction movement, gathering, walk animation and camera zoom.
 
-## Horizontal speed in pixels per second. Vertical movement is halved to match
+## Normal horizontal speed in pixels per second. Vertical movement is halved to match
 ## the 2:1 projection, which also makes diagonals follow the tile edges.
 const SPEED := 220.0
 const ISOMETRIC_SCALE := Vector2(1.0, 0.5)
@@ -33,7 +33,7 @@ func _physics_process(delta: float) -> void:
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if not direction.is_zero_approx():
 		_look_at_offset(Vector2.ZERO)
-	velocity = direction * ISOMETRIC_SCALE * SPEED
+	velocity = direction * ISOMETRIC_SCALE * SPEED * runner.simulation.research.walk_speed
 	move_and_slide()
 	global_position = Grid.clamp_to_map(global_position, MAP_MARGIN)
 	runner.simulation.player_position = Grid.screen_to_grid(global_position)
@@ -92,7 +92,7 @@ func _animate(direction: Vector2, delta: float) -> void:
 		_walk_time = 0.0
 		_sprite.frame_coords.x = 0
 		return
-	_walk_time += delta
+	_walk_time += delta * runner.simulation.research.walk_speed
 	var column: int = int(_walk_time * WALK_FRAMES_PER_SECOND) % _sprite.hframes
 	var row: int = roundi(Vector2.DOWN.angle_to(Vector2(absf(direction.x), direction.y)) / -(PI / 4.0))
 	_sprite.frame_coords = Vector2i(column, row)

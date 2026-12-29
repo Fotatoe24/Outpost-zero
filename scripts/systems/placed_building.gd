@@ -35,11 +35,25 @@ func get_next_upgrade() -> UpgradeDefinition:
 
 ## The normal sprites, or those of the latest upgrade that has its own.
 func get_sprites() -> Array[Texture2D]:
-	var sprites: Array[Texture2D] = definition.sprites
-	for index: int in upgrades.size():
-		if not definition.upgrades[index].sprites.is_empty():
-			sprites = definition.upgrades[index].sprites
-	return sprites
+	return _get_upgraded(&"sprites", definition.sprites)
+
+
+## Null if it looks the same while working.
+func get_working_sprite() -> Texture2D:
+	return _get_upgraded(&"working_sprite", definition.working_sprite)
+
+
+## Seconds per cycle, where `normal` is without upgrades.
+func get_cycle_seconds(normal: float) -> float:
+	return _get_upgraded(&"cycle_seconds", normal)
+
+
+func get_power_use() -> int:
+	return _get_upgraded(&"power_use_kw", definition.power_use_kw)
+
+
+func get_power_output() -> int:
+	return _get_upgraded(&"power_output_kw", definition.power_output_kw)
 
 
 func is_hand_loaded() -> bool:
@@ -62,3 +76,12 @@ func get_refund() -> Dictionary[StringName, int]:
 		for item_id: StringName in cost:
 			refund[item_id] = refund.get(item_id, 0) + cost[item_id]
 	return refund
+
+
+## The value of the latest upgrade that sets a property, or else the normal one.
+func _get_upgraded(property: StringName, normal: Variant) -> Variant:
+	for index: int in range(upgrades.size() - 1, -1, -1):
+		var value: Variant = definition.upgrades[index].get(property)
+		if value:
+			return value
+	return normal

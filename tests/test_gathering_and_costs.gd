@@ -143,10 +143,12 @@ func _test_costs() -> void:
 		&"farm": {&"wood": 20, &"stone": 10},
 		&"woodcutter": {&"stone": 10, &"scrap": 10, &"mechanical_component": 2},
 		&"water_purifier": {&"stone": 10, &"scrap": 5, &"mechanical_component": 1},
+		&"research_station": {&"stone": 30, &"scrap": 10, &"mechanical_component": 5},
 	}
 	_expect(BuildingCatalog.get_all().size() == expected.size(), "every building has an expected cost")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		var simulation := _create()
+		_research_all(simulation)
 		var tile := Vector2i(56, 62)
 		_expect(definition.cost.recursive_equal(expected[definition.id], 1), "%s: cost" % definition.id)
 		for item_id: StringName in definition.cost:
@@ -175,6 +177,7 @@ func _test_costs() -> void:
 func _test_items_are_never_created() -> void:
 	seed(1)
 	var simulation := _create()
+	_research_all(simulation)
 	for item: ItemDefinition in ItemCatalog.get_all():
 		simulation.player_inventory.add(item.id, 60)
 	var before: Dictionary = _count_items(simulation)
@@ -413,6 +416,11 @@ func _is_on(player: Player, tile: Vector2i) -> bool:
 
 func _create() -> Simulation:
 	return Simulation.new(_world_data)
+
+
+func _research_all(simulation: Simulation) -> void:
+	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+		simulation.research.mark_researched(technology)
 
 
 ## A full one of a type that has nothing else in reach.

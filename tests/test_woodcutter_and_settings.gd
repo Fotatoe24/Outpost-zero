@@ -196,6 +196,7 @@ func _test_upgrade() -> void:
 		_expect(Diagnostics.is_stopped(workbench) == is_belt_fed, "upgrade: %s about missing input later" % ("warns" if is_belt_fed else "no warning"))
 
 	var simulation := _create()
+	_research_all(simulation)
 	simulation.free_building = false
 	simulation.player_inventory.add(&"wood", 20)
 	simulation.player_inventory.add(&"mechanical_component", 3)
@@ -212,6 +213,7 @@ func _test_upgrade() -> void:
 	for is_building_free: bool in [false, true]:
 		for is_upgrade_free: bool in [false, true]:
 			simulation = _create()
+			_research_all(simulation)
 			for item_id: String in refund:
 				simulation.player_inventory.add(StringName(item_id), refund[item_id])
 			simulation.free_building = is_building_free
@@ -220,8 +222,6 @@ func _test_upgrade() -> void:
 			simulation.upgrade_building(id)
 			simulation.remove_building(id)
 			_expect(simulation.player_inventory.to_dictionary().recursive_equal(refund, 1), "upgrade: nothing gained or lost with building free %s, upgrade free %s" % [is_building_free, is_upgrade_free])
-	for definition: BuildingDefinition in BuildingCatalog.get_all():
-		_expect(definition.upgrades.is_empty() or definition.id == &"workbench", "%s: upgrades as planned" % definition.id)
 
 
 func _test_switch() -> void:
@@ -414,7 +414,7 @@ func _test_version_8() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		if not simulation.progress.is_done(objective):
 			left.append(objective.id)
-	_expect(left == [&"build_woodcutter", &"upgrade_workbench", &"convey_fuel"], "version 8: only the new objectives left: %s" % [left])
+	_expect(left == [&"build_research_station", &"research_technology", &"build_woodcutter", &"upgrade_workbench", &"convey_fuel"], "version 8: only the new objectives left: %s" % [left])
 	var purifier: MachineState = simulation.machines[4]
 	_expect(purifier.priority == BuildingDefinition.Priority.HIGH and purifier.is_on, "version 8: purifiers get High")
 	var workbench: MachineState = simulation.machines[2]
@@ -465,7 +465,7 @@ func _test_in_game() -> void:
 	_expect(view._sprite.texture.resource_path.ends_with("workbench_upgraded.png"), "sprite: upgraded")
 	_expect(not _get_button_texts(panel).has("Upgrade"), "panel: nothing left to upgrade")
 	for expected: Array in [
-		[&"generator", ["On", "Off"]], [&"campfire", ["On", "Off"]], [&"water_collector", ["On", "Off", "-", "+"]],
+		[&"generator", ["On", "Off", "Upgrade"]], [&"campfire", ["On", "Off"]], [&"water_collector", ["On", "Off", "-", "+"]],
 		[&"water_purifier", ["On", "Off", "High", "Normal", "Low", "-", "+"]],
 	]:
 		var machine: MachineState = _place(simulation, expected[0], Vector2i(62, 65))
@@ -521,6 +521,11 @@ func _create() -> Simulation:
 	var simulation := Simulation.new(_world_data)
 	simulation.free_building = true
 	return simulation
+
+
+func _research_all(simulation: Simulation) -> void:
+	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+		simulation.research.mark_researched(technology)
 
 
 ## Null for conveyors.

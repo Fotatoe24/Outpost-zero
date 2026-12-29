@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"convey_fuel"
 title = "Power a generator with Fuel by conveyor"
-hint = "Set the Workbench to Fuel. Use a generator without coal."
+hint = "Needs Forestry (Y). Set a Workbench to Fuel, use no coal."
 goals = Array[ExtResource("2")]([SubResource("1")])

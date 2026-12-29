@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/entities/day_night_view.gd" id="17"]
 [ext_resource type="PackedScene" path="res://scenes/ui/survival_panel.tscn" id="18"]
 [ext_resource type="Script" path="res://scripts/entities/supply_icon_view.gd" id="19"]
+[ext_resource type="PackedScene" path="res://scenes/ui/research_screen.tscn" id="20"]
 
 [node name="Main" type="Node2D"]
 
@@ -118,6 +119,13 @@ player = NodePath("../../Entities/Player")
 placer = NodePath("../../BuildingPlacer")
 build_bar = NodePath("../BuildBar")
 range_outline = NodePath("../../PowerRangeOutline")
+
+[node name="ResearchScreen" parent="Interface" node_paths=PackedStringArray("runner", "build_bar", "overview", "machine_panel", "placer") instance=ExtResource("20")]
+runner = NodePath("../../SimulationRunner")
+build_bar = NodePath("../BuildBar")
+overview = NodePath("../FactoryOverview")
+machine_panel = NodePath("../MachinePanel")
+placer = NodePath("../../BuildingPlacer")
 
 [node name="ControlsPanel" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("16")]
 runner = NodePath("../../SimulationRunner")

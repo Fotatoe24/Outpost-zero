@@ -13,6 +13,8 @@ const FULL := 36_000_000
 const UNITS := FULL / 100
 
 var settings: SurvivalSettings
+## How long warmth lasts compared to normal.
+var warmth_time: float = 1.0
 
 var _values: Dictionary[Need, int] = {}
 
@@ -48,7 +50,7 @@ func tick(is_night: bool, is_warm: bool, is_sleeping: bool) -> void:
 	_add_share(Need.FOOD, settings.food_seconds, -rate)
 	_add_share(Need.WATER, settings.water_seconds, -rate)
 	if is_night and not is_warm:
-		_add_share(Need.WARMTH, settings.warmth_seconds, -rate)
+		_add_share(Need.WARMTH, settings.warmth_seconds * warmth_time, -rate)
 	else:
 		_add_share(Need.WARMTH, settings.warmth_recovery_seconds, 1.0)
 	if is_losing_health():

@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"build_farm"
 title = "Build a farm"
-hint = "Click Survival, then Farm. It needs untreated water."
+hint = "Needs Agriculture (Y). Click Survival, then Farm."
 goals = Array[ExtResource("2")]([SubResource("1")])

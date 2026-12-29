@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"build_water_purifier"
 title = "Build a Water Purifier"
-hint = "Click Survival. Place it near a generator."
+hint = "Needs Water Treatment (Y). Place it near a generator."
 goals = Array[ExtResource("2")]([SubResource("1")])

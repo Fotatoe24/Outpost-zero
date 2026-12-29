@@ -122,10 +122,10 @@ func _update_sprite() -> void:
 		_show_sheet(_sprite, definition, definition.night_sprite, 1)
 	elif not definition.growth_sprites.is_empty():
 		_show_sheet(_sprite, definition, definition.growth_sprites[_growth_stage], 1)
-	elif not placed.upgrades.is_empty() and not (_working and definition.working_sprite != null):
-		_show_sheet(_sprite, definition, placed.get_sprites()[placed.rotation], definition.frame_count)
+	elif _working and placed.get_working_sprite() != null:
+		_show_sheet(_sprite, definition, placed.get_working_sprite(), definition.working_frame_count)
 	else:
-		show_on_sprite(_sprite, definition, placed.rotation, _working)
+		_show_sheet(_sprite, definition, placed.get_sprites()[placed.rotation], definition.frame_count)
 
 
 ## A crop that has no room to go stays on the field, fully grown.
@@ -160,14 +160,8 @@ func is_in_front_of(other: Building) -> bool:
 
 ## Shows the first frame, with the bottom of the image on the front corner of
 ## the footprint. The sprite's parent must be at the footprint center.
-static func show_on_sprite(
-	sprite: Sprite2D, definition: BuildingDefinition, rotation_index: int, working: bool = false
-) -> void:
-	var use_working_sheet: bool = working and definition.working_sprite != null
-	if use_working_sheet:
-		_show_sheet(sprite, definition, definition.working_sprite, definition.working_frame_count)
-	else:
-		_show_sheet(sprite, definition, definition.sprites[rotation_index], definition.frame_count)
+static func show_on_sprite(sprite: Sprite2D, definition: BuildingDefinition, rotation_index: int) -> void:
+	_show_sheet(sprite, definition, definition.sprites[rotation_index], definition.frame_count)
 
 
 static func _show_sheet(

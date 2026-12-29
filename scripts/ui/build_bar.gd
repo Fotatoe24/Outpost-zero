@@ -1,6 +1,6 @@
 class_name BuildBar
 extends Control
-## Building buttons with their costs, sorted into categories, with a warning and a
+## Building buttons with their costs, or a lock and the technology they need, sorted into categories, with a warning and a
 ## short status message above them.
 
 signal building_selected(definition: BuildingDefinition)
@@ -8,8 +8,9 @@ signal building_selected(definition: BuildingDefinition)
 const STATUS_SECONDS := 3.0
 const ICON_WIDTH := 64
 const SELECTED_COLOR := Color("ffd84a")
-const BUTTON_SIZE := Vector2(156.0, 148.0)
+const BUTTON_SIZE := Vector2(178.0, 148.0)
 const COST_ICON_SIZE := 25.0
+const LOCK_FONT_SIZE := 17
 const COST_HEIGHT := 32.0
 const CATEGORY_NAMES: Dictionary[BuildingDefinition.Category, String] = {
 	BuildingDefinition.Category.PRODUCTION: "Production",
@@ -20,6 +21,10 @@ const CATEGORY_NAMES: Dictionary[BuildingDefinition.Category, String] = {
 const CATEGORY_BUTTON_SIZE := Vector2(130.0, 34.0)
 ## Buttons there is always room for, so the bar keeps its size.
 const BUTTONS_PER_CATEGORY := 5
+const ICON_COLORS: Array[StringName] = [
+	&"icon_normal_color", &"icon_hover_color", &"icon_pressed_color", &"icon_hover_pressed_color"
+]
+const LOCKED_ICON_COLOR := Color(1.0, 1.0, 1.0, 0.35)
 const MISSING_COLOR := Color("ff5a4a")
 
 @export var runner: SimulationRunner
@@ -28,6 +33,9 @@ var _category_buttons: Dictionary[BuildingDefinition.Category, Button] = {}
 var _buttons: Dictionary[BuildingDefinition, Button] = {}
 ## Building -> item ID -> label with the amount.
 var _cost_labels: Dictionary[BuildingDefinition, Dictionary] = {}
+var _cost_rows: Dictionary[BuildingDefinition, Control] = {}
+## What locked buildings show instead of their cost.
+var _lock_rows: Dictionary[BuildingDefinition, Control] = {}
 
 @onready var _button_row: HBoxContainer = %Buttons
 @onready var _categories: VBoxContainer = %Categories
@@ -49,7 +57,10 @@ func _ready() -> void:
 		_buttons[definition] = button
 	runner.simulation.player_inventory.changed.connect(_update_costs)
 	runner.free_building_changed.connect(_update_costs.unbind(1))
+	runner.free_building_changed.connect(_update_locks.unbind(1))
+	runner.simulation.research.changed.connect(_update_locks)
 	_update_costs()
+	_update_locks()
 	show_category(BuildingDefinition.Category.PRODUCTION)
 
 
@@ -79,10 +90,7 @@ func show_status(message: String) -> void:
 
 
 func show_missing(missing: Dictionary[StringName, int]) -> void:
-	var parts: Array[String] = []
-	for item_id: StringName in missing:
-		parts.append("%s x%d" % [ItemCatalog.find(item_id).display_name.to_lower(), missing[item_id]])
-	show_status("Missing: %s" % ", ".join(parts))
+	show_status("Missing: %s" % Diagnostics.describe_items(missing))
 
 
 func _update_costs() -> void:
@@ -90,6 +98,18 @@ func _update_costs() -> void:
 		var missing: Dictionary[StringName, int] = runner.simulation.get_missing_items(definition.cost)
 		for item_id: StringName in _cost_labels[definition]:
 			_cost_labels[definition][item_id].modulate = MISSING_COLOR if missing.has(item_id) else Color.WHITE
+
+
+func _update_locks() -> void:
+	for definition: BuildingDefinition in _lock_rows:
+		var is_locked: bool = runner.simulation.get_building_lock(definition) != null
+		_lock_rows[definition].visible = is_locked
+		_cost_rows[definition].visible = not is_locked
+		for color_name: StringName in ICON_COLORS:
+			if is_locked:
+				_buttons[definition].add_theme_color_override(color_name, LOCKED_ICON_COLOR)
+			else:
+				_buttons[definition].remove_theme_color_override(color_name)
 
 
 func _create_category_button(category: BuildingDefinition.Category) -> Button:
@@ -127,16 +147,28 @@ func _create_button(definition: BuildingDefinition) -> Button:
 	# Without focus, the movement keys can't reach the buttons.
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(building_selected.emit.bind(definition))
-	button.add_child(_create_cost_row(definition))
+	_cost_rows[definition] = _create_cost_row(definition)
+	button.add_child(_cost_rows[definition])
+	var technology: TechnologyDefinition = TechnologyCatalog.find_for_building(definition.id)
+	if technology != null:
+		_lock_rows[definition] = _create_lock_row(technology)
+		button.add_child(_lock_rows[definition])
 	return button
 
 
+func _create_lock_row(technology: TechnologyDefinition) -> HBoxContainer:
+	var row: HBoxContainer = _create_bottom_row()
+	row.add_theme_constant_override("separation", 0)
+	row.add_child(LockIcon.new())
+	var label := Label.new()
+	label.text = technology.display_name
+	label.add_theme_font_size_override("font_size", LOCK_FONT_SIZE)
+	row.add_child(label)
+	return row
+
+
 func _create_cost_row(definition: BuildingDefinition) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	row.offset_top = -COST_HEIGHT
+	var row: HBoxContainer = _create_bottom_row()
 	row.add_theme_constant_override("separation", 2)
 	_cost_labels[definition] = {}
 	for item_id: StringName in definition.cost:
@@ -145,4 +177,14 @@ func _create_cost_row(definition: BuildingDefinition) -> HBoxContainer:
 		amount.text = str(definition.cost[item_id])
 		row.add_child(amount)
 		_cost_labels[definition][item_id] = amount
+	return row
+
+
+## Along the bottom of a button, without catching its clicks.
+func _create_bottom_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	row.offset_top = -COST_HEIGHT
 	return row

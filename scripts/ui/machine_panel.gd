@@ -3,6 +3,9 @@ extends Control
 ## Opens when a nearby building is clicked. Shows its status and moves items
 ## between it and the player.
 
+## The player wants to see the research screen.
+signal research_requested
+
 const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.IDLE: "Idle, no power needed",
 	MachineState.Status.WORKING: "Working",
@@ -32,6 +35,8 @@ var _machine: MachineState
 var _rows: Array[ItemRow] = []
 ## The recipe the rows are for.
 var _shown_recipe: RecipeDefinition
+## The technology the rows are for, in a Research Station.
+var _shown_technology: TechnologyDefinition
 
 @onready var _title: Label = %Title
 @onready var _status: Label = %Status
@@ -43,6 +48,7 @@ var _shown_recipe: RecipeDefinition
 @onready var _power: Label = %Power
 @onready var _network: Label = %Network
 @onready var _trees: Label = %Trees
+@onready var _research_button: Button = %ResearchButton
 @onready var _status_tab: Control = %StatusTab
 @onready var _settings_tab: MachineSettings = %SettingsTab
 @onready var _status_button: Button = %StatusButton
@@ -55,6 +61,7 @@ func _ready() -> void:
 	(%Close as Button).pressed.connect(close)
 	_status_button.pressed.connect(_show_tab.bind(false))
 	_settings_button.pressed.connect(_show_tab.bind(true))
+	_research_button.pressed.connect(research_requested.emit)
 	runner.simulation.buildings.building_removed.connect(_on_building_removed)
 	hide()
 
@@ -103,12 +110,9 @@ func _open(machine: MachineState) -> void:
 	_power.visible = definition.power_use_kw > 0 or machine.is_generator()
 	_network.visible = machine.is_generator()
 	_rate.visible = not machine.is_storage()
-	_busy.visible = not machine.is_storage()
+	_busy.visible = not machine.is_storage() and machine.research == null
+	_research_button.visible = machine.research != null
 	_supplies.visible = not definition.supply_capacity.is_empty()
-	if machine.is_generator():
-		_power.text = "Supplies %d kW within %d tiles" % [definition.power_output_kw, definition.power_range]
-	else:
-		_power.text = "Uses %d kW" % definition.power_use_kw
 	range_outline.hide()
 	if definition.get_range() > 0:
 		range_outline.show_range(machine.building.get_footprint(), definition.get_range())
@@ -133,6 +137,7 @@ func _show_tab(is_settings: bool) -> void:
 ## Products of an earlier recipe that are still inside get a row too.
 func _create_rows() -> void:
 	_shown_recipe = _machine.recipe
+	_shown_technology = _machine.research.current if _machine.research != null else null
 	for row: ItemRow in _rows:
 		_row_parent.remove_child(row)
 		row.queue_free()
@@ -141,16 +146,16 @@ func _create_rows() -> void:
 		var limits: Dictionary[StringName, int] = _machine.input.item_limits
 		var is_stored: bool = _machine.is_storage() and (limits.is_empty() or limits.has(item.id))
 		if is_stored or _machine.can_use(item.id):
-			_add_row(item, _machine.input, true)
+			_add_row(item, _machine.input, true, _machine.research == null)
 		if not _machine.is_storage() and (_machine.produces.has(item.id) or _machine.output.get_count(item.id) > 0):
-			_add_row(item, _machine.output, false)
+			_add_row(item, _machine.output, false, true)
 	var height: float = _row_parent.get_combined_minimum_size().y
 	_scroll.custom_minimum_size.y = minf(height, MAX_ROWS_HEIGHT)
 	_scroll.scroll_vertical = 0
 
 
-func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool) -> void:
-	var row := ItemRow.new(item, items, runner.simulation.player_inventory, can_insert)
+func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool, can_take: bool) -> void:
+	var row := ItemRow.new(item, items, runner.simulation.player_inventory, can_insert, can_take)
 	var simulation: Simulation = runner.simulation
 	row.insert_requested.connect(
 		func(amount: int) -> void: simulation.insert_items(_machine, item.id, amount)
@@ -171,6 +176,8 @@ func _refresh() -> void:
 			_status.text = "Idle, insert items to start"
 		elif _machine.status == MachineState.Status.IDLE and _machine.definition.fills_up:
 			_status.text = "Full"
+		elif _machine.status == MachineState.Status.IDLE and _machine.research != null:
+			_status.text = "Idle, choose a technology"
 		match _machine.status:
 			MachineState.Status.WORKING:
 				_status.modulate = WORKING_COLOR
@@ -179,7 +186,11 @@ func _refresh() -> void:
 			_:
 				_status.modulate = PROBLEM_COLOR
 		_progress.value = float(_machine.progress) / _machine.duration
-		_refresh_rates()
+		_refresh_power()
+		if _machine.research != null:
+			_refresh_research()
+		else:
+			_refresh_rates()
 		_settings_tab.refresh()
 	if _machine.gather_area != null:
 		_trees.text = "%ss in range: %d, cut down: %d" % [
@@ -195,6 +206,24 @@ func _refresh() -> void:
 		_refresh_network()
 	for row: ItemRow in _rows:
 		row.refresh()
+
+
+func _refresh_power() -> void:
+	var building: PlacedBuilding = _machine.building
+	if _machine.is_generator():
+		_power.text = "Supplies %d kW within %d tiles" % [building.get_power_output(), building.definition.power_range]
+	else:
+		_power.text = "Uses %d kW" % building.get_power_use()
+
+
+func _refresh_research() -> void:
+	var current: TechnologyDefinition = _machine.research.current
+	_rate.visible = current != null
+	if current != null:
+		var percent: int = 100 * _machine.progress / _machine.duration
+		_rate.text = "%s: %d%% of %d s" % [current.display_name, percent, roundi(current.seconds)]
+	if current != _shown_technology:
+		_create_rows()
 
 
 func _refresh_supplies() -> void:

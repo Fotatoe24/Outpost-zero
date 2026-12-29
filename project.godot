@@ -72,6 +72,10 @@ interact={
 "deadzone": 0.2,
 "events": [Object(InputEventMouseButton,"device":-1,"button_index":1)]
 }
+toggle_research={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":89)]
+}
 toggle_speed={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":84)]

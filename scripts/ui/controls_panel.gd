@@ -13,6 +13,7 @@ const CONTROLS: Array[Array] = [
 	["Right click or Esc", "Stop building, close panels"],
 	["Mouse wheel", "Zoom"],
 	["Tab", "Factory overview"],
+	["Y", "Research"],
 	["O", "Hide or show the objectives"],
 	["T", "Switch 10x speed on or off"],
 	["F6 / F9", "Save / load"],

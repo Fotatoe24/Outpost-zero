@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/generator_2_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/generator_2_on.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"efficient_generator"
+description = "100 kW from the same fuel"
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 10,
+&"mechanical_component": 3
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+working_sprite = ExtResource("3")
+power_output_kw = 100

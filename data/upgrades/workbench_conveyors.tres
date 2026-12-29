@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+id = &"workbench_conveyors"
 description = "Conveyors can load and empty it."
 cost = Dictionary[StringName, int]({
 &"mechanical_component": 3,

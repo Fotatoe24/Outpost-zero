@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"better_farming"
+display_name = "Better Farming"
+effect = "Farms make 4 food per crop"
+requires = Array[StringName]([&"agriculture", &"water_treatment"])
+place = Vector2i(1, 0)
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 20,
+&"food": 20,
+&"clean_water": 20
+})
+seconds = 120.0
+output_factors = Dictionary[StringName, int]({
+&"farm": 2
+})

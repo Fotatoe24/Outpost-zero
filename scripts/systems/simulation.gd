@@ -26,6 +26,7 @@ var player_settings: PlayerSettings = load("res://data/player.tres")
 var gatherables: GatherableData
 var gathering: Gathering
 var progress := ObjectiveProgress.new()
+var research := Research.new()
 var survival_settings: SurvivalSettings = load("res://data/survival.tres")
 var clock := DayClock.new(survival_settings)
 var survival := Survival.new(survival_settings)
@@ -37,7 +38,11 @@ var is_walking: bool = false
 var is_gathering: bool = false
 var is_sleeping: bool = false
 ## For testing. New buildings cost nothing, and refund nothing when removed.
-var free_building: bool = false
+## Also ignores what isn't researched yet, and researching needs no items.
+var free_building: bool = false:
+	set(value):
+		free_building = value
+		research.needs_no_items = value
 
 var _power := PowerSolver.new()
 ## Ticks done in the current game second.
@@ -63,7 +68,9 @@ func _init(p_world_data: WorldData) -> void:
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
 	buildings.building_rotated.connect(_on_building_changed)
-	buildings.building_upgraded.connect(_on_building_changed)
+	buildings.building_upgraded.connect(_on_building_upgraded)
+	research.changed.connect(_on_research_changed)
+	research.finished.connect(_on_research_finished)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
@@ -83,7 +90,7 @@ func tick() -> void:
 		if machine.status == MachineState.Status.WORKING:
 			if machine.is_generator():
 				generators.append(machine)
-			elif machine.definition.power_use_kw > 0:
+			elif machine.building.get_power_use() > 0:
 				consumers.append(machine)
 	_power.solve(generators, consumers)
 	for machine: MachineState in machines.values():
@@ -118,6 +125,43 @@ func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	return not definition.is_drill() or world_data.get_deposit_under(Rect2i(tile, definition.footprint)) != null
 
 
+## The technology a building needs before it can be placed, or null.
+func get_building_lock(definition: BuildingDefinition) -> TechnologyDefinition:
+	return _get_lock(TechnologyCatalog.find_for_building(definition.id))
+
+
+## The technology a recipe needs before it can be chosen, or null.
+func get_recipe_lock(recipe: RecipeDefinition) -> TechnologyDefinition:
+	return _get_lock(TechnologyCatalog.find_for_recipe(recipe.id))
+
+
+## The technology an upgrade needs before it can be bought, or null.
+func get_upgrade_lock(upgrade: UpgradeDefinition) -> TechnologyDefinition:
+	return _get_lock(TechnologyCatalog.find_for_upgrade(upgrade.id))
+
+
+## Whether the player has as many of a building as allowed.
+func is_at_max_count(definition: BuildingDefinition) -> bool:
+	return definition.max_count > 0 and count_buildings(definition) >= definition.max_count
+
+
+func count_buildings(definition: BuildingDefinition) -> int:
+	var count: int = 0
+	for building: PlacedBuilding in buildings.get_all():
+		count += int(building.definition == definition)
+	return count
+
+
+func has_research_station() -> bool:
+	return machines.values().any(func(machine: MachineState) -> bool: return machine.research != null)
+
+
+## Changes what the Research Station works on. Returns false if there is none or
+## the technology can't be researched now.
+func choose_technology(technology: TechnologyDefinition) -> bool:
+	return has_research_station() and research.choose(technology)
+
+
 ## Item ID -> amount the player still needs to pay a cost.
 func get_missing_items(cost: Dictionary[StringName, int]) -> Dictionary[StringName, int]:
 	var missing: Dictionary[StringName, int] = {}
@@ -130,9 +174,11 @@ func get_missing_items(cost: Dictionary[StringName, int]) -> Dictionary[StringNa
 
 
 ## Pays for and places a building. Returns null, and takes nothing, if it doesn't
-## fit or the player can't afford it.
+## fit, is locked, or the player can't afford it or have another one.
 func place_building(definition: BuildingDefinition, tile: Vector2i, rotation: int) -> PlacedBuilding:
 	if not can_place(definition, tile) or not get_missing_items(definition.cost).is_empty():
+		return null
+	if get_building_lock(definition) != null or is_at_max_count(definition):
 		return null
 	_pay(definition.cost)
 	var building: PlacedBuilding = buildings.place(definition, tile, rotation, free_building)
@@ -141,11 +187,11 @@ func place_building(definition: BuildingDefinition, tile: Vector2i, rotation: in
 
 
 ## Pays for and adds a building's next upgrade. Returns false, and takes nothing,
-## if there is none or the player can't afford it.
+## if there is none, it is locked or the player can't afford it.
 func upgrade_building(id: int) -> bool:
 	var building: PlacedBuilding = buildings.get_by_id(id)
 	var upgrade: UpgradeDefinition = building.get_next_upgrade()
-	if upgrade == null or not get_missing_items(upgrade.cost).is_empty():
+	if upgrade == null or get_upgrade_lock(upgrade) != null or not get_missing_items(upgrade.cost).is_empty():
 		return false
 	_pay(upgrade.cost)
 	buildings.upgrade(id, free_building)
@@ -153,9 +199,10 @@ func upgrade_building(id: int) -> bool:
 	return true
 
 
-## Changes what a machine makes. The player gets its inputs.
+## Changes what a machine makes, unless that is locked. The player gets its
+## inputs.
 func set_recipe(machine: MachineState, recipe: RecipeDefinition) -> void:
-	if recipe != machine.recipe:
+	if recipe != machine.recipe and get_recipe_lock(recipe) == null:
 		machine.input.move_all_to(player_inventory)
 		machine.set_recipe(recipe)
 
@@ -181,13 +228,13 @@ func is_solid(tile: Vector2i) -> bool:
 
 
 ## Removes a building. The player gets its contents, and what was paid for it and
-## its upgrades.
+## its upgrades. What a Research Station received stays with the technologies.
 func remove_building(id: int) -> void:
 	var building: PlacedBuilding = buildings.get_by_id(id)
 	var refund: Dictionary[StringName, int] = building.get_refund()
 	for item_id: StringName in refund:
 		player_inventory.add(item_id, refund[item_id])
-	if machines.has(id):
+	if machines.has(id) and machines[id].research == null:
 		machines[id].input.move_all_to(player_inventory)
 		machines[id].output.move_all_to(player_inventory)
 	if belts.belts.has(id):
@@ -261,6 +308,7 @@ func to_dictionary() -> Dictionary:
 	saved["gatherables"] = gatherables.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
+	saved["research"] = research.to_dictionary()
 	saved["clock"] = clock.ticks
 	saved["survival"] = survival.to_dictionary()
 	saved["surviving_night"] = _is_surviving_night
@@ -294,6 +342,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_supplied_needs = loaded._supplied_needs
 	is_sleeping = false
 	progress.copy_from(loaded.progress)
+	research.copy_from(loaded.research)
 	player_inventory.copy_from(loaded.player_inventory)
 	return true
 
@@ -313,9 +362,15 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
 		return false
-	if saved["progress"] != null:
-		return progress.read(saved["progress"])
-	_estimate_progress()
+	if saved["progress"] == null:
+		_estimate_progress()
+	elif not progress.read(saved["progress"]):
+		return false
+	if not saved.has("research"):
+		return false
+	if saved["research"] != null:
+		return research.read(saved["research"])
+	_estimate_research()
 	return true
 
 
@@ -372,6 +427,35 @@ func _estimate_progress() -> void:
 			if is_product:
 				progress.add(ObjectiveProgress.get_made_key(item.id), held)
 	progress.complete_from_buildings()
+
+
+## For saves from before version 10. Whatever is in use, or ever was, counts as
+## researched, so that nothing the player had is locked.
+func _estimate_research() -> void:
+	var used: Array[TechnologyDefinition] = []
+	for building: PlacedBuilding in buildings.get_all():
+		used.append(TechnologyCatalog.find_for_building(building.definition.id))
+		for index: int in building.upgrades.size():
+			used.append(TechnologyCatalog.find_for_upgrade(building.definition.upgrades[index].id))
+	for machine: MachineState in machines.values():
+		if machine.recipe != null:
+			used.append(TechnologyCatalog.find_for_recipe(machine.recipe.id))
+	for definition: BuildingDefinition in BuildingCatalog.get_all():
+		if progress.has_counted(ObjectiveProgress.get_built_key(definition.id)):
+			used.append(TechnologyCatalog.find_for_building(definition.id))
+		if progress.has_counted(ObjectiveProgress.get_upgraded_key(definition.id)):
+			used.append(TechnologyCatalog.find_for_upgrade(definition.upgrades[0].id))
+		for recipe: RecipeDefinition in definition.get_recipes():
+			for item_id: StringName in recipe.outputs:
+				if progress.has_counted(ObjectiveProgress.get_made_key(item_id)):
+					used.append(TechnologyCatalog.find_for_recipe(recipe.id))
+	for technology: TechnologyDefinition in used:
+		if technology != null:
+			research.mark_researched(technology)
+
+
+func _get_lock(technology: TechnologyDefinition) -> TechnologyDefinition:
+	return null if free_building or technology == null or research.is_done(technology) else technology
 
 
 func _pay(cost: Dictionary[StringName, int]) -> void:
@@ -544,7 +628,8 @@ func _on_building_added(building: PlacedBuilding) -> void:
 	if building.definition.holds_items():
 		var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
 		var gather_area: GatherArea = get_gather_area(building.definition, building.get_footprint())
-		machines[building.id] = MachineState.new(building, deposit, gather_area)
+		machines[building.id] = MachineState.new(building, deposit, gather_area, research)
+		machines[building.id].set_output_factor(research.get_output_factor(building.definition.id))
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:
@@ -567,3 +652,24 @@ func _on_player_inventory_changed() -> void:
 
 func _on_building_changed(_building: PlacedBuilding) -> void:
 	belts.invalidate()
+
+
+func _on_building_upgraded(building: PlacedBuilding) -> void:
+	_power.invalidate()
+	belts.invalidate()
+	if machines.has(building.id):
+		machines[building.id].update_duration()
+
+
+func _on_research_changed() -> void:
+	gathering.speed = research.hand_speed
+	survival.warmth_time = research.warmth_time
+	for machine: MachineState in machines.values():
+		if machine.research != null:
+			machine.follow_research()
+		else:
+			machine.set_output_factor(research.get_output_factor(machine.definition.id))
+
+
+func _on_research_finished(_technology: TechnologyDefinition) -> void:
+	progress.add(ObjectiveProgress.RESEARCHED)

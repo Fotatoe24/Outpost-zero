@@ -25,7 +25,7 @@ var _generator_ids: Array[int] = []
 var _reachable: Dictionary[int, Array] = {}
 
 
-## Call when buildings are added or removed.
+## Call when buildings are added, removed or upgraded.
 func invalidate() -> void:
 	_is_outdated = true
 
@@ -40,7 +40,7 @@ func solve(generators: Array[MachineState], consumers: Array[MachineState]) -> v
 
 	for consumer: MachineState in _sort_by_priority(consumers):
 		consumer.status = MachineState.Status.NO_POWER
-		var needed: int = consumer.definition.power_use_kw
+		var needed: int = consumer.building.get_power_use()
 		var reachable: Array = _get_reachable_networks(consumer)
 		for network: Network in reachable:
 			if network.used_kw + needed <= network.capacity_kw:
@@ -57,7 +57,7 @@ func solve(generators: Array[MachineState], consumers: Array[MachineState]) -> v
 		for generator: MachineState in network.generators:
 			var needed: bool = remaining > 0
 			generator.status = MachineState.Status.WORKING if needed else MachineState.Status.IDLE
-			remaining -= generator.definition.power_output_kw
+			remaining -= generator.building.get_power_output()
 
 
 ## Keeps the order of machines with the same priority.
@@ -116,7 +116,7 @@ func _update_networks(generators: Array[MachineState]) -> void:
 			func(a: MachineState, b: MachineState) -> bool: return a.building.id < b.building.id
 		)
 		for generator: MachineState in network.generators:
-			network.capacity_kw += generator.definition.power_output_kw
+			network.capacity_kw += generator.building.get_power_output()
 		_networks.append(network)
 
 

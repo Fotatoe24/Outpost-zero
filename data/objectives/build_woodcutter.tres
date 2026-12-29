@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"build_woodcutter"
 title = "Build a Woodcutter"
-hint = "Click Production. Place it near 5 trees and power."
+hint = "Needs Forestry (Y). Place it near 5 trees and power."
 goals = Array[ExtResource("2")]([SubResource("1")])

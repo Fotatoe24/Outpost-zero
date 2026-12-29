@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"upgrade_workbench"
 title = "Upgrade a Workbench"
-hint = "Click a Workbench, then Settings, then Upgrade."
+hint = "Needs Workshop Automation (Y). Open its Settings."
 goals = Array[ExtResource("2")]([SubResource("1")])

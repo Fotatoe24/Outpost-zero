@@ -11,6 +11,8 @@ signal replaced
 const SURVIVED_NIGHT := &"survived_night"
 ## Game minutes in a row in which the player ate and drank nothing by hand.
 const HANDS_FREE_MINUTES := &"hands_free_minutes"
+## Technologies finished in a Research Station.
+const RESEARCHED := &"researched"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
 ## Items the player has had at least once.
@@ -102,6 +104,11 @@ func get_current() -> ObjectiveDefinition:
 
 func is_done(objective: ObjectiveDefinition) -> bool:
 	return _done.has(objective.id)
+
+
+## Whether a counter has ever counted anything.
+func has_counted(counter: StringName) -> bool:
+	return _counts.get(counter, 0) > 0
 
 
 ## Never more than the goal's amount.

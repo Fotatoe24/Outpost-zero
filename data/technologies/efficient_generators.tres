@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"efficient_generators"
+display_name = "Efficient Generators"
+effect = "Generator upgrade: 100 kW, same fuel"
+requires = Array[StringName]([&"forestry"])
+place = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 30,
+&"mechanical_component": 10,
+&"fuel": 20
+})
+seconds = 120.0
+upgrades = Array[StringName]([&"efficient_generator"])

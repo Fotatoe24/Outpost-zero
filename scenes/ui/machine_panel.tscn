@@ -113,6 +113,12 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="ResearchButton" type="Button" parent="Panel/Margin/Layout/StatusTab"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Choose technology (Y)"
+
 [node name="Scroll" type="ScrollContainer" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2

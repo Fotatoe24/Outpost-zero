@@ -61,11 +61,18 @@ func is_active() -> bool:
 	return _definition != null
 
 
+## Leaves build mode.
+func cancel() -> void:
+	_select(null)
+
+
 func get_mouse_tile() -> Vector2i:
 	return Grid.screen_to_tile(get_global_mouse_position())
 
 
 func _select(definition: BuildingDefinition) -> void:
+	if definition != null and not _is_allowed(definition):
+		definition = null
 	_definition = definition
 	_is_dragging = false
 	build_bar.show_selection(definition)
@@ -76,6 +83,17 @@ func _select(definition: BuildingDefinition) -> void:
 		return
 	Building.show_on_sprite(_sprite, definition, _get_rotation())
 	_update_preview()
+
+
+## Whether the player may place one now, leaving its cost aside. Says why not.
+func _is_allowed(definition: BuildingDefinition) -> bool:
+	var simulation: Simulation = building_manager.runner.simulation
+	var lock: TechnologyDefinition = simulation.get_building_lock(definition)
+	if lock != null:
+		build_bar.show_status("Needs %s. Press Y for research." % lock.display_name)
+	elif simulation.is_at_max_count(definition):
+		build_bar.show_status("Only %d %s allowed" % [definition.max_count, definition.display_name])
+	return lock == null and not simulation.is_at_max_count(definition)
 
 
 ## Always 0 for buildings that don't rotate.
@@ -98,8 +116,9 @@ func _update_preview() -> void:
 		range_outline.hide()
 	var simulation: Simulation = building_manager.runner.simulation
 	var is_affordable: bool = simulation.get_missing_items(_definition.cost).is_empty()
+	var is_unlocked: bool = simulation.get_building_lock(_definition) == null and not simulation.is_at_max_count(_definition)
 	_lines = _describe_gather_area(simulation.get_gather_area(_definition, footprint))
-	var is_valid: bool = is_affordable and building_manager.can_place(_definition, tile)
+	var is_valid: bool = is_affordable and is_unlocked and building_manager.can_place(_definition, tile)
 	_color = VALID_COLOR if is_valid else INVALID_COLOR
 	_sprite.modulate = Color(_color, SPRITE_ALPHA)
 	queue_redraw()
@@ -130,7 +149,8 @@ func _place_at(tile: Vector2i) -> void:
 	var simulation: Simulation = building_manager.runner.simulation
 	var building: PlacedBuilding = simulation.place_building(_definition, tile, _get_rotation())
 	if building == null:
-		build_bar.show_missing(simulation.get_missing_items(_definition.cost))
+		if _is_allowed(_definition):
+			build_bar.show_missing(simulation.get_missing_items(_definition.cost))
 		return
 	if _is_dragging:
 		_dragged[tile] = building.id

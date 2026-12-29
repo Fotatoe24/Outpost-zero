@@ -10,16 +10,21 @@ var _item: ItemDefinition
 var _machine_items: Inventory
 var _player_items: Inventory
 var _can_insert: bool
+var _can_take: bool
 var _count := Label.new()
 var _insert_buttons: Array[Button] = []
 var _take_buttons: Array[Button] = []
 
 
-func _init(item: ItemDefinition, machine_items: Inventory, player_items: Inventory, can_insert: bool) -> void:
+func _init(
+	item: ItemDefinition, machine_items: Inventory, player_items: Inventory,
+	can_insert: bool, can_take: bool = true
+) -> void:
 	_item = item
 	_machine_items = machine_items
 	_player_items = player_items
 	_can_insert = can_insert
+	_can_take = can_take
 
 
 func _ready() -> void:
@@ -30,14 +35,17 @@ func _ready() -> void:
 		_insert_buttons = [_add_button("+1", "Insert one"), _add_button("+All", "Insert all")]
 		_insert_buttons[0].pressed.connect(_insert.bind(1))
 		_insert_buttons[1].pressed.connect(func() -> void: _insert(_player_items.get_count(_item.id)))
-	_take_buttons = [_add_button("-1", "Take one"), _add_button("-All", "Take all")]
-	_take_buttons[0].pressed.connect(_take.bind(1))
-	_take_buttons[1].pressed.connect(func() -> void: _take(_machine_items.get_count(_item.id)))
+	if _can_take:
+		_take_buttons = [_add_button("-1", "Take one"), _add_button("-All", "Take all")]
+		_take_buttons[0].pressed.connect(_take.bind(1))
+		_take_buttons[1].pressed.connect(func() -> void: _take(_machine_items.get_count(_item.id)))
 	refresh()
 
 
 func refresh() -> void:
 	_count.text = "%s: %d" % [_item.display_name, _machine_items.get_count(_item.id)]
+	if not _can_take:
+		_count.text += " / %d" % _machine_items.item_limits[_item.id]
 	for button: Button in _insert_buttons:
 		button.disabled = _player_items.get_count(_item.id) == 0 or not _machine_items.has_space_for_item(_item.id)
 	for button: Button in _take_buttons:

@@ -84,6 +84,11 @@ func move_all_to(target: Inventory) -> void:
 		move_to(target, item_id, get_count(item_id))
 
 
+func clear() -> void:
+	_counts.clear()
+	changed.emit()
+
+
 func copy_from(other: Inventory) -> void:
 	_counts = other._counts.duplicate()
 	changed.emit()

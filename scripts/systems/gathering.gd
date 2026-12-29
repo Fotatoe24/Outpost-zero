@@ -7,9 +7,12 @@ const NO_TILE := Vector2i(-1, -1)
 
 ## What would be gathered now, or NO_TILE if nothing is in reach.
 var target: Vector2i = NO_TILE
-## Ticks spent on the current item, and ticks it takes.
-var progress: int = 0
+## Ticks spent on the current item, and ticks it takes. Being faster than normal
+## counts each tick for more.
+var progress: float = 0.0
 var duration: int = 1
+## Compared to normal.
+var speed: float = 1.0
 
 var _gatherables: GatherableData
 var _world_data: WorldData
@@ -30,21 +33,21 @@ func _init(
 ## gathered in this tick, or an empty name.
 func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	# While gathering, the target stays the same until it is empty or too far.
-	var is_target_kept: bool = is_active and progress > 0 and _can_gather(target, position, reach)
+	var is_target_kept: bool = is_active and progress > 0.0 and _can_gather(target, position, reach)
 	if not is_target_kept:
-		progress = 0
+		progress = 0.0
 		target = _find_target(position, reach)
 	if not is_active or target == NO_TILE:
-		progress = 0
+		progress = 0.0
 		return &""
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
 	var deposit: DepositDefinition = _world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
 	var seconds: float = gatherable.definition.seconds_per_item if gatherable != null else deposit.hand_seconds
 	duration = maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
-	progress += 1
+	progress += speed
 	if progress < duration:
 		return &""
-	progress = 0
+	progress -= duration
 	var item_id: StringName = gatherable.definition.item_id if gatherable != null else deposit.item_id
 	_inventory.add(item_id, 1)
 	if gatherable != null:
@@ -53,7 +56,7 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 
 
 func reset() -> void:
-	progress = 0
+	progress = 0.0
 	target = NO_TILE
 
 

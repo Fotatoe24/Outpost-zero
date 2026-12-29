@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/drill_2.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"improved_drill"
+description = "4 ore per minute, 30 kW"
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 10,
+&"mechanical_component": 3
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+cycle_seconds = 15.0
+power_use_kw = 30

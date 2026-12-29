@@ -21,6 +21,10 @@ var _limit: Label
 ## Null if there is nothing to upgrade.
 var _upgrade: Button
 var _upgrade_cost: Label
+## Button -> recipe it chooses.
+var _recipe_buttons: Dictionary[Button, RecipeDefinition] = {}
+## Names the technologies that locked recipes need.
+var _recipe_locks: Label
 
 
 func setup(simulation: Simulation, machine: MachineState) -> void:
@@ -30,6 +34,8 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 		remove_child(child)
 		child.queue_free()
 	_choices.clear()
+	_recipe_buttons.clear()
+	_recipe_locks = null
 	_limit = null
 	_upgrade = null
 	var definition: BuildingDefinition = machine.definition
@@ -55,11 +61,16 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 	if machine.has_recipe_choice():
 		row = _add_row("Makes")
 		for recipe: RecipeDefinition in definition.get_recipes():
-			_add_choice(
+			var button: Button = _add_choice(
 				row, ItemCatalog.find(recipe.outputs.keys()[0]).display_name,
 				func() -> void: simulation.set_recipe(machine, recipe),
 				func() -> bool: return machine.recipe == recipe
 			)
+			_recipe_buttons[button] = recipe
+		row = _add_row("")
+		_recipe_locks = Label.new()
+		_recipe_locks.modulate = MISSING_COLOR
+		row.add_child(_recipe_locks)
 	if not definition.upgrades.is_empty():
 		_add_upgrade()
 	refresh()
@@ -72,9 +83,32 @@ func refresh() -> void:
 	if _limit != null:
 		_limit.text = "No limit" if _machine.output_limit == MachineState.NO_LIMIT else str(_machine.output_limit)
 	if _upgrade != null:
-		var is_affordable: bool = _simulation.get_missing_items(_machine.building.get_next_upgrade().cost).is_empty()
-		_upgrade.disabled = not is_affordable
-		_upgrade_cost.modulate = Color.WHITE if is_affordable else MISSING_COLOR
+		var next: UpgradeDefinition = _machine.building.get_next_upgrade()
+		var lock: TechnologyDefinition = _simulation.get_upgrade_lock(next)
+		var can_buy: bool = lock == null and _simulation.get_missing_items(next.cost).is_empty()
+		_upgrade.disabled = not can_buy
+		_upgrade_cost.text = "Needs %s" % lock.display_name if lock != null else _describe_cost(next)
+		_upgrade_cost.modulate = Color.WHITE if can_buy else MISSING_COLOR
+	if _recipe_locks != null:
+		_refresh_recipe_locks()
+
+
+func _refresh_recipe_locks() -> void:
+	var texts: Array[String] = []
+	for button: Button in _recipe_buttons:
+		var lock: TechnologyDefinition = _simulation.get_recipe_lock(_recipe_buttons[button])
+		button.disabled = lock != null
+		if lock != null:
+			texts.append("%s needs %s" % [button.text, lock.display_name])
+	_recipe_locks.text = ", ".join(texts)
+	(_recipe_locks.get_parent() as Control).visible = not texts.is_empty()
+
+
+func _describe_cost(upgrade: UpgradeDefinition) -> String:
+	var parts: Array[String] = []
+	for item_id: StringName in upgrade.cost:
+		parts.append("%d %s" % [upgrade.cost[item_id], ItemCatalog.find(item_id).display_name.to_lower()])
+	return ", ".join(parts)
 
 
 ## Counts from 1 to the capacity, with no limit after that and before 1.
@@ -95,10 +129,6 @@ func _add_upgrade() -> void:
 	_upgrade = _add_button(row, "Upgrade")
 	_upgrade.pressed.connect(_buy_upgrade)
 	_upgrade_cost = Label.new()
-	var parts: Array[String] = []
-	for item_id: StringName in upgrade.cost:
-		parts.append("%d %s" % [upgrade.cost[item_id], ItemCatalog.find(item_id).display_name.to_lower()])
-	_upgrade_cost.text = ", ".join(parts)
 	row.add_child(_upgrade_cost)
 
 
@@ -117,7 +147,7 @@ func _add_row(setting_name: String) -> HBoxContainer:
 	return row
 
 
-func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: Callable) -> void:
+func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: Callable) -> Button:
 	var button: Button = _add_button(row, text)
 	button.toggle_mode = true
 	button.add_theme_color_override("font_pressed_color", SELECTED_COLOR)
@@ -128,6 +158,7 @@ func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: 
 			refresh()
 	)
 	_choices[button] = is_chosen
+	return button
 
 
 func _add_button(row: HBoxContainer, text: String) -> Button:

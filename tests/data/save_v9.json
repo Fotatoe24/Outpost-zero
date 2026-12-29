@@ -1,0 +1,558 @@
+{
+	"version": 9,
+	"next_id": 11,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "generator",
+			"x": 62,
+			"y": 66,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "smelter",
+			"x": 60,
+			"y": 63,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "drill",
+			"x": 57,
+			"y": 61,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 4,
+			"type": "farm",
+			"x": 67,
+			"y": 66,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 5,
+			"type": "generator",
+			"x": 60,
+			"y": 74,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 6,
+			"type": "woodcutter",
+			"x": 55,
+			"y": 72,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 7,
+			"type": "conveyor",
+			"x": 57,
+			"y": 72,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 8,
+			"type": "workbench",
+			"x": 58,
+			"y": 72,
+			"rotation": 0,
+			"free": false,
+			"upgrades": [
+				false
+			]
+		},
+		{
+			"id": 9,
+			"type": "conveyor",
+			"x": 59,
+			"y": 72,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		},
+		{
+			"id": 10,
+			"type": "generator",
+			"x": 60,
+			"y": 72,
+			"rotation": 0,
+			"free": false,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 15
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					],
+					"cycles_burn_coal": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+				"iron_ingot": 10
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						10,
+						0,
+						50
+					],
+					"cycles": [
+						0,
+						9,
+						1,
+						1,
+						0,
+						50
+					],
+					"stop_4": [
+						0,
+						10,
+						10,
+						50
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 3,
+			"input": {
+
+			},
+			"output": {
+				"iron_ore": 5
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 4,
+			"input": {
+				"water": 9
+			},
+			"output": {
+
+			},
+			"progress": 1500,
+			"last_output": 0,
+			"conveyed_input": {
+				"water": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 5,
+			"input": {
+				"coal": 17
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						10,
+						0,
+						50
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 6,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 7,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 8,
+			"input": {
+				"wood": 1
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 9,
+			"conveyed_input": {
+				"wood": 1
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"stop_3": [
+						10,
+						1,
+						0,
+						10,
+						10,
+						20,
+						0,
+						10,
+						10,
+						19
+					],
+					"delivered_wood": [
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14
+					],
+					"busy": [
+						0,
+						1,
+						10,
+						10,
+						0,
+						20,
+						10,
+						10,
+						0,
+						19
+					],
+					"cycles": [
+						0,
+						10,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						19
+					],
+					"cycles_make_fuel": [
+						0,
+						10,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						19
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "make_fuel"
+		},
+		{
+			"id": 10,
+			"input": {
+				"fuel": 4
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"fuel": 4
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"delivered_fuel": [
+						0,
+						11,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						18
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_fuel"
+		}
+	],
+	"belts": [
+		{
+			"id": 7,
+			"items": [
+				{
+					"type": "wood",
+					"position": 100,
+					"entry": 0
+				}
+			],
+			"last_feeder": 6
+		},
+		{
+			"id": 9,
+			"items": [],
+			"last_feeder": 8
+		}
+	],
+	"second_ticks": 0,
+	"gatherables": [
+		{
+			"x": 55,
+			"y": 69,
+			"remaining": 0,
+			"return_ticks": 2999
+		},
+		{
+			"x": 54,
+			"y": 72,
+			"remaining": 0,
+			"return_ticks": 2249
+		}
+	],
+	"player_inventory": {
+		"iron_ingot": 7
+	},
+	"progress": {
+		"counts": {
+			"built_generator": 3,
+			"built_smelter": 1,
+			"built_drill": 1,
+			"built_drill_on_iron": 1,
+			"built_farm": 1,
+			"built_woodcutter": 1,
+			"built_conveyor": 2,
+			"built_workbench": 1,
+			"upgraded_workbench": 1,
+			"made_iron_ingot": 10,
+			"made_wood": 10,
+			"conveyed_wood_to_workbench": 9,
+			"made_iron_ore": 5,
+			"made_fuel": 4,
+			"conveyor_fed_fuel": 4,
+			"conveyed_fuel_to_generator": 4,
+			"hands_free_minutes": 2
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_farm",
+			"build_generator_and_smelter",
+			"build_iron_drill",
+			"build_woodcutter",
+			"build_workbench",
+			"smelt_ingots",
+			"upgrade_workbench"
+		],
+		"seen_items": [
+			"iron_ingot",
+			"mechanical_component",
+			"scrap",
+			"stone",
+			"wood"
+		]
+	},
+	"clock": 1500,
+	"survival": {
+		"health": 36000000,
+		"food": 30000000,
+		"water": 27000000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 1500,
+	"supplied_needs": []
+}

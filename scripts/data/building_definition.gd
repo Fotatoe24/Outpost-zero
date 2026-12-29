@@ -17,6 +17,8 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var solid: bool = true
 ## Item ID -> amount. Given back in full when it is removed.
 @export var cost: Dictionary[StringName, int] = {}
+## How many the player can have. 0 for any number.
+@export var max_count: int = 0
 ## In the order in which they have to be bought.
 @export var upgrades: Array[UpgradeDefinition] = []
 
@@ -58,6 +60,9 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var hand_loaded: bool = false
 ## Being full is normal for it and not a problem.
 @export var fills_up: bool = false
+
+## Works on the technology chosen in the research screen.
+@export var is_research_station: bool = false
 
 @export_group("Survival")
 ## Keeps the player warm, while working if it is a machine.
@@ -121,4 +126,4 @@ func is_storage() -> bool:
 
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
-	return recipe != null or is_drill() or is_gatherer() or is_storage()
+	return recipe != null or is_drill() or is_gatherer() or is_storage() or is_research_station

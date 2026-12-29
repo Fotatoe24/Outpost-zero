@@ -43,6 +43,12 @@ var output_limit: int = NO_LIMIT
 ## The recipe in use. Null for machines without one.
 var recipe: RecipeDefinition
 
+## What the products per cycle are multiplied by.
+var output_factor: int = 1
+## Set if it is a Research Station. Its input is then what the current technology
+## has received, which stays there when the building is removed.
+var research: Research
+
 ## What it gathers from, or null.
 var gather_area: GatherArea
 
@@ -74,7 +80,10 @@ static var _stop_keys: Dictionary[Status, StringName] = {
 
 
 ## `deposit` is what lies under the building, or null.
-func _init(p_building: PlacedBuilding, deposit: DepositDefinition, p_gather_area: GatherArea = null) -> void:
+func _init(
+	p_building: PlacedBuilding, deposit: DepositDefinition,
+	p_gather_area: GatherArea = null, p_research: Research = null
+) -> void:
 	building = p_building
 	definition = building.definition
 	priority = definition.default_priority
@@ -85,7 +94,10 @@ func _init(p_building: PlacedBuilding, deposit: DepositDefinition, p_gather_area
 		return
 	input = Inventory.new(definition.input_capacity)
 	output = Inventory.new(definition.output_capacity)
-	if definition.is_drill():
+	if definition.is_research_station:
+		research = p_research
+		follow_research()
+	elif definition.is_drill():
 		duration = _get_duration(definition.mining_seconds)
 		if deposit != null:
 			produces[deposit.item_id] = 1
@@ -101,6 +113,34 @@ func set_recipe(new_recipe: RecipeDefinition) -> void:
 	_use_recipe(new_recipe)
 	progress = 0
 	conveyed_input.clear()
+
+
+## Call when the current technology changes.
+func follow_research() -> void:
+	var technology: TechnologyDefinition = research.current
+	input = research.get_items(technology) if technology != null else Inventory.new(0)
+	var needed: Dictionary[StringName, int] = {}
+	consumes = technology.cost if technology != null else needed
+	duration = Research.get_duration(technology) if technology != null else 1
+	progress = research.get_ticks(technology) if technology != null else 0
+
+
+func set_output_factor(factor: int) -> void:
+	output_factor = factor
+	if recipe != null:
+		_use_recipe(recipe)
+
+
+## Call after an upgrade. The current cycle stays as far as it is.
+func update_duration() -> void:
+	var share: float = float(progress) / maxi(duration, 1)
+	if definition.is_drill():
+		duration = _get_duration(definition.mining_seconds)
+	elif definition.is_gatherer():
+		duration = _get_duration(definition.gather_seconds)
+	elif recipe != null:
+		duration = _get_duration(recipe.seconds)
+	progress = mini(int(share * duration), maxi(duration - 1, 0))
 
 
 ## Whether the player can choose what it makes.
@@ -155,6 +195,10 @@ func can_use(item_id: StringName) -> bool:
 func get_readiness() -> Status:
 	if not is_on:
 		return Status.SWITCHED_OFF
+	if research != null:
+		if research.current == null:
+			return Status.IDLE
+		return Status.WORKING if research.is_ready() else Status.NO_INPUT
 	if definition.uses_any_recipe:
 		_find_recipe()
 	if definition.is_drill() and produces.is_empty():
@@ -194,7 +238,8 @@ func add_from_belt(item_id: StringName) -> void:
 	input.add(item_id, 1)
 	if not is_storage():
 		history.record(get_delivery_key(item_id), 1)
-		conveyed_input[item_id] = conveyed_input.get(item_id, 0) + 1
+		if research == null:
+			conveyed_input[item_id] = conveyed_input.get(item_id, 0) + 1
 
 
 ## Advances one tick if working, and records what happened. Items are exchanged
@@ -212,6 +257,11 @@ func tick() -> bool:
 		return false
 	stopped_ticks = 0
 	history.record(BUSY, 1)
+	if research != null:
+		if research.work():
+			return true
+		progress = research.get_ticks(research.current)
+		return false
 	progress += 1
 	if uses_inputs_gradually():
 		_use_inputs_due()
@@ -234,6 +284,10 @@ func _use_recipe(new_recipe: RecipeDefinition) -> void:
 	recipe = new_recipe
 	consumes = recipe.inputs
 	produces = recipe.outputs
+	if output_factor != 1:
+		produces = produces.duplicate()
+		for item_id: StringName in produces:
+			produces[item_id] *= output_factor
 	duration = _get_duration(recipe.seconds)
 	progress = mini(progress, duration - 1)
 
@@ -249,8 +303,9 @@ func _find_recipe() -> void:
 			return
 
 
+## `seconds` is without upgrades.
 func _get_duration(seconds: float) -> int:
-	return maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
+	return maxi(1, roundi(building.get_cycle_seconds(seconds) * Simulation.TICKS_PER_SECOND))
 
 
 ## Uses what is due at this point of the cycle, the last of it at the end.
@@ -284,13 +339,14 @@ func copy_from(other: MachineState) -> void:
 	last_output = other.last_output
 	conveyed_input = other.conveyed_input
 	history = other.history
-	input.copy_from(other.input)
+	if research == null:
+		input.copy_from(other.input)
 	if not is_storage():
 		output.copy_from(other.output)
 
 
 func to_dictionary() -> Dictionary:
-	var saved: Dictionary = {"id": building.id, "input": input.to_dictionary()}
+	var saved: Dictionary = {"id": building.id, "input": input.to_dictionary() if research == null else {}}
 	if not is_storage():
 		saved["output"] = output.to_dictionary()
 		saved["progress"] = progress
@@ -310,7 +366,8 @@ func to_dictionary() -> Dictionary:
 
 ## Returns false if the saved values are invalid.
 func read(saved: Dictionary) -> bool:
-	if not input.read(saved.get("input")):
+	# What a Research Station holds is saved with the research.
+	if research == null and not input.read(saved.get("input")):
 		return false
 	if is_storage():
 		return true

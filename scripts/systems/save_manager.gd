@@ -12,7 +12,8 @@ extends RefCounted
 ## 8: adds shelter supplies and the time without eating or drinking by hand.
 ## 9: adds upgrades, machine settings and chosen recipes. Missing ones get their
 ## defaults where they are read.
-const VERSION := 9
+## 10: adds research.
+const VERSION := 10
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -73,6 +74,9 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 8:
 		contents["hands_free_ticks"] = 0.0
 		contents["supplied_needs"] = []
+	if version < 10:
+		# Simulation works it out from what is in use.
+		contents["research"] = null
 
 
 static func _get_full_needs() -> Dictionary:
