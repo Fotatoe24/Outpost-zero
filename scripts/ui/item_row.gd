@@ -2,7 +2,9 @@ class_name ItemRow
 extends HBoxContainer
 ## One item in the machine panel, with buttons to move it to or from the player.
 
-const ICON_SIZE := Vector2(32.0, 32.0)
+signal insert_requested(amount: int)
+
+const ICON_SIZE := 40.0
 
 var _item: ItemDefinition
 var _machine_items: Inventory
@@ -21,13 +23,8 @@ func _init(item: ItemDefinition, machine_items: Inventory, player_items: Invento
 
 
 func _ready() -> void:
-	var icon := TextureRect.new()
-	icon.texture = _item.icon
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = ICON_SIZE
-	add_child(icon)
-	_count.custom_minimum_size.x = 205.0
+	add_child(ItemIcon.new(_item, ICON_SIZE))
+	_count.custom_minimum_size.x = 272.0
 	add_child(_count)
 	if _can_insert:
 		_insert_buttons = [_add_button("+1", "Insert one"), _add_button("+All", "Insert all")]
@@ -48,7 +45,7 @@ func refresh() -> void:
 
 
 func _insert(amount: int) -> void:
-	_player_items.move_to(_machine_items, _item.id, amount)
+	insert_requested.emit(amount)
 
 
 func _take(amount: int) -> void:
@@ -59,7 +56,7 @@ func _add_button(label: String, tooltip: String) -> Button:
 	var button := Button.new()
 	button.text = label
 	button.tooltip_text = tooltip
-	button.custom_minimum_size.x = 44.0
+	button.custom_minimum_size.x = 47.0
 	button.focus_mode = Control.FOCUS_NONE
 	add_child(button)
 	return button

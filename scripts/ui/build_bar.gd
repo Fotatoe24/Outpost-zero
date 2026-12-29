@@ -7,9 +7,9 @@ signal building_selected(definition: BuildingDefinition)
 const STATUS_SECONDS := 3.0
 const ICON_WIDTH := 64
 const SELECTED_COLOR := Color("ffd84a")
-const BUTTON_SIZE := Vector2(104.0, 124.0)
-const COST_ICON_SIZE := Vector2(20.0, 20.0)
-const COST_HEIGHT := 28.0
+const BUTTON_SIZE := Vector2(130.0, 124.0)
+const COST_ICON_SIZE := 25.0
+const COST_HEIGHT := 32.0
 const MISSING_COLOR := Color("ff5a4a")
 
 @export var runner: SimulationRunner
@@ -94,13 +94,7 @@ func _create_cost_row(definition: BuildingDefinition) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 2)
 	_cost_labels[definition] = {}
 	for item_id: StringName in definition.cost:
-		var icon := TextureRect.new()
-		icon.texture = ItemCatalog.find(item_id).icon
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = COST_ICON_SIZE
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(icon)
+		row.add_child(ItemIcon.new(ItemCatalog.find(item_id), COST_ICON_SIZE))
 		var amount := Label.new()
 		amount.text = str(definition.cost[item_id])
 		row.add_child(amount)

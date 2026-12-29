@@ -23,6 +23,11 @@ var progress: int = 0
 ## Ticks per cycle, or 0 for storage buildings.
 var duration: int = 0
 
+## Item ID -> how many of the inputs came by conveyor. Those are used up first.
+var conveyed_input: Dictionary[StringName, int] = {}
+## Whether every input of the last completed cycle came by conveyor.
+var was_conveyor_fed: bool = false
+
 ## ID of the belt that last took a product, so that belts take turns.
 var last_output: int = 0
 
@@ -111,32 +116,46 @@ static func get_delivery_key(item_id: StringName) -> StringName:
 	return StringName("delivered_%s" % item_id)
 
 
+## Puts in an item that a belt delivers. It must be accepted.
+func add_from_belt(item_id: StringName) -> void:
+	input.add(item_id, 1)
+	if not is_storage():
+		history.record(get_delivery_key(item_id), 1)
+		conveyed_input[item_id] = conveyed_input.get(item_id, 0) + 1
+
+
 ## Advances one tick if working, and records what happened. Items are exchanged
-## when a cycle completes.
-func tick() -> void:
+## when a cycle completes. Returns whether one did.
+func tick() -> bool:
 	if status != Status.WORKING:
 		if status == Status.IDLE:
 			stopped_ticks = 0
 		else:
 			stopped_ticks += 1
 			history.record(_stop_keys[status], 1)
-		return
+		return false
 	stopped_ticks = 0
 	history.record(BUSY, 1)
 	progress += 1
 	if progress < duration:
-		return
+		return false
 	progress = 0
 	history.record(CYCLES, 1)
+	was_conveyor_fed = not consumes.is_empty()
 	for item_id: StringName in consumes:
+		var conveyed: int = conveyed_input.get(item_id, 0)
+		was_conveyor_fed = was_conveyor_fed and conveyed >= consumes[item_id]
+		conveyed_input[item_id] = maxi(conveyed - consumes[item_id], 0)
 		input.remove(item_id, consumes[item_id])
 	for item_id: StringName in produces:
 		output.add(item_id, produces[item_id])
+	return true
 
 
 func copy_from(other: MachineState) -> void:
 	progress = other.progress
 	last_output = other.last_output
+	conveyed_input = other.conveyed_input
 	history = other.history
 	input.copy_from(other.input)
 	if not is_storage():
@@ -149,6 +168,10 @@ func to_dictionary() -> Dictionary:
 		saved["output"] = output.to_dictionary()
 		saved["progress"] = progress
 		saved["last_output"] = last_output
+		var conveyed: Dictionary = {}
+		for item_id: StringName in conveyed_input:
+			conveyed[String(item_id)] = conveyed_input[item_id]
+		saved["conveyed_input"] = conveyed
 		saved["history"] = history.to_dictionary()
 	return saved
 
@@ -167,6 +190,15 @@ func read(saved: Dictionary) -> bool:
 	if not JsonValues.is_whole_number(saved_output):
 		return false
 	last_output = int(saved_output)
+	# Missing in saves from before version 6.
+	var saved_conveyed: Variant = saved.get("conveyed_input", {})
+	if not saved_conveyed is Dictionary:
+		return false
+	for item_id: Variant in saved_conveyed:
+		var amount: Variant = saved_conveyed[item_id]
+		if not item_id is String or not JsonValues.is_whole_number(amount) or amount < 0:
+			return false
+		conveyed_input[StringName(item_id)] = int(amount)
 	# Missing in saves from before version 4.
 	if saved.has("history") and not history.read(saved["history"]):
 		return false

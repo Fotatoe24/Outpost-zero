@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+label = "Stone"
+counter = &"gathered_stone"
+amount = 30
+
+[sub_resource type="Resource" id="2"]
+script = ExtResource("2")
+label = "Scrap"
+counter = &"gathered_scrap"
+amount = 15
+
+[resource]
+script = ExtResource("1")
+id = &"gather_stone_and_scrap"
+title = "Gather 30 stone and 15 scrap"
+hint = "Hold E next to rocks and scrap piles."
+goals = Array[ExtResource("2")]([SubResource("1"), SubResource("2")])
+old_save_buildings = Array[StringName]([&"built_generator", &"built_smelter"])

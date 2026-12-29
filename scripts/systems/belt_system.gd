@@ -6,6 +6,8 @@ extends RefCounted
 ## together. Every item is moved by exactly one append and one removal in the
 ## same step, so none can disappear or duplicate.
 
+signal item_delivered(machine: MachineState, item_id: StringName)
+
 
 ## A belt and what it is connected to.
 class Link:
@@ -70,9 +72,8 @@ func _deliver(link: Link) -> void:
 	var item: BeltState.Item = link.belt.items[0]
 	if link.target.accepts(item.id):
 		link.belt.items.pop_front()
-		link.target.input.add(item.id, 1)
-		if not link.target.is_storage():
-			link.target.history.record(MachineState.get_delivery_key(item.id), 1)
+		link.target.add_from_belt(item.id)
+		item_delivered.emit(link.target, item.id)
 
 
 ## Takes at most one item from whatever feeds this belt. The feeder after the

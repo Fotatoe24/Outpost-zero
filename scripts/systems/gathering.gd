@@ -26,8 +26,9 @@ func _init(
 	_inventory = inventory
 
 
-## `position` is in grid units and `reach` in tiles.
-func tick(position: Vector2, reach: float, is_active: bool) -> void:
+## `position` is in grid units and `reach` in tiles. Returns the item that was
+## gathered in this tick, or an empty name.
+func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	# While gathering, the target stays the same until it is empty or too far.
 	var is_target_kept: bool = is_active and progress > 0 and _can_gather(target, position, reach)
 	if not is_target_kept:
@@ -35,20 +36,20 @@ func tick(position: Vector2, reach: float, is_active: bool) -> void:
 		target = _find_target(position, reach)
 	if not is_active or target == NO_TILE:
 		progress = 0
-		return
+		return &""
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
 	var deposit: DepositDefinition = _world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
 	var seconds: float = gatherable.definition.seconds_per_item if gatherable != null else deposit.hand_seconds
 	duration = maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
 	progress += 1
 	if progress < duration:
-		return
+		return &""
 	progress = 0
+	var item_id: StringName = gatherable.definition.item_id if gatherable != null else deposit.item_id
+	_inventory.add(item_id, 1)
 	if gatherable != null:
-		_inventory.add(gatherable.definition.item_id, 1)
 		_gatherables.take(gatherable)
-	else:
-		_inventory.add(deposit.item_id, 1)
+	return item_id
 
 
 func reset() -> void:

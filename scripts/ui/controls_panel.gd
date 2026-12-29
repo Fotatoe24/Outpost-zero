@@ -1,0 +1,47 @@
+class_name ControlsPanel
+extends Control
+## F1 screen: a list of all controls.
+
+const CONTROLS: Array[Array] = [
+	["WASD or arrow keys", "Walk"],
+	["E (hold)", "Gather wood, stone, scrap, ore or coal"],
+	["Left click", "Place a building, or open one nearby"],
+	["Left click and drag", "Place a line of conveyors"],
+	["R", "Rotate conveyors"],
+	["X", "Remove the building under the mouse"],
+	["Right click or Esc", "Stop building, close panels"],
+	["Mouse wheel", "Zoom"],
+	["Tab", "Factory overview"],
+	["O", "Hide or show the objectives"],
+	["T", "Switch 10x speed on or off"],
+	["F6 / F9", "Save / load"],
+	["F1", "Hide or show this list"],
+]
+const FREE_BUILDING: Array[String] = ["F2", "Switch free building on or off"]
+
+@export var runner: SimulationRunner
+
+@onready var _list: GridContainer = %List
+
+
+func _ready() -> void:
+	for control: Array in CONTROLS:
+		_add_control(control[0], control[1])
+	if runner.allows_free_building:
+		_add_control(FREE_BUILDING[0], FREE_BUILDING[1])
+	hide()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_controls"):
+		visible = not visible
+	elif visible and event.is_action_pressed("cancel_build"):
+		hide()
+		get_viewport().set_input_as_handled()
+
+
+func _add_control(input: String, action: String) -> void:
+	for text: String in [input, action]:
+		var label := Label.new()
+		label.text = text
+		_list.add_child(label)

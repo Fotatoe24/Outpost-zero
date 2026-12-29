@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/factory_overview.tscn" id="13"]
 [ext_resource type="Script" path="res://scripts/systems/gatherable_manager.gd" id="14"]
 [ext_resource type="Script" path="res://scripts/entities/gather_target_view.gd" id="15"]
+[ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="16"]
 
 [node name="Main" type="Node2D"]
 
@@ -85,7 +86,8 @@ range_outline = NodePath("../PowerRangeOutline")
 [node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("6")]
 runner = NodePath("../../SimulationRunner")
 
-[node name="Hud" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("9")]
+[node name="Hud" parent="Interface" node_paths=PackedStringArray("runner", "overview") instance=ExtResource("9")]
+overview = NodePath("../FactoryOverview")
 runner = NodePath("../../SimulationRunner")
 
 [node name="FactoryOverview" parent="Interface" node_paths=PackedStringArray("runner", "player") instance=ExtResource("13")]
@@ -99,3 +101,6 @@ player = NodePath("../../Entities/Player")
 placer = NodePath("../../BuildingPlacer")
 build_bar = NodePath("../BuildBar")
 range_outline = NodePath("../../PowerRangeOutline")
+
+[node name="ControlsPanel" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("16")]
+runner = NodePath("../../SimulationRunner")

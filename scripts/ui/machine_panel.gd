@@ -112,6 +112,10 @@ func _create_rows() -> void:
 
 func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool) -> void:
 	var row := ItemRow.new(item, items, runner.simulation.player_inventory, can_insert)
+	var simulation: Simulation = runner.simulation
+	row.insert_requested.connect(
+		func(amount: int) -> void: simulation.insert_items(_machine, item.id, amount)
+	)
 	_row_parent.add_child(row)
 	_rows.append(row)
 

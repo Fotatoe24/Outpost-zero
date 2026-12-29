@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/objective_panel.tscn" id="2"]
 
 [node name="Hud" type="Control"]
 layout_mode = 3
@@ -18,20 +19,32 @@ offset_left = 8.0
 offset_top = 8.0
 mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="Layout"]
+[node name="ItemsPanel" type="PanelContainer" parent="Layout"]
+unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 0
 
-[node name="Items" type="HBoxContainer" parent="Layout/Panel"]
+[node name="Items" type="HBoxContainer" parent="Layout/ItemsPanel"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Speed" type="Label" parent="Layout"]
+[node name="ObjectivePanel" parent="Layout" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Modes" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Speed" type="Label" parent="Layout/Modes"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 
-[node name="FreeBuilding" type="Label" parent="Layout"]
+[node name="FreeBuilding" type="Label" parent="Layout/Modes"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

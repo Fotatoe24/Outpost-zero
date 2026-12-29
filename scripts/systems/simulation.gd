@@ -17,6 +17,7 @@ var player_inventory := Inventory.new()
 var player_settings: PlayerSettings = load("res://data/player.tres")
 var gatherables: GatherableData
 var gathering: Gathering
+var progress := ObjectiveProgress.new()
 
 ## Set by the player: grid position, and whether the gather key is held.
 var player_position: Vector2 = Vector2(WorldData.START_TILE) + Vector2(0.5, 0.5)
@@ -36,11 +37,14 @@ func _init(p_world_data: WorldData) -> void:
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
 	buildings.building_rotated.connect(_on_building_rotated)
+	belts.item_delivered.connect(_on_item_delivered)
+	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
 		player_inventory.add(item_id, player_settings.starting_items[item_id])
 
 
 func tick() -> void:
+	progress.tick()
 	var generators: Array[MachineState] = []
 	var consumers: Array[MachineState] = []
 	for machine: MachineState in machines.values():
@@ -54,10 +58,12 @@ func tick() -> void:
 				consumers.append(machine)
 	_power.solve(generators, consumers)
 	for machine: MachineState in machines.values():
-		if not machine.is_storage():
-			machine.tick()
+		if not machine.is_storage() and machine.tick():
+			_count_products(machine)
 	belts.tick()
-	gathering.tick(player_position, player_settings.gather_reach, is_gathering)
+	var gathered: StringName = gathering.tick(player_position, player_settings.gather_reach, is_gathering)
+	if gathered != &"":
+		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 	gatherables.tick(buildings, _is_player_on)
 	_second_ticks += 1
 	if _second_ticks == TICKS_PER_SECOND:
@@ -97,7 +103,18 @@ func place_building(definition: BuildingDefinition, tile: Vector2i, rotation: in
 	if not free_building:
 		for item_id: StringName in definition.cost:
 			player_inventory.remove(item_id, definition.cost[item_id])
-	return buildings.place(definition, tile, rotation, free_building)
+	var building: PlacedBuilding = buildings.place(definition, tile, rotation, free_building)
+	_count_built(building)
+	return building
+
+
+## Moves up to `amount` items from the player into a machine.
+func insert_items(machine: MachineState, item_id: StringName, amount: int) -> void:
+	var before: int = player_inventory.get_count(item_id)
+	player_inventory.move_to(machine.input, item_id, amount)
+	var inserted: int = before - player_inventory.get_count(item_id)
+	if inserted > 0:
+		progress.add(ObjectiveProgress.get_inserted_key(item_id, machine.definition.id), inserted)
 
 
 ## Whether something solid is on a tile.
@@ -148,6 +165,7 @@ func to_dictionary() -> Dictionary:
 	saved["second_ticks"] = _second_ticks
 	saved["gatherables"] = gatherables.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
+	saved["progress"] = progress.to_dictionary()
 	return saved
 
 
@@ -165,6 +183,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_second_ticks = loaded._second_ticks
 	gatherables.copy_from(loaded.gatherables)
 	gathering.reset()
+	progress.copy_from(loaded.progress)
 	player_inventory.copy_from(loaded.player_inventory)
 	return true
 
@@ -180,7 +199,56 @@ func _read(saved: Dictionary) -> bool:
 	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or saved_ticks >= TICKS_PER_SECOND:
 		return false
 	_second_ticks = int(saved_ticks)
-	return player_inventory.read(saved.get("player_inventory"))
+	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
+		return false
+	if saved["progress"] != null:
+		return progress.read(saved["progress"])
+	_estimate_progress()
+	return true
+
+
+## For saves from before version 6, which didn't count anything.
+func _estimate_progress() -> void:
+	for building: PlacedBuilding in buildings.get_all():
+		_count_built(building)
+	var inventories: Array[Inventory] = [player_inventory]
+	for machine: MachineState in machines.values():
+		inventories.append(machine.input)
+		if not machine.is_storage():
+			inventories.append(machine.output)
+	for item: ItemDefinition in ItemCatalog.get_all():
+		var held: int = 0
+		for inventory: Inventory in inventories:
+			held += inventory.get_count(item.id)
+		if held > 0:
+			progress.seen_items[item.id] = true
+			var is_gatherable: bool = GatherableCatalog.get_all().any(
+				func(gatherable: GatherableDefinition) -> bool: return gatherable.item_id == item.id
+			)
+			var is_product: bool = BuildingCatalog.get_all().any(
+				func(definition: BuildingDefinition) -> bool:
+					return definition.recipe != null and definition.recipe.outputs.has(item.id)
+			)
+			if is_gatherable:
+				progress.add(ObjectiveProgress.get_gathered_key(item.id), held)
+			if is_product:
+				progress.add(ObjectiveProgress.get_made_key(item.id), held)
+	progress.complete_from_buildings()
+
+
+func _count_built(building: PlacedBuilding) -> void:
+	progress.add(ObjectiveProgress.get_built_key(building.definition.id))
+	var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
+	if building.definition.is_drill() and deposit != null:
+		progress.add(ObjectiveProgress.get_built_on_key(building.definition.id, deposit.id))
+
+
+## Call when a machine has completed a cycle.
+func _count_products(machine: MachineState) -> void:
+	for item_id: StringName in machine.produces:
+		progress.add(ObjectiveProgress.get_made_key(item_id), machine.produces[item_id])
+		if machine.was_conveyor_fed:
+			progress.add(ObjectiveProgress.get_conveyor_fed_key(item_id), machine.produces[item_id])
 
 
 ## `states` maps building IDs to MachineStates or BeltStates.
@@ -219,6 +287,15 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	belts.invalidate()
 	machines.erase(building.id)
 	belts.belts.erase(building.id)
+
+
+func _on_item_delivered(machine: MachineState, item_id: StringName) -> void:
+	progress.add(ObjectiveProgress.get_conveyed_key(item_id, machine.definition.id))
+
+
+func _on_player_inventory_changed() -> void:
+	for item_id: StringName in player_inventory.get_item_ids():
+		progress.seen_items[item_id] = true
 
 
 func _on_building_rotated(_building: PlacedBuilding) -> void:

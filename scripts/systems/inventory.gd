@@ -26,6 +26,10 @@ func get_total() -> int:
 	return total
 
 
+func get_item_ids() -> Array[StringName]:
+	return _counts.keys()
+
+
 ## The inventory must not be empty.
 func get_first_item() -> StringName:
 	return _counts.keys()[0]

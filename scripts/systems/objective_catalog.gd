@@ -1,0 +1,29 @@
+class_name ObjectiveCatalog
+extends RefCounted
+## Every objective, in order.
+
+## Loaded on first use. Preloading them could run before ObjectiveDefinition has
+## compiled, which leaves the resources without their script.
+const PATHS: Array[String] = [
+	"res://data/objectives/gather_wood.tres",
+	"res://data/objectives/build_workbench.tres",
+	"res://data/objectives/gather_stone_and_scrap.tres",
+	"res://data/objectives/build_generator_and_smelter.tres",
+	"res://data/objectives/fuel_generator.tres",
+	"res://data/objectives/smelt_ingots.tres",
+	"res://data/objectives/craft_components.tres",
+	"res://data/objectives/build_iron_drill.tres",
+	"res://data/objectives/convey_ore.tres",
+	"res://data/objectives/convey_ingots.tres",
+	"res://data/objectives/convey_coal.tres",
+	"res://data/objectives/ingots_per_minute.tres",
+]
+
+static var _definitions: Array[ObjectiveDefinition] = []
+
+
+static func get_all() -> Array[ObjectiveDefinition]:
+	if _definitions.is_empty():
+		for path: String in PATHS:
+			_definitions.append(load(path))
+	return _definitions

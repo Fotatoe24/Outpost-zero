@@ -1,0 +1,171 @@
+extends SceneTree
+## Checks at two window sizes that no panels overlap or leave the screen and that
+## no text is cut off, for every objective and with every panel at its fullest.
+## Needs a window, so run it without --headless. Pass a folder after -- to also
+## save screenshots there.
+
+const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
+
+var _failures: int = 0
+var _main: Node
+var _simulation: Simulation
+var _panel: MachinePanel
+var _overview: FactoryOverview
+var _objectives: ObjectivePanel
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	_main = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
+	root.add_child(_main)
+	root.borderless = true
+	var runner: SimulationRunner = _main.get_node("SimulationRunner")
+	_simulation = runner.simulation
+	_panel = _main.get_node("Interface/MachinePanel")
+	_overview = _main.get_node("Interface/FactoryOverview")
+	_objectives = _main.get_node("Interface/Hud/%ObjectivePanel")
+	await process_frame
+	runner.set_physics_process(false)
+	runner.speed = SimulationRunner.FAST_SPEED
+	runner.speed_changed.emit(runner.speed)
+	_simulation.free_building = true
+	runner.free_building_changed.emit(true)
+	for item: ItemDefinition in ItemCatalog.get_all():
+		_simulation.player_inventory.add(item.id, 9999)
+	_build_factory()
+	for index: int in 700:
+		_simulation.tick()
+	(_main.get_node("Interface/BuildBar") as BuildBar)._status_timer.paused = true
+	(_main.get_node("Interface/BuildBar") as BuildBar).show_missing({&"mechanical_component": 3, &"stone": 5})
+	for size: Vector2i in SIZES:
+		await _check_size(size)
+	print("%d failures" % _failures)
+	quit(_failures)
+
+
+func _check_size(size: Vector2i) -> void:
+	root.position = Vector2i.ZERO
+	root.size = size
+	await _wait(5)
+	_expect(root.size == size, "%s: window has that size" % size)
+	var progress := ObjectiveProgress.new()
+	_simulation.progress.copy_from(progress)
+	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+		_simulation.player_inventory.add(&"wood", 1)
+		await _check("%s: objective %s" % [size, objective.id])
+		_expect(_objectives._hint.get_line_count() == 1, "%s: one-line hint for %s" % [size, objective.id])
+		_simulation.progress._done[objective.id] = true
+		_objectives._messages = [objective.title]
+		await _check("%s: message for %s" % [size, objective.id])
+		_panel._open(_simulation.machines[2])
+		await _check("%s: message for %s with storage" % [size, objective.id])
+		_objectives._messages.clear()
+		_simulation.progress._done.erase(objective.id)
+		await _check("%s: objective %s with storage" % [size, objective.id])
+		_panel.close()
+		_simulation.progress._done[objective.id] = true
+	await _check("%s: all objectives done" % size)
+	_simulation.progress._done.clear()
+	for id: int in _simulation.machines:
+		_panel._open(_simulation.machines[id])
+		var machine_name: String = "%s %d" % [_simulation.machines[id].definition.id, id]
+		await _check("%s: %s panel with objectives" % [size, machine_name])
+		_overview.show()
+		_overview._refresh()
+		await _check("%s: %s panel with overview" % [size, machine_name])
+		await _save_screenshot("%d_overview_%s" % [size.x, machine_name])
+		_overview.hide()
+		if _simulation.machines[id].is_storage():
+			_simulation.progress._done = {&"gather_wood": true, &"build_workbench": true}
+			await _wait(3)
+			await _save_screenshot("%d_objectives" % size.x)
+	_panel.close()
+	var controls: ControlsPanel = _main.get_node("Interface/ControlsPanel")
+	controls.show()
+	await _wait(3)
+	var list: Rect2 = (controls.get_node("Panel") as Control).get_global_rect()
+	_expect(root.get_visible_rect().encloses(list), "%s: controls list fits: %s" % [size, list])
+	await _save_screenshot("%d_controls" % size.x)
+	controls.hide()
+
+
+## One machine of each kind, working and stopped for different reasons.
+func _build_factory() -> void:
+	_place(&"generator", Vector2i(62, 66)).input.add(&"coal", 20)
+	_place(&"storage", Vector2i(62, 62)).input.add(&"mechanical_component", 100)
+	_place(&"workbench", Vector2i(66, 63)).input.add(&"iron_ingot", 20)
+	_place(&"smelter", Vector2i(60, 63)).input.add(&"iron_ore", 10)
+	_place(&"smelter", Vector2i(64, 66))
+	_place(&"drill", Vector2i(57, 61)).output.add(&"iron_ore", 10)
+	_place(&"drill", Vector2i(57, 63))
+	_place(&"drill", Vector2i(65, 55))
+	_place(&"smelter", Vector2i(70, 70)).input.add(&"iron_ore", 10)
+
+
+func _place(id: StringName, tile: Vector2i) -> MachineState:
+	return _simulation.machines[_simulation.place_building(BuildingCatalog.find(id), tile, 0).id]
+
+
+func _check(situation: String) -> void:
+	await _wait(3)
+	var areas: Dictionary[String, Control] = {
+		"items": _main.get_node("Interface/Hud/%ItemsPanel"),
+		"objectives": _objectives,
+		"speed and free building": _main.get_node("Interface/Hud/Layout/Modes"),
+		"machine panel": _main.get_node("Interface/MachinePanel/Panel"),
+		"overview": _main.get_node("Interface/FactoryOverview/Panel"),
+		"build bar": _main.get_node("Interface/BuildBar/Layout/Panel"),
+		"status message": _main.get_node("Interface/BuildBar/%Status"),
+	}
+	var problems: Array[String] = []
+	var rects: Dictionary[String, Rect2] = {}
+	for area: String in areas:
+		if areas[area].is_visible_in_tree():
+			var rect: Rect2 = areas[area].get_global_rect()
+			if area == "status message":
+				# Only its text counts, which is centered in a wider label.
+				var width: float = (areas[area] as Label).get_theme_font("font").get_string_size(
+					(areas[area] as Label).text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20
+				).x
+				rect = Rect2(rect.get_center().x - width / 2.0, rect.position.y, width, rect.size.y)
+			if not root.get_visible_rect().encloses(rect):
+				problems.append("%s leaves the screen %s" % [area, rect])
+			for other: String in rects:
+				if rects[other].intersects(rect):
+					problems.append("%s %s overlaps %s %s" % [area, rect, other, rects[other]])
+			rects[area] = rect
+			_find_cut_off_text(areas[area], rect, problems)
+	_expect(problems.is_empty(), "%s %s" % [situation, problems if not problems.is_empty() else ""])
+
+
+## Text inside scrolling lists may continue below their edge.
+func _find_cut_off_text(control: Node, area: Rect2, problems: Array[String]) -> void:
+	for child: Node in control.get_children():
+		if child is ScrollContainer or (child is Control and not (child as Control).visible):
+			continue
+		if child is Label and not area.grow(1.0).encloses((child as Label).get_global_rect()):
+			problems.append("text cut off: %s" % (child as Label).text)
+		if child is Button and (child as Button).get_minimum_size().x > (child as Button).size.x + 1.0:
+			problems.append("button too narrow: %s" % (child as Button).text)
+		_find_cut_off_text(child, area, problems)
+
+
+func _save_screenshot(file_name: String) -> void:
+	if OS.get_cmdline_user_args().is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_cmdline_user_args()[0], file_name])
+
+
+func _wait(frames: int) -> void:
+	for index: int in frames:
+		await process_frame
+
+
+func _expect(condition: bool, description: String) -> void:
+	print("%s  %s" % ["PASS" if condition else "FAIL", description])
+	if not condition:
+		_failures += 1

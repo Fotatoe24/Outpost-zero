@@ -1,0 +1,224 @@
+class_name PlayerBot
+extends SceneTree
+## Base for tests that play the game with simulated keys and mouse. Run them
+## with --fixed-fps 60 to go faster than real time.
+
+const KEYS: Dictionary[Vector2i, Array] = {
+	Vector2i.RIGHT: [KEY_D, KEY_S], Vector2i.DOWN: [KEY_A, KEY_S],
+	Vector2i.LEFT: [KEY_A, KEY_W], Vector2i.UP: [KEY_D, KEY_W],
+}
+
+var _time_limit_seconds: int = 1200
+var _failures: int = 0
+var _ticks: int = 0
+var _held: Array = []
+var _main: Node
+var _simulation: Simulation
+var _player: Player
+
+
+func _start_game() -> void:
+	# Without a window, text is measured about twice as tall as it is. A smaller
+	# font gives panels their real size, so they don't cover tiles to click.
+	(load("res://scenes/ui/theme.tres") as Theme).default_font_size = 9
+	root.size = Vector2i(1152, 648)
+	_main = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
+	root.add_child(_main)
+	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
+	_player = _main.get_node("Entities/Player")
+	await _wait(5)
+
+
+func _gather(item_id: StringName, amount: int) -> void:
+	while _simulation.player_inventory.get_count(item_id) < amount:
+		var is_wanted := func(tile: Vector2i) -> bool:
+			for next: Vector2i in Grid.DIRECTIONS:
+				var found: GatherableData.Gatherable = _simulation.gatherables.get_at(tile + next)
+				if found != null and not found.is_empty() and found.definition.item_id == item_id:
+					return true
+			return false
+		await _walk_path(_find_path(is_wanted))
+		await _hold_gather(item_id, amount)
+
+
+func _mine(item_id: StringName, amount: int) -> void:
+	await _walk_path(_find_path(func(tile: Vector2i) -> bool:
+		var deposit: DepositDefinition = _simulation.world_data.get_deposit_under(Rect2i(tile, Vector2i.ONE))
+		return deposit != null and deposit.item_id == item_id
+	))
+	await _hold_gather(item_id, amount)
+
+
+## Until there are enough, or nothing is left here.
+func _hold_gather(item_id: StringName, amount: int) -> void:
+	_set_key(KEY_E, true)
+	await _wait(3)
+	while _simulation.gathering.target != Gathering.NO_TILE and _is_in_time():
+		if _simulation.player_inventory.get_count(item_id) >= amount:
+			break
+		await _wait(1)
+	_set_key(KEY_E, false)
+	await _wait(2)
+
+
+## Shortest way to the nearest tile that satisfies a condition.
+func _find_path(is_goal: Callable) -> Array[Vector2i]:
+	var start: Vector2i = Grid.screen_to_tile(_player.global_position)
+	var came_from: Dictionary[Vector2i, Vector2i] = {start: start}
+	var queue: Array[Vector2i] = [start]
+	while not queue.is_empty():
+		var tile: Vector2i = queue.pop_front()
+		if is_goal.call(tile):
+			var path: Array[Vector2i] = [tile]
+			while path[0] != start:
+				path.push_front(came_from[path[0]])
+			return path
+		for step: Vector2i in Grid.DIRECTIONS:
+			var next: Vector2i = tile + step
+			if Grid.is_tile_in_map(next) and not came_from.has(next) and not _simulation.is_solid(next):
+				came_from[next] = tile
+				queue.append(next)
+	_expect(false, "a way exists")
+	return []
+
+
+func _walk_to(goal: Vector2i) -> void:
+	await _walk_path(_find_path(func(tile: Vector2i) -> bool: return tile == goal))
+
+
+func _walk_path(path: Array[Vector2i]) -> void:
+	for tile: Vector2i in path:
+		var center: Vector2 = Vector2(tile) + Vector2(0.5, 0.5)
+		while _is_in_time():
+			var distance: Vector2 = center - Grid.screen_to_grid(_player.global_position)
+			var step := Vector2i.ZERO
+			if absf(distance.x) > 0.1:
+				step = Vector2i(signi(int(signf(distance.x))), 0)
+			elif absf(distance.y) > 0.1:
+				step = Vector2i(0, signi(int(signf(distance.y))))
+			_hold_keys(KEYS.get(step, []))
+			if step == Vector2i.ZERO:
+				break
+			await _wait(1)
+	_hold_keys([])
+	await _wait(2)
+
+
+func _hold_keys(keys: Array) -> void:
+	for key: Key in _held:
+		if not keys.has(key):
+			_set_key(key, false)
+	for key: Key in keys:
+		if not _held.has(key):
+			_set_key(key, true)
+	_held = keys.duplicate()
+
+
+func _build(id: StringName, tile: Vector2i) -> void:
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	await _click(bar._buttons[BuildingCatalog.find(id)].get_global_rect().get_center())
+	await _click_tile(tile)
+	await _press(KEY_ESCAPE)
+
+
+## Opens a machine's panel and presses the "all" button in one of its rows.
+func _use(tile: Vector2i, row: int, buttons: String) -> void:
+	await _click_tile(tile)
+	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
+	_expect(panel.visible, "panel of %s opens" % _machine(tile).definition.id)
+	await _wait(2)
+	var button: Button = panel._rows[row].get(buttons)[1]
+	await _click(button.get_global_rect().get_center())
+	await _press(KEY_ESCAPE)
+
+
+## Holds the mouse button from the first tile through all the others.
+func _drag_conveyors(tiles: Array[Vector2i]) -> void:
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	await _click(bar._buttons[BuildingCatalog.find(&"conveyor")].get_global_rect().get_center())
+	await _move_mouse(root.get_canvas_transform() * Grid.tile_to_screen(tiles[0]))
+	_set_mouse_button(true)
+	await _wait(3)
+	for tile: Vector2i in tiles:
+		await _move_mouse(root.get_canvas_transform() * Grid.tile_to_screen(tile))
+	_set_mouse_button(false)
+	await _press(KEY_ESCAPE)
+
+
+func _machine(tile: Vector2i) -> MachineState:
+	return _simulation.machines[_simulation.buildings.get_at(tile).id]
+
+
+func _click_tile(tile: Vector2i) -> void:
+	await _click(root.get_canvas_transform() * Grid.tile_to_screen(tile))
+
+
+func _click(point: Vector2) -> void:
+	await _move_mouse(point)
+	for is_pressed: bool in [true, false]:
+		_set_mouse_button(is_pressed)
+		await _wait(2)
+
+
+func _move_mouse(point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = root.get_final_transform() * point
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
+	await _wait(3)
+
+
+func _set_mouse_button(is_pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = is_pressed
+	event.position = root.get_final_transform() * root.get_mouse_position()
+	event.global_position = event.position
+	Input.parse_input_event(event)
+
+
+func _press(key: Key) -> void:
+	_set_key(key, true)
+	await _wait(2)
+	_set_key(key, false)
+	await _wait(2)
+
+
+func _set_key(key: Key, is_pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = is_pressed
+	Input.parse_input_event(event)
+
+
+func _wait(frames: int) -> void:
+	for index: int in frames:
+		await physics_frame
+		await process_frame
+		_ticks += 1
+
+
+## Gives up after three minutes of game time, so failures show quickly.
+func _wait_until(condition: Callable) -> void:
+	var last_tick: int = _ticks + 180 * 60
+	while not condition.call() and _ticks < last_tick:
+		await _wait(1)
+
+
+## Ends the test if the game takes far too long, which means it is stuck.
+func _is_in_time() -> bool:
+	if _ticks < _time_limit_seconds * 60:
+		return true
+	_expect(false, "finished in time")
+	quit(maxi(_failures, 1))
+	return false
+
+
+func _report(what: String) -> void:
+	print("%4d s  %s" % [_ticks / 60, what])
+
+
+func _expect(condition: bool, description: String) -> void:
+	print("%s  %s" % ["PASS" if condition else "FAIL", description])
+	if not condition:
+		_failures += 1

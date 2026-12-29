@@ -7,7 +7,8 @@ extends RefCounted
 ## 3: adds items on belts.
 ## 4: adds the last minute of production history.
 ## 5: adds gatherables that aren't full, and which buildings were free.
-const VERSION := 5
+## 6: adds objective progress and which inputs came by conveyor.
+const VERSION := 6
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -58,3 +59,6 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		contents["second_ticks"] = 0.0
 	if version < 5:
 		contents["gatherables"] = []
+	if version < 6:
+		# Simulation works it out from the buildings and items.
+		contents["progress"] = null

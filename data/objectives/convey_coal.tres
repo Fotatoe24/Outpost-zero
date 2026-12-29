@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+counter = &"conveyed_coal_to_generator"
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"convey_coal"
+title = "Fuel a generator by conveyor"
+hint = "Drag conveyors from a coal drill to a generator."
+goals = Array[ExtResource("2")]([SubResource("1")])
+old_save_buildings = Array[StringName]([&"built_drill_on_coal", &"built_conveyor", &"built_generator"])

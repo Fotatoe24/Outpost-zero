@@ -1,0 +1,234 @@
+{
+	"version": 5,
+	"next_id": 7,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "generator",
+			"x": 61,
+			"y": 63,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 2,
+			"type": "smelter",
+			"x": 61,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 3,
+			"type": "drill",
+			"x": 57,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 4,
+			"type": "conveyor",
+			"x": 59,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 5,
+			"type": "conveyor",
+			"x": 60,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 6,
+			"type": "workbench",
+			"x": 65,
+			"y": 65,
+			"rotation": 0,
+			"free": false
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 12
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+				"iron_ingot": 2
+			},
+			"progress": 0,
+			"last_output": 0,
+			"history": {
+				"seconds": 60,
+				"series": {
+					"stop_3": [
+						10,
+						2,
+						0,
+						10,
+						10,
+						20,
+						0,
+						10,
+						10,
+						18
+					],
+					"delivered_iron_ore": [
+						0,
+						1,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						28
+					],
+					"busy": [
+						0,
+						2,
+						10,
+						10,
+						0,
+						20,
+						10,
+						10,
+						0,
+						18
+					],
+					"cycles": [
+						0,
+						11,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						18
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 3,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 4,
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 6,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"history": {
+				"seconds": 60,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			}
+		}
+	],
+	"belts": [
+		{
+			"id": 4,
+			"items": [
+				{
+					"type": "iron_ore",
+					"position": 100,
+					"entry": 0
+				}
+			],
+			"last_feeder": 3
+		},
+		{
+			"id": 5,
+			"items": [],
+			"last_feeder": 4
+		}
+	],
+	"second_ticks": 0,
+	"gatherables": [],
+	"player_inventory": {
+		"wood": 4,
+		"stone": 7,
+		"coal": 3
+	}
+}

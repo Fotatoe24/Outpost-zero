@@ -1,0 +1,195 @@
+class_name ObjectiveProgress
+extends RefCounted
+## Counts what the player and the factory have done since the start of the game,
+## and which objectives that completes. Counters never go down, and completed
+## objectives stay completed, so the order doesn't matter.
+
+signal completed(objective: ObjectiveDefinition)
+## Everything was replaced by a saved state.
+signal replaced
+
+const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
+
+## Items the player has had at least once.
+var seen_items: Dictionary[StringName, bool] = {}
+
+var _counts: Dictionary[StringName, int] = {}
+## Counter -> tick numbers of what it counted in the last minute. Only for
+## counters that a goal needs within a minute.
+var _recent: Dictionary[StringName, Array] = {}
+var _tick: int = 0
+var _done: Dictionary[StringName, bool] = {}
+
+
+func _init() -> void:
+	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+		for goal: ObjectiveGoal in objective.goals:
+			if goal.within_minute:
+				_recent[goal.counter] = []
+
+
+static func get_gathered_key(item_id: StringName) -> StringName:
+	return StringName("gathered_%s" % item_id)
+
+
+static func get_made_key(item_id: StringName) -> StringName:
+	return StringName("made_%s" % item_id)
+
+
+## For products of which every ingredient came by conveyor.
+static func get_conveyor_fed_key(item_id: StringName) -> StringName:
+	return StringName("conveyor_fed_%s" % item_id)
+
+
+static func get_conveyed_key(item_id: StringName, building_id: StringName) -> StringName:
+	return StringName("conveyed_%s_to_%s" % [item_id, building_id])
+
+
+## For items the player put in by hand.
+static func get_inserted_key(item_id: StringName, building_id: StringName) -> StringName:
+	return StringName("inserted_%s_to_%s" % [item_id, building_id])
+
+
+static func get_built_key(building_id: StringName) -> StringName:
+	return StringName("built_%s" % building_id)
+
+
+static func get_built_on_key(building_id: StringName, deposit_id: StringName) -> StringName:
+	return StringName("built_%s_on_%s" % [building_id, deposit_id])
+
+
+func tick() -> void:
+	_tick += 1
+
+
+func add(counter: StringName, amount: int = 1) -> void:
+	_counts[counter] = _counts.get(counter, 0) + amount
+	if _recent.has(counter):
+		var ticks: Array = _recent[counter]
+		for index: int in amount:
+			ticks.append(_tick)
+		while _tick - ticks[0] >= MINUTE_TICKS:
+			ticks.pop_front()
+	for objective: ObjectiveDefinition in _complete_reached():
+		completed.emit(objective)
+
+
+## The first objective that isn't done, or null after the last one.
+func get_current() -> ObjectiveDefinition:
+	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+		if not is_done(objective):
+			return objective
+	return null
+
+
+func is_done(objective: ObjectiveDefinition) -> bool:
+	return _done.has(objective.id)
+
+
+## Never more than the goal's amount.
+func get_reached(goal: ObjectiveGoal) -> int:
+	if not goal.within_minute:
+		return mini(_counts.get(goal.counter, 0), goal.amount)
+	var recent: int = 0
+	for tick_number: int in _recent[goal.counter]:
+		recent += int(_tick - tick_number < MINUTE_TICKS)
+	return mini(recent, goal.amount)
+
+
+## For saves that didn't count yet. The counters must hold what can be known.
+func complete_from_buildings() -> void:
+	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+		var needed: Array[StringName] = objective.old_save_buildings
+		var has_all: bool = needed.all(func(counter: StringName) -> bool: return _counts.has(counter))
+		if has_all and not needed.is_empty():
+			_done[objective.id] = true
+
+
+func copy_from(other: ObjectiveProgress) -> void:
+	seen_items = other.seen_items
+	_counts = other._counts
+	_recent = other._recent
+	_tick = other._tick
+	_done = other._done
+	replaced.emit()
+
+
+func to_dictionary() -> Dictionary:
+	var recent: Dictionary = {}
+	for counter: StringName in _recent:
+		var ages: Array[int] = []
+		for tick_number: int in _recent[counter]:
+			if _tick - tick_number < MINUTE_TICKS:
+				ages.append(_tick - tick_number)
+		recent[String(counter)] = ages
+	var counts: Dictionary = {}
+	for counter: StringName in _counts:
+		counts[String(counter)] = _counts[counter]
+	return {
+		"counts": counts,
+		"recent_ages": recent,
+		"done": _get_sorted_names(_done),
+		"seen_items": _get_sorted_names(seen_items),
+	}
+
+
+## Returns false if the saved values are invalid. Unknown names are allowed, so
+## changing the objectives never breaks saves.
+func read(saved: Variant) -> bool:
+	if not saved is Dictionary:
+		return false
+	var counts: Variant = saved.get("counts")
+	var recent: Variant = saved.get("recent_ages")
+	if not counts is Dictionary or not recent is Dictionary:
+		return false
+	for counter: Variant in counts:
+		if not counter is String or not JsonValues.is_whole_number(counts[counter]) or counts[counter] < 0:
+			return false
+		_counts[StringName(counter)] = int(counts[counter])
+	for counter: Variant in recent:
+		if not counter is String or not recent[counter] is Array:
+			return false
+		var ticks: Array = []
+		for age: Variant in recent[counter]:
+			if not JsonValues.is_whole_number(age) or age < 0 or age >= MINUTE_TICKS:
+				return false
+			ticks.append(_tick - int(age))
+		ticks.sort()
+		if _recent.has(StringName(counter)):
+			_recent[StringName(counter)] = ticks
+	if not _read_names(saved.get("done"), _done) or not _read_names(saved.get("seen_items"), seen_items):
+		return false
+	_complete_reached()
+	return true
+
+
+## Sorted, so that equal states are always saved the same.
+func _get_sorted_names(names: Dictionary[StringName, bool]) -> Array[String]:
+	var sorted_names: Array[String] = []
+	for id: StringName in names:
+		sorted_names.append(String(id))
+	sorted_names.sort()
+	return sorted_names
+
+
+func _read_names(names: Variant, into: Dictionary[StringName, bool]) -> bool:
+	if not names is Array:
+		return false
+	for id: Variant in names:
+		if not id is String:
+			return false
+		into[StringName(id)] = true
+	return true
+
+
+func _complete_reached() -> Array[ObjectiveDefinition]:
+	var reached: Array[ObjectiveDefinition] = []
+	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+		if not is_done(objective) and objective.goals.all(_is_reached):
+			_done[objective.id] = true
+			reached.append(objective)
+	return reached
+
+
+func _is_reached(goal: ObjectiveGoal) -> bool:
+	return get_reached(goal) >= goal.amount

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+label = "Coal"
+counter = &"gathered_coal"
+amount = 2
+
+[sub_resource type="Resource" id="2"]
+script = ExtResource("2")
+label = "Fueled"
+counter = &"inserted_coal_to_generator"
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"fuel_generator"
+title = "Mine coal and fuel the generator"
+hint = "Hold E on coal. Click the generator, then +All."
+goals = Array[ExtResource("2")]([SubResource("1"), SubResource("2")])
+old_save_buildings = Array[StringName]([&"built_generator"])

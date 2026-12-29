@@ -17,7 +17,7 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP step 1 (gathering, building costs, Workbench) are complete.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench) and 2 (objectives, clearer UI) are complete.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
 - **Gathering:** trees, rocks and scrap piles (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
@@ -28,6 +28,7 @@ The factory prototype (tech stack document, section 7) and MVP step 1 (gathering
 - **Power:** generators with coal and overlapping ranges form one network. In a shortage, the oldest buildings (lowest IDs) are served first.
 - **Conveyors:** 1 tile per second, 2 items per tile, with corners, side joins and queues. Machines only load belts that point directly away from them.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
+- **Objectives:** 12 steps in `data/objectives`, from gathering wood to 6 ingots per minute from conveyor-delivered ore. Everything counts from the start of the game and in any order, and completed ones stay completed.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
 Not built yet: survival, research, and everything else in the design document.
@@ -46,6 +47,8 @@ Not built yet: survival, research, and everything else in the design document.
 | Right click or Esc | Leave build mode, close panels |
 | Tab | Factory overview |
 | T | Toggle 10x speed, for testing |
+| O | Hide or show the objectives |
+| F1 | List of all controls |
 | F2 | Toggle free building, for testing (debug builds only) |
 | F6 / F9 | Save / load |
 
@@ -54,6 +57,8 @@ Not built yet: survival, research, and everything else in the design document.
 - `Simulation` owns all game state and advances only through `tick()`, 10 times per game second. `SimulationRunner` calls it.
 - Scenes and UI read the simulation and never keep their own copy of its state. `Diagnostics` holds the rate and explanation logic the UI shows.
 - Place buildings through `Simulation.place_building()`, which checks and takes the cost. `BuildingData.place()` skips both.
+- `ObjectiveProgress` counts events under names such as `gathered_wood`; objectives refer to those names. Move the player's items into machines with `Simulation.insert_items()`, so that they are counted.
+- UI text sizes and panel colors come from `scenes/ui/theme.tres`. The controls list is in `ControlsPanel`; update it when controls change.
 - All grid/screen conversion goes through `Grid`.
 - Load data resources on first use, as the catalogs do. Preloading them in scripts can run before their class has compiled, which loses their script.
 
@@ -64,10 +69,13 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . -s res://tests/test_overview_totals.gd`
 - `godot --headless --fixed-fps 60 --path . -s res://tests/test_gathering_and_costs.gd`
 - `godot --headless --fixed-fps 60 --path . -s res://tests/test_first_drill.gd` plays from an empty inventory to a first drill
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_objectives.gd`
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_all_objectives.gd` plays through every objective
+- `godot --path . -s res://tests/test_ui_layout.gd -- <folder>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder
 
 ## Saves
 
-- Versioned JSON at `user://buildings.json`, currently version 5 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free.
+- Versioned JSON at `user://buildings.json`, currently version 6 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.
