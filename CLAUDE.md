@@ -14,6 +14,12 @@
 - Simulation code never depends on scenes, visuals or loaded chunks.
 - Machines and recipes are defined as data, not hardcoded.
 - Only build what the current step asks for.
+- Numbers live in data.
+- Old saves must load.
+- Give plans in under 10 lines.
+- While working, run only the related tests. Run all tests once before committing.
+- Commit locally, never push unless asked.
+- Keep final replies under 10 lines: what changed and how to test it.
 
 ## Current state
 
