@@ -13,7 +13,8 @@ config_version=5
 config/name="Outpost Zero"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://assets/sprites/game_icon.png"
+config/windows_native_icon="res://assets/sprites/game_icon.ico"
 
 [display]
 
