@@ -51,6 +51,7 @@ var _second_ticks: int = 0
 var _heaters: Dictionary[int, bool] = {}
 ## IDs of buildings that hold supplies for the player.
 var _suppliers: Dictionary[int, bool] = {}
+var _poles: Dictionary[int, PlacedBuilding] = {}
 ## Whether the player has been alive since nightfall.
 var _is_surviving_night: bool = false
 ## After sleeping, the gather key does nothing until it is released.
@@ -82,17 +83,22 @@ func tick() -> void:
 	_tick_clock()
 	_update_sleep()
 	var generators: Array[MachineState] = []
+	var batteries: Array[MachineState] = []
 	var consumers: Array[MachineState] = []
 	for machine: MachineState in machines.values():
 		if machine.is_storage():
 			continue
 		machine.status = machine.get_readiness()
 		if machine.status == MachineState.Status.WORKING:
-			if machine.is_generator():
+			if machine.is_battery():
+				batteries.append(machine)
+			elif machine.definition.needs_daylight and clock.is_night():
+				machine.status = MachineState.Status.IDLE
+			elif machine.is_generator():
 				generators.append(machine)
 			elif machine.building.get_power_use() > 0:
 				consumers.append(machine)
-	_power.solve(generators, consumers)
+	_power.solve(generators, batteries, _poles.values(), consumers)
 	for machine: MachineState in machines.values():
 		if not machine.is_storage() and machine.tick():
 			_count_products(machine)
@@ -239,6 +245,8 @@ func remove_building(id: int) -> void:
 		machines[id].output.move_all_to(player_inventory)
 	if belts.belts.has(id):
 		belts.belts[id].move_all_to(player_inventory)
+	if belts.splitters.has(id):
+		belts.splitters[id].move_all_to(player_inventory)
 	buildings.remove(id)
 
 
@@ -294,6 +302,21 @@ func get_reachable_network(machine: MachineState) -> PowerSolver.Network:
 	return _power.get_reachable_network(machine)
 
 
+func get_power_poles() -> Array[PlacedBuilding]:
+	return _poles.values()
+
+
+## Power buildings a new one would share a network with if it stood there,
+## whether they have fuel or not.
+func get_joined_power_buildings(definition: BuildingDefinition, footprint: Rect2i) -> Array[PlacedBuilding]:
+	return buildings.get_all().filter(
+		func(other: PlacedBuilding) -> bool:
+			if other.definition.power_output_kw == 0 and not other.definition.is_power_pole():
+				return false
+			return PowerSolver.are_joined(definition, footprint, other.definition, other.get_footprint())
+	)
+
+
 func to_dictionary() -> Dictionary:
 	var saved: Dictionary = buildings.to_dictionary()
 	var entries: Array[Dictionary] = []
@@ -304,6 +327,10 @@ func to_dictionary() -> Dictionary:
 	for belt: BeltState in belts.belts.values():
 		belt_entries.append(belt.to_dictionary())
 	saved["belts"] = belt_entries
+	var splitter_entries: Array[Dictionary] = []
+	for splitter: SplitterState in belts.splitters.values():
+		splitter_entries.append(splitter.to_dictionary())
+	saved["splitters"] = splitter_entries
 	saved["second_ticks"] = _second_ticks
 	saved["gatherables"] = gatherables.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
@@ -328,10 +355,14 @@ func load_dictionary(saved: Dictionary) -> bool:
 	if not loaded._read(saved):
 		return false
 	buildings.replace_with(loaded.buildings)
+	# Before the machines, whose speed depends on it.
+	research.copy_from(loaded.research)
 	for id: int in machines:
 		machines[id].copy_from(loaded.machines[id])
 	for id: int in belts.belts:
 		belts.belts[id].copy_from(loaded.belts.belts[id])
+	for id: int in belts.splitters:
+		belts.splitters[id].copy_from(loaded.belts.splitters[id])
 	_second_ticks = loaded._second_ticks
 	gatherables.copy_from(loaded.gatherables)
 	gathering.reset()
@@ -342,7 +373,6 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_supplied_needs = loaded._supplied_needs
 	is_sleeping = false
 	progress.copy_from(loaded.progress)
-	research.copy_from(loaded.research)
 	player_inventory.copy_from(loaded.player_inventory)
 	return true
 
@@ -351,6 +381,11 @@ func load_dictionary(saved: Dictionary) -> bool:
 func _read(saved: Dictionary) -> bool:
 	# Read before the buildings, which clear the tiles they stand on.
 	if not gatherables.read(saved.get("gatherables")) or not buildings.load_dictionary(saved):
+		return false
+	# Before the machines, whose speed depends on it.
+	if not saved.has("research") or (saved["research"] != null and not research.read(saved["research"])):
+		return false
+	if not _read_states(saved.get("splitters"), belts.splitters):
 		return false
 	if not _read_states(saved.get("machines"), machines) or not _read_states(saved.get("belts"), belts.belts):
 		return false
@@ -366,11 +401,8 @@ func _read(saved: Dictionary) -> bool:
 		_estimate_progress()
 	elif not progress.read(saved["progress"]):
 		return false
-	if not saved.has("research"):
-		return false
-	if saved["research"] != null:
-		return research.read(saved["research"])
-	_estimate_research()
+	if saved["research"] == null:
+		_estimate_research()
 	return true
 
 
@@ -482,7 +514,7 @@ func _count_products(machine: MachineState) -> void:
 			progress.add(ObjectiveProgress.get_conveyor_fed_key(item_id), machine.produces[item_id])
 
 
-## `states` maps building IDs to MachineStates or BeltStates.
+## `states` maps building IDs to MachineStates, BeltStates or SplitterStates.
 func _read_states(entries: Variant, states: Dictionary) -> bool:
 	if not entries is Array:
 		return false
@@ -625,11 +657,15 @@ func _on_building_added(building: PlacedBuilding) -> void:
 		_suppliers[building.id] = true
 	if building.definition.is_belt():
 		belts.belts[building.id] = BeltState.new(building)
+	if building.definition.is_splitter():
+		belts.splitters[building.id] = SplitterState.new(building)
+	if building.definition.is_power_pole():
+		_poles[building.id] = building
 	if building.definition.holds_items():
 		var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
 		var gather_area: GatherArea = get_gather_area(building.definition, building.get_footprint())
 		machines[building.id] = MachineState.new(building, deposit, gather_area, research)
-		machines[building.id].set_output_factor(research.get_output_factor(building.definition.id))
+		_apply_research_to(machines[building.id])
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:
@@ -639,6 +675,8 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	_suppliers.erase(building.id)
 	machines.erase(building.id)
 	belts.belts.erase(building.id)
+	belts.splitters.erase(building.id)
+	_poles.erase(building.id)
 
 
 func _on_item_delivered(machine: MachineState, item_id: StringName) -> void:
@@ -668,8 +706,14 @@ func _on_research_changed() -> void:
 		if machine.research != null:
 			machine.follow_research()
 		else:
-			machine.set_output_factor(research.get_output_factor(machine.definition.id))
+			_apply_research_to(machine)
 
 
-func _on_research_finished(_technology: TechnologyDefinition) -> void:
+func _apply_research_to(machine: MachineState) -> void:
+	if machine.research == null and not machine.is_storage():
+		machine.set_research_effects(research.get_output_factor(machine.definition.id), research.machine_speed)
+
+
+func _on_research_finished(technology: TechnologyDefinition) -> void:
 	progress.add(ObjectiveProgress.RESEARCHED)
+	progress.add(ObjectiveProgress.get_researched_key(technology.id))

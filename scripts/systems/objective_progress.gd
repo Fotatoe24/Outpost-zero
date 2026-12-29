@@ -68,6 +68,10 @@ static func get_burned_key(item_id: StringName) -> StringName:
 	return StringName("burned_conveyed_%s" % item_id)
 
 
+static func get_researched_key(technology_id: StringName) -> StringName:
+	return StringName("researched_%s" % technology_id)
+
+
 static func get_built_on_key(building_id: StringName, deposit_id: StringName) -> StringName:
 	return StringName("built_%s_on_%s" % [building_id, deposit_id])
 

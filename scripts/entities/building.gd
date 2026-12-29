@@ -12,6 +12,7 @@ var placed: PlacedBuilding
 ## At most one of these is set.
 var _machine: MachineState
 var _belt: BeltState
+var _splitter: SplitterState
 
 var _belts: BeltSystem
 var _clock: DayClock
@@ -37,6 +38,7 @@ func setup(building: PlacedBuilding, simulation: Simulation) -> void:
 	_machine = simulation.machines.get(building.id)
 	_belts = simulation.belts
 	_belt = _belts.belts.get(building.id)
+	_splitter = _belts.splitters.get(building.id)
 	_clock = simulation.clock
 	var definition: BuildingDefinition = building.definition
 	position = Grid.get_footprint_center(building.get_footprint())
@@ -67,7 +69,9 @@ func _process(delta: float) -> void:
 		_corner_entry = corner_entry
 		_growth_stage = growth_stage
 		_update_sprite()
-	if working:
+	if _machine != null and _machine.is_battery():
+		_sprite.frame = get_charge_frame(_machine)
+	elif working:
 		_animation_time += delta
 		# Belts share one clock, so the arrows of neighboring belts line up.
 		var time: float = _animation_time if _belt == null else Time.get_ticks_msec() / 1000.0
@@ -141,7 +145,14 @@ func _get_growth_stage() -> int:
 func _is_working() -> bool:
 	if _belt != null:
 		return _belt.is_moving()
+	if _splitter != null:
+		return _splitter.busy_ticks > 0
 	return _machine != null and _machine.status == MachineState.Status.WORKING
+
+
+## From 0 for empty to the last frame for full.
+static func get_charge_frame(battery: MachineState) -> int:
+	return roundi(float(battery.charge) / battery.get_charge_capacity() * (battery.definition.frame_count - 1))
 
 
 ## Whether a visible (not transparent) part of the sprite covers a point.

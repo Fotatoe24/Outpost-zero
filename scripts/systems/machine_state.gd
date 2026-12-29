@@ -45,6 +45,13 @@ var recipe: RecipeDefinition
 
 ## What the products per cycle are multiplied by.
 var output_factor: int = 1
+## Compared to normal. Only matters for machines that make items.
+var speed: float = 1.0
+## Batteries: what is stored, in kW times ticks, what it gives (above 0) or takes
+## (below 0) now, and whether it ran empty and has to charge first.
+var charge: int = 0
+var flow_kw: int = 0
+var is_recovering: bool = true
 ## Set if it is a Research Station. Its input is then what the current technology
 ## has received, which stays there when the building is removed.
 var research: Research
@@ -104,8 +111,10 @@ func _init(
 	elif definition.is_gatherer():
 		duration = _get_duration(definition.gather_seconds)
 		produces[gather_area.definition.item_id] = 1
-	else:
+	elif definition.recipe != null:
 		_use_recipe(definition.recipe)
+	else:
+		duration = 1
 
 
 ## Starts over with another recipe. The inputs must have been taken out.
@@ -125,15 +134,28 @@ func follow_research() -> void:
 	progress = research.get_ticks(technology) if technology != null else 0
 
 
-func set_output_factor(factor: int) -> void:
-	output_factor = factor
+## The current cycle stays as far as it is.
+func set_research_effects(p_output_factor: int, p_speed: float) -> void:
+	if p_output_factor == output_factor and p_speed == speed:
+		return
+	var share: float = _get_progress_share()
+	output_factor = p_output_factor
+	speed = p_speed
 	if recipe != null:
 		_use_recipe(recipe)
+	_update_duration(share)
 
 
 ## Call after an upgrade. The current cycle stays as far as it is.
 func update_duration() -> void:
-	var share: float = float(progress) / maxi(duration, 1)
+	_update_duration(_get_progress_share())
+
+
+func _get_progress_share() -> float:
+	return float(progress) / maxi(duration, 1)
+
+
+func _update_duration(share: float) -> void:
 	if definition.is_drill():
 		duration = _get_duration(definition.mining_seconds)
 	elif definition.is_gatherer():
@@ -152,8 +174,33 @@ func is_storage() -> bool:
 	return definition.is_storage()
 
 
+## Whether it supplies power, from fuel or sunlight.
 func is_generator() -> bool:
-	return definition.power_output_kw > 0
+	return definition.power_output_kw > 0 and not is_battery()
+
+
+func is_battery() -> bool:
+	return definition.is_battery()
+
+
+## In kW times ticks.
+func get_charge_capacity() -> int:
+	return roundi(definition.power_output_kw * definition.battery_seconds * Simulation.TICKS_PER_SECOND)
+
+
+## What a battery can give in this tick.
+func get_available_kw() -> int:
+	return 0 if is_recovering else mini(definition.power_output_kw, charge)
+
+
+## Gives (above 0) or takes (below 0) power for one tick.
+func use_charge(kw: int) -> void:
+	flow_kw = kw
+	charge -= kw
+	if charge <= 0:
+		is_recovering = true
+	elif charge >= get_charge_capacity() * definition.battery_restart_share:
+		is_recovering = false
 
 
 ## Whether its light and warmth are on. Buildings that only keep items always are.
@@ -262,6 +309,8 @@ func tick() -> bool:
 			return true
 		progress = research.get_ticks(research.current)
 		return false
+	if consumes.is_empty() and produces.is_empty():
+		return false
 	progress += 1
 	if uses_inputs_gradually():
 		_use_inputs_due()
@@ -305,7 +354,8 @@ func _find_recipe() -> void:
 
 ## `seconds` is without upgrades.
 func _get_duration(seconds: float) -> int:
-	return maxi(1, roundi(building.get_cycle_seconds(seconds) * Simulation.TICKS_PER_SECOND))
+	var normal: float = building.get_cycle_seconds(seconds) * Simulation.TICKS_PER_SECOND
+	return maxi(1, roundi(normal if produces.is_empty() else normal / speed))
 
 
 ## Uses what is due at this point of the cycle, the last of it at the end.
@@ -335,7 +385,10 @@ func copy_from(other: MachineState) -> void:
 	output_limit = other.output_limit
 	if other.recipe != null:
 		_use_recipe(other.recipe)
-	progress = other.progress
+	if research == null:
+		progress = other.progress
+	charge = other.charge
+	is_recovering = other.is_recovering
 	last_output = other.last_output
 	conveyed_input = other.conveyed_input
 	history = other.history
@@ -359,6 +412,9 @@ func to_dictionary() -> Dictionary:
 		saved["is_on"] = is_on
 		saved["priority"] = PRIORITY_NAMES[priority]
 		saved["output_limit"] = output_limit
+		if is_battery():
+			saved["charge"] = charge
+			saved["is_recovering"] = is_recovering
 		if not definition.other_recipes.is_empty():
 			saved["recipe"] = String(recipe.id)
 	return saved
@@ -393,8 +449,16 @@ func read(saved: Dictionary) -> bool:
 		return false
 	if not _read_settings(saved):
 		return false
-	# Clamped, so making a machine faster never breaks saves.
-	progress = mini(int(saved_progress), duration - 1)
+	if is_battery():
+		var saved_charge: Variant = saved.get("charge")
+		if not JsonValues.is_whole_number(saved_charge) or saved_charge < 0 or not saved.get("is_recovering") is bool:
+			return false
+		charge = mini(int(saved_charge), get_charge_capacity())
+		is_recovering = saved["is_recovering"]
+	# Clamped, so making a machine faster never breaks saves. A Research Station
+	# takes it from the research.
+	if research == null:
+		progress = mini(int(saved_progress), duration - 1)
 	return output.read(saved.get("output"))
 
 

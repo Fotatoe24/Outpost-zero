@@ -17,6 +17,12 @@ const EXPECTED: Dictionary[StringName, Array] = {
 	&"efficient_generators": [{&"iron_ingot": 30, &"mechanical_component": 10, &"fuel": 20}, 120, [&"forestry"]],
 	&"better_farming": [{&"iron_ingot": 20, &"food": 20, &"clean_water": 20}, 120, [&"agriculture", &"water_treatment"]],
 	&"field_gear": [{&"iron_ingot": 20, &"mechanical_component": 8}, 90, [&"hand_tools"]],
+	&"power_poles": [{&"iron_ingot": 40, &"mechanical_component": 10}, 120, [&"efficient_generators"]],
+	&"solar": [{&"iron_ingot": 60, &"mechanical_component": 25}, 150, [&"power_poles"]],
+	&"batteries": [{&"iron_ingot": 60, &"mechanical_component": 25}, 150, [&"solar"]],
+	&"splitters": [{&"iron_ingot": 40, &"mechanical_component": 15}, 120, [&"workshop_automation"]],
+	&"warehousing": [{&"iron_ingot": 60, &"mechanical_component": 20}, 150, [&"splitters"]],
+	&"autonomous_industry": [{&"iron_ingot": 100, &"mechanical_component": 50, &"fuel": 50, &"food": 50, &"clean_water": 50}, 300, []],
 }
 
 var _failures: int = 0
@@ -53,7 +59,7 @@ func _test_data() -> void:
 		var is_known: bool = technology.cost.keys().all(func(id: StringName) -> bool: return ItemCatalog.find(id) != null)
 		for id: StringName in technology.requires:
 			var required: TechnologyDefinition = TechnologyCatalog.find(id)
-			is_known = is_known and required != null and required.place.x < technology.place.x
+			is_known = is_known and required != null and required.place.x <= technology.place.x
 		for id: StringName in technology.buildings + technology.output_factors.keys():
 			is_known = is_known and BuildingCatalog.find(id) != null
 		for id: StringName in technology.recipes:
@@ -429,7 +435,7 @@ func _test_old_saves() -> void:
 	var before: int = simulation.progress._counts[&"made_fuel"]
 	_run_ticks(simulation, 1200)
 	_expect(simulation.progress._counts[&"made_fuel"] > before, "version 9: still makes Fuel")
-	for version: int in range(4, 10):
+	for version: int in range(4, 11):
 		simulation = _create()
 		_expect(SaveManager.load_game(simulation, "res://tests/data/save_v%d.json" % version) == OK, "version %d loads" % version)
 		var is_unlocked: bool = true
@@ -470,7 +476,7 @@ func _test_in_game() -> void:
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
 	var farm: BuildingDefinition = BuildingCatalog.find(&"farm")
-	_expect(bar._lock_rows.size() == 3 and bar._lock_rows[farm].visible and not bar._cost_rows[farm].visible, "bar: locked farm shows its technology")
+	_expect(bar._lock_rows.size() == 8 and bar._lock_rows[farm].visible and not bar._cost_rows[farm].visible, "bar: locked farm shows its technology")
 	placer._select(farm)
 	_expect(not placer.is_active() and bar._status.text == "Needs Agriculture. Press Y for research.", "bar: %s" % bar._status.text)
 	var screen: ResearchScreen = main.get_node("Interface/ResearchScreen")

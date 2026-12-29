@@ -64,7 +64,9 @@ func _refresh_power(networks: Array[PowerSolver.Network]) -> void:
 	for index: int in networks.size():
 		var network: PowerSolver.Network = networks[index]
 		var line: String = "Network %d: made %d kW, used %d kW" % [index + 1, network.capacity_kw, network.used_kw]
-		if network.needed_kw > network.capacity_kw:
+		if not network.batteries.is_empty():
+			line += ", batteries %d%%" % roundi(network.get_charge_share() * 100.0)
+		if network.needed_kw > network.get_available_kw():
 			line += ", needs %d kW" % network.needed_kw
 		lines.append(line)
 	_power.text = "\n".join(lines) if not lines.is_empty() else "No generator is ready to run"

@@ -7,6 +7,8 @@ signal building_selected(definition: BuildingDefinition)
 
 const STATUS_SECONDS := 3.0
 const ICON_WIDTH := 64
+## Taller sprites are drawn smaller, so that they don't stretch the bar.
+const ICON_HEIGHT := 64
 const SELECTED_COLOR := Color("ffd84a")
 const BUTTON_SIZE := Vector2(178.0, 148.0)
 const COST_ICON_SIZE := 25.0
@@ -138,7 +140,8 @@ func _create_button(definition: BuildingDefinition) -> Button:
 	button.icon = icon
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	button.add_theme_constant_override("icon_max_width", ICON_WIDTH)
+	var fitting_width: float = ICON_HEIGHT * icon.get_size().aspect()
+	button.add_theme_constant_override("icon_max_width", mini(ICON_WIDTH, int(fitting_width)))
 	button.add_theme_color_override("font_pressed_color", SELECTED_COLOR)
 	button.add_theme_color_override("font_hover_pressed_color", SELECTED_COLOR)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

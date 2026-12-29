@@ -1,6 +1,7 @@
 class_name BeltSystem
 extends RefCounted
-## Moves items along belts, from machines onto belts, and into buildings.
+## Moves items along belts, through splitters, from machines onto belts, and into
+## buildings.
 ##
 ## Belts are updated from the end of each line backwards, so a whole line moves
 ## together. Every item is moved by exactly one append and one removal in the
@@ -15,20 +16,26 @@ class Link:
 	## What the belt points at. At most one of these is set.
 	var next: Link
 	var target: MachineState
+	var target_splitter: SplitterState
 	## Belts that point at this one, except from the front.
 	var feeders: Array[Link] = []
 	## A machine right behind this belt that puts its products on it.
 	var source: MachineState
+	## A splitter right behind this belt.
+	var source_splitter: SplitterState
 
 
 ## Building ID -> state, in ID order.
 var belts: Dictionary[int, BeltState] = {}
+var splitters: Dictionary[int, SplitterState] = {}
 
 var _buildings: BuildingData
 var _machines: Dictionary[int, MachineState]
 ## Every belt, each one after the belt it points at.
 var _links: Array[Link] = []
-## Machine ID -> belts leading away from it, in ID order.
+## Splitter ID -> belts pointing at it, in ID order.
+var _inputs: Dictionary[int, Array] = {}
+## Machine or splitter ID -> belts leading away from it, in ID order.
 var _outputs: Dictionary[int, Array] = {}
 ## Belt ID -> direction items arrive in, for belts that are corners.
 var _corner_entries: Dictionary[int, int] = {}
@@ -59,6 +66,8 @@ func tick() -> void:
 	for link: Link in _links:
 		for item: BeltState.Item in link.belt.items:
 			item.moved = 0
+	for splitter: SplitterState in splitters.values():
+		splitter.busy_ticks = maxi(splitter.busy_ticks - 1, 0)
 	for link: Link in _links:
 		_deliver(link)
 		link.belt.advance()
@@ -67,13 +76,31 @@ func tick() -> void:
 
 ## Hands the front item to the building this belt points at.
 func _deliver(link: Link) -> void:
-	if link.target == null or not link.belt.is_front_ready():
+	if not link.belt.is_front_ready():
+		return
+	if link.target_splitter != null:
+		if link.target_splitter.has_room() and _is_input_turn(link):
+			link.target_splitter.items.append(link.belt.items.pop_front().id)
+			link.target_splitter.last_input = link.belt.building.id
+			link.target_splitter.busy_ticks = SplitterState.BUSY_TICKS
+		return
+	if link.target == null:
 		return
 	var item: BeltState.Item = link.belt.items[0]
 	if link.target.accepts(item.id):
 		link.belt.items.pop_front()
 		link.target.add_from_belt(item.id)
 		item_delivered.emit(link.target, item.id)
+
+
+## Whether no other belt with an item for the same splitter comes first.
+func _is_input_turn(link: Link) -> bool:
+	var last: int = link.target_splitter.last_input
+	var order: int = _get_turn(link.belt.building.id, last)
+	for other: Link in _inputs[link.target_splitter.building.id]:
+		if _get_turn(other.belt.building.id, last) < order and other.belt.is_front_ready():
+			return false
+	return true
 
 
 ## Takes at most one item from whatever feeds this belt. The feeder after the
@@ -92,8 +119,17 @@ func _accept(link: Link) -> void:
 
 	if link.source != null and link.source.output.get_total() > 0 and link.belt.has_room_at(link.belt.step):
 		var order: int = _get_turn(link.source.building.id, link.belt.last_feeder)
-		if (best == null or order < best_order) and _get_output_belt(link.source) == link:
+		if (best == null or order < best_order) and _get_output_belt(link.source.building.id, link.source.last_output) == link:
 			_load_from_machine(link)
+			return
+
+	var splitter: SplitterState = link.source_splitter
+	if splitter != null and not splitter.items.is_empty() and link.belt.has_room_at(link.belt.step):
+		var order: int = _get_turn(splitter.building.id, link.belt.last_feeder)
+		if (best == null or order < best_order) and _get_output_belt(splitter.building.id, splitter.last_output) == link:
+			_put_on_belt(link, splitter.items.pop_front(), splitter.building.id)
+			splitter.last_output = link.belt.building.id
+			splitter.busy_ticks = SplitterState.BUSY_TICKS
 			return
 
 	if best != null:
@@ -109,21 +145,25 @@ func _load_from_machine(link: Link) -> void:
 	var machine: MachineState = link.source
 	var item_id: StringName = machine.output.get_first_item()
 	machine.output.remove(item_id, 1)
-	# It already moves this tick, like items coming from another belt.
-	var item := BeltState.Item.new(item_id, link.belt.step, link.belt.building.rotation)
-	item.moved = link.belt.step
-	link.belt.items.append(item)
-	link.belt.last_feeder = machine.building.id
+	_put_on_belt(link, item_id, machine.building.id)
 	machine.last_output = link.belt.building.id
 
 
-## The belt whose turn it is to receive the machine's next product: the first
-## one with room, starting after the last one used.
-func _get_output_belt(machine: MachineState) -> Link:
+## It already moves this tick, like items coming from another belt.
+func _put_on_belt(link: Link, item_id: StringName, source_id: int) -> void:
+	var item := BeltState.Item.new(item_id, link.belt.step, link.belt.building.rotation)
+	item.moved = link.belt.step
+	link.belt.items.append(item)
+	link.belt.last_feeder = source_id
+
+
+## The belt whose turn it is to receive the next item from a machine or splitter:
+## the first one with room, starting after the last one used.
+func _get_output_belt(source_id: int, last_output: int) -> Link:
 	var best: Link = null
 	var best_order: int = 0
-	for link: Link in _outputs[machine.building.id]:
-		var order: int = _get_turn(link.belt.building.id, machine.last_output)
+	for link: Link in _outputs[source_id]:
+		var order: int = _get_turn(link.belt.building.id, last_output)
 		if link.belt.has_room_at(link.belt.step) and (best == null or order < best_order):
 			best = link
 			best_order = order
@@ -143,6 +183,7 @@ func _connect() -> void:
 		link.feeders.clear()
 	_links.clear()
 	_outputs.clear()
+	_inputs.clear()
 	_corner_entries.clear()
 	var by_id: Dictionary[int, Link] = {}
 	for id: int in belts:
@@ -157,19 +198,27 @@ func _connect() -> void:
 		if ahead != null:
 			if _machines.has(ahead.id):
 				link.target = _machines[ahead.id]
+			elif splitters.has(ahead.id):
+				link.target_splitter = splitters[ahead.id]
+				if not _inputs.has(ahead.id):
+					_inputs[ahead.id] = []
+				_inputs[ahead.id].append(link)
 			elif by_id.has(ahead.id) and _get_tile(ahead, 1) != building.tile:
 				link.next = by_id[ahead.id]
 				link.next.feeders.append(link)
 		var behind: PlacedBuilding = _buildings.get_at(_get_tile(building, -1))
 		if behind != null and _machines.has(behind.id) and _machines[behind.id].has_products():
 			link.source = _machines[behind.id]
+		elif behind != null and splitters.has(behind.id):
+			link.source_splitter = splitters[behind.id]
+		if link.source != null or link.source_splitter != null:
 			if not _outputs.has(behind.id):
 				_outputs[behind.id] = []
 			_outputs[behind.id].append(link)
 
 	for id: int in by_id:
 		var link: Link = by_id[id]
-		if link.feeders.size() == 1 and link.source == null:
+		if link.feeders.size() == 1 and link.source == null and link.source_splitter == null:
 			var entry: int = link.feeders[0].belt.building.rotation
 			if entry != link.belt.building.rotation:
 				_corner_entries[id] = entry

@@ -68,9 +68,12 @@ static func get_total_used(simulation: Simulation, item_id: StringName) -> float
 
 ## How much a building could gather per minute in the long run with this many
 ## trees. They take turns, so while one grows back the others are cut.
-static func get_gather_rate(building: BuildingDefinition, gatherable: GatherableDefinition, count: int) -> float:
-	var round_seconds: float = gatherable.return_seconds + gatherable.amount * building.gather_seconds
-	return minf(60.0 / building.gather_seconds, 60.0 * count * gatherable.amount / round_seconds)
+static func get_gather_rate(
+	building: BuildingDefinition, gatherable: GatherableDefinition, count: int, speed: float = 1.0
+) -> float:
+	var item_seconds: float = building.gather_seconds / speed
+	var round_seconds: float = gatherable.return_seconds + gatherable.amount * item_seconds
+	return minf(60.0 / item_seconds, 60.0 * count * gatherable.amount / round_seconds)
 
 
 ## Seconds measured by the machine that has been measured longest.
@@ -91,6 +94,8 @@ static func get_stopped_machines(simulation: Simulation) -> Array[MachineState]:
 
 ## Why a machine is stopped or slow. Empty if there is nothing to explain.
 static func explain(simulation: Simulation, machine: MachineState) -> String:
+	if machine.is_on and (machine.is_battery() or machine.definition.needs_daylight):
+		return _explain_unconnected(simulation, machine)
 	match machine.status:
 		MachineState.Status.NO_DEPOSIT:
 			return "No deposit: a drill must stand on iron or coal"
@@ -130,11 +135,22 @@ static func describe_items(amounts: Dictionary[StringName, int]) -> String:
 static func _explain_no_power(simulation: Simulation, machine: MachineState) -> String:
 	var network: PowerSolver.Network = simulation.get_reachable_network(machine)
 	if network != null:
-		return "No power: network needs %d kW, has %d kW" % [network.needed_kw, network.capacity_kw]
+		return "No power: network needs %d kW, has %d kW" % [network.needed_kw, network.get_available_kw()]
 	for other: MachineState in simulation.machines.values():
-		if other.is_generator() and PowerSolver.get_range(other).intersects(machine.building.get_footprint()):
+		if other.is_generator() and PowerSolver.get_range(other.building).intersects(machine.building.get_footprint()):
 			return "No power: the generator in range %s" % ("has no coal or fuel" if other.is_on else "is off")
+	for pole: PlacedBuilding in simulation.get_power_poles():
+		if PowerSolver.get_range(pole).intersects(machine.building.get_footprint()):
+			return "No power: nothing supplies the pole in range"
 	return "No power: no generator in range"
+
+
+## Solar panels and batteries only work as part of a network that has a range.
+static func _explain_unconnected(simulation: Simulation, machine: MachineState) -> String:
+	for other: PlacedBuilding in simulation.get_joined_power_buildings(machine.definition, machine.building.get_footprint()):
+		if other.definition.power_range > 0:
+			return ""
+	return "Not connected: needs a generator or power pole nearby"
 
 
 static func _explain_no_input(machine: MachineState) -> String:

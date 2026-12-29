@@ -18,6 +18,7 @@ var needs_no_items: bool = false
 var hand_speed: float = 1.0
 var walk_speed: float = 1.0
 var warmth_time: float = 1.0
+var machine_speed: float = 1.0
 
 ## Technology ID -> items received. Emptied when it is finished.
 var _items: Dictionary[StringName, Inventory] = {}
@@ -37,8 +38,7 @@ func get_state(technology: TechnologyDefinition) -> State:
 		return State.DONE
 	if technology == current:
 		return State.IN_PROGRESS
-	var has_required: bool = technology.requires.all(func(id: StringName) -> bool: return _done.has(id))
-	return State.AVAILABLE if has_required else State.LOCKED
+	return State.AVAILABLE if _has_required(technology) else State.LOCKED
 
 
 func is_done(technology: TechnologyDefinition) -> bool:
@@ -177,12 +177,22 @@ func read(saved: Variant) -> bool:
 	return true
 
 
+func _has_required(technology: TechnologyDefinition) -> bool:
+	if technology.requires_all:
+		return TechnologyCatalog.get_all().all(
+			func(other: TechnologyDefinition) -> bool: return other == technology or is_done(other)
+		)
+	return technology.requires.all(func(id: StringName) -> bool: return _done.has(id))
+
+
 func _update_effects() -> void:
 	hand_speed = 1.0
 	walk_speed = 1.0
 	warmth_time = 1.0
+	machine_speed = 1.0
 	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
 		if is_done(technology):
 			hand_speed *= technology.hand_speed
 			walk_speed *= technology.walk_speed
 			warmth_time *= technology.warmth_time
+			machine_speed *= technology.machine_speed

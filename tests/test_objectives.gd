@@ -99,6 +99,14 @@ var _actions: Dictionary[StringName, Callable] = {
 		simulation.player_position = Vector2(64.5, 65.5)
 		simulation.survival.set_all(49)
 		_run_ticks(simulation, 6000),
+	&"research_everything": func(simulation: Simulation) -> void:
+		_power(simulation)
+		_build(simulation, &"research_station", Vector2i(61, 63))
+		for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+			if not technology.requires_all:
+				simulation.research.mark_researched(technology)
+		simulation.choose_technology(TechnologyCatalog.find(&"autonomous_industry"))
+		_run_ticks(simulation, 3010),
 }
 
 
@@ -121,7 +129,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 26 and _actions.size() == 26, "26 objectives, all tested")
+	_expect(all.size() == 27 and _actions.size() == 27, "27 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -150,7 +158,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 26
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 27
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 
@@ -379,7 +387,7 @@ func _test_interface() -> void:
 	await _wait(170)
 	_expect(panel._title.text.begins_with("Done"), "still there after 2.8 s")
 	await _wait(20)
-	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "Objective 2 of 26", "then the next one")
+	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "Objective 2 of 27", "then the next one")
 	simulation.progress.add(&"gathered_stone", 12)
 	simulation.progress.add(&"gathered_scrap", 4)
 	simulation.progress.add(&"built_workbench")
@@ -421,7 +429,7 @@ func _test_interface() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		for goal: ObjectiveGoal in objective.goals:
 			simulation.progress.add(goal.counter, goal.amount)
-	await _wait(26 * 185)
+	await _wait(27 * 185)
 	_expect(panel._title.text == "Your factory runs itself", "after the last one")
 	_write(JSON.parse_string(_to_text(_create())).merged({"version": 9.0}))
 	(main.get_node("BuildingManager") as BuildingManager).save_path = SAVE_PATH

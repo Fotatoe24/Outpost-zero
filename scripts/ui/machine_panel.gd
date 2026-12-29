@@ -106,11 +106,14 @@ func _open(machine: MachineState) -> void:
 	_machine = machine
 	var definition: BuildingDefinition = machine.definition
 	_title.text = definition.display_name
-	_progress.visible = not machine.is_storage()
-	_power.visible = definition.power_use_kw > 0 or machine.is_generator()
-	_network.visible = machine.is_generator()
-	_rate.visible = not machine.is_storage()
-	_busy.visible = not machine.is_storage() and machine.research == null
+	_progress.visible = not machine.is_storage() and not definition.needs_daylight
+	var is_source: bool = definition.power_output_kw > 0
+	_power.visible = definition.power_use_kw > 0 or is_source
+	_network.visible = is_source
+	# Solar panels and batteries make and burn no items.
+	var has_rates: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
+	_rate.visible = has_rates
+	_busy.visible = has_rates and machine.research == null
 	_research_button.visible = machine.research != null
 	_supplies.visible = not definition.supply_capacity.is_empty()
 	range_outline.hide()
@@ -178,6 +181,10 @@ func _refresh() -> void:
 			_status.text = "Full"
 		elif _machine.status == MachineState.Status.IDLE and _machine.research != null:
 			_status.text = "Idle, choose a technology"
+		elif _machine.is_battery() and _machine.is_on:
+			_status.text = _describe_battery()
+		elif _machine.definition.needs_daylight and runner.simulation.clock.is_night():
+			_status.text = "Idle, no sunlight"
 		match _machine.status:
 			MachineState.Status.WORKING:
 				_status.modulate = WORKING_COLOR
@@ -186,10 +193,12 @@ func _refresh() -> void:
 			_:
 				_status.modulate = PROBLEM_COLOR
 		_progress.value = float(_machine.progress) / _machine.duration
+		if _machine.is_battery():
+			_progress.value = float(_machine.charge) / _machine.get_charge_capacity()
 		_refresh_power()
 		if _machine.research != null:
 			_refresh_research()
-		else:
+		elif _rate.visible:
 			_refresh_rates()
 		_settings_tab.refresh()
 	if _machine.gather_area != null:
@@ -202,7 +211,7 @@ func _refresh() -> void:
 	var reason: String = Diagnostics.explain(runner.simulation, _machine)
 	_reason.text = reason
 	_reason.visible = not reason.is_empty()
-	if _machine.is_generator():
+	if _network.visible:
 		_refresh_network()
 	for row: ItemRow in _rows:
 		row.refresh()
@@ -210,10 +219,23 @@ func _refresh() -> void:
 
 func _refresh_power() -> void:
 	var building: PlacedBuilding = _machine.building
-	if _machine.is_generator():
+	if _machine.is_battery():
+		_power.text = "Holds %d kW for %d s" % [building.get_power_output(), roundi(building.definition.battery_seconds)]
+	elif building.definition.needs_daylight:
+		_power.text = "Supplies %d kW by day" % building.get_power_output()
+	elif _machine.is_generator():
 		_power.text = "Supplies %d kW within %d tiles" % [building.get_power_output(), building.definition.power_range]
 	else:
 		_power.text = "Uses %d kW" % building.get_power_use()
+
+
+func _describe_battery() -> String:
+	var percent: int = 100 * _machine.charge / _machine.get_charge_capacity()
+	if _machine.flow_kw > 0:
+		return "%d%% full, supplying %d kW" % [percent, _machine.flow_kw]
+	if _machine.flow_kw < 0:
+		return "%d%% full, charging with %d kW" % [percent, -_machine.flow_kw]
+	return "%d%% full" % percent
 
 
 func _refresh_research() -> void:

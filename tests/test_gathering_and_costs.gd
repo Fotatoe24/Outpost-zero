@@ -144,6 +144,11 @@ func _test_costs() -> void:
 		&"woodcutter": {&"stone": 10, &"scrap": 10, &"mechanical_component": 2},
 		&"water_purifier": {&"stone": 10, &"scrap": 5, &"mechanical_component": 1},
 		&"research_station": {&"stone": 30, &"scrap": 10, &"mechanical_component": 5},
+		&"power_pole": {&"wood": 5, &"scrap": 5, &"mechanical_component": 1},
+		&"solar_panel": {&"scrap": 20, &"iron_ingot": 10, &"mechanical_component": 5},
+		&"battery": {&"scrap": 10, &"iron_ingot": 10, &"mechanical_component": 4},
+		&"splitter": {&"scrap": 5, &"mechanical_component": 2},
+		&"warehouse": {&"wood": 40, &"stone": 30, &"iron_ingot": 10},
 	}
 	_expect(BuildingCatalog.get_all().size() == expected.size(), "every building has an expected cost")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():

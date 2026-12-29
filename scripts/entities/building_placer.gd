@@ -20,6 +20,8 @@ var _rotation: int = 0
 var _color: Color = VALID_COLOR
 ## Shown below the preview.
 var _lines: Array[String] = []
+## Centers of the power buildings it would be joined with, from the preview.
+var _links: Array[Vector2] = []
 
 var _is_dragging: bool = false
 ## Tile the drag has reached.
@@ -118,6 +120,11 @@ func _update_preview() -> void:
 	var is_affordable: bool = simulation.get_missing_items(_definition.cost).is_empty()
 	var is_unlocked: bool = simulation.get_building_lock(_definition) == null and not simulation.is_at_max_count(_definition)
 	_lines = _describe_gather_area(simulation.get_gather_area(_definition, footprint))
+	_links.clear()
+	if _definition.is_power_pole() or _definition.is_battery() or _definition.needs_daylight:
+		for other: PlacedBuilding in simulation.get_joined_power_buildings(_definition, footprint):
+			_links.append(Grid.get_footprint_center(other.get_footprint()) - position)
+		_lines = ["Joins %d power building%s" % [_links.size(), "" if _links.size() == 1 else "s"]]
 	var is_valid: bool = is_affordable and is_unlocked and building_manager.can_place(_definition, tile)
 	_color = VALID_COLOR if is_valid else INVALID_COLOR
 	_sprite.modulate = Color(_color, SPRITE_ALPHA)
@@ -130,7 +137,7 @@ func _describe_gather_area(area: GatherArea) -> Array[String]:
 	var count: int = area.get_count()
 	var gatherable_name: String = area.definition.display_name.to_lower() + ("" if count == 1 else "s")
 	var item_name: String = ItemCatalog.find(area.definition.item_id).display_name.to_lower()
-	var per_minute: String = String.num(Diagnostics.get_gather_rate(_definition, area.definition, count), 1)
+	var per_minute: String = String.num(Diagnostics.get_gather_rate(_definition, area.definition, count, building_manager.runner.simulation.research.machine_speed), 1)
 	return ["%d %s in range" % [count, gatherable_name], "about %s %s/min" % [per_minute.trim_suffix(".0"), item_name]]
 
 
@@ -201,6 +208,8 @@ func _draw() -> void:
 	draw_colored_polygon(outline, Color(_color, 0.3))
 	outline.append(outline[0])
 	draw_polyline(outline, _color, 2.0)
+	for link: Vector2 in _links:
+		draw_line(Vector2.ZERO, link, PowerRangeOutline.COLOR, 2.0)
 	var font: Font = ThemeDB.fallback_font
 	for index: int in _lines.size():
 		var width: float = font.get_string_size(_lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x

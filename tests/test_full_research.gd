@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_time_limit_seconds = 9000
+	_time_limit_seconds = 20000
 	await _start_game()
 	_start_counting()
 	await _play_opening()
@@ -37,6 +37,9 @@ func _run() -> void:
 	await _research(&"field_gear")
 	await _research(&"efficient_generators")
 	await _research(&"better_farming")
+	for id: StringName in [&"power_poles", &"splitters", &"warehousing", &"solar", &"batteries"]:
+		await _research(id)
+	await _research(&"autonomous_industry")
 	await _wait_fast(func() -> bool: return _simulation.research.current == null)
 	await _buy_upgrade(GENERATOR, HOME)
 	var left: Array[StringName] = []
@@ -44,6 +47,7 @@ func _run() -> void:
 		if not _simulation.research.is_done(technology):
 			left.append(technology.id)
 	_expect(left.is_empty(), "every technology researched %s" % [left if not left.is_empty() else ""])
+	_expect(_completed.has(&"research_everything"), "the last one completes its objective")
 	_expect(_deaths == 0, "without dying")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		_expect(_simulation.get_building_lock(definition) == null, "%s: unlocked" % definition.id)
@@ -83,6 +87,7 @@ func _look_after_player() -> void:
 	var is_hungry: bool = _simulation.survival.get_value(Survival.Need.FOOD) < 50.0
 	is_hungry = is_hungry and _simulation.player_inventory.get_count(&"food") == 0
 	if _simulation.clock.is_night() or is_low or is_hungry:
+		var start: Vector2i = Grid.screen_to_tile(_player.global_position)
 		if is_fast:
 			await _press(KEY_T)
 		if _simulation.clock.is_night():
@@ -96,6 +101,8 @@ func _look_after_player() -> void:
 			for tile: Vector2i in GENERATORS:
 				if _is_built(tile):
 					await _use(tile, 0, "_insert_buttons")
+		# Whoever called this may go on to use something here.
+		await _walk_to(start)
 		if is_fast:
 			await _press(KEY_T)
 	_is_busy_surviving = false

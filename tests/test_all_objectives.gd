@@ -81,6 +81,8 @@ func _run() -> void:
 	await _wait_until_done(26)
 	await _press(KEY_T)
 	_check(26)
+	await _research_the_last()
+	_check(27)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
@@ -102,6 +104,25 @@ func _run() -> void:
 	_expect(_player.global_position != before, "and the player can go on")
 	print("%d failures" % _failures)
 	quit(_failures)
+
+
+## test_full_research plays all the research, so here the items and the other
+## technologies are given.
+func _research_the_last() -> void:
+	_eats_by_hand = true
+	var last: TechnologyDefinition = TechnologyCatalog.find(&"autonomous_industry")
+	await _wait_fast(func() -> bool: return _simulation.research.current == null)
+	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+		if technology != last:
+			_simulation.research.mark_researched(technology)
+	for item_id: StringName in last.cost:
+		_simulation.player_inventory.add(item_id, last.cost[item_id] + 5)
+	_machine(SECOND_GENERATOR).input.add(&"coal", 12)
+	await _research(last.id)
+	await _press(KEY_T)
+	await _wait_until(func() -> bool: return _simulation.research.current == null)
+	await _wait_until_done(27)
+	await _press(KEY_T)
 
 
 func _check(count: int) -> void:

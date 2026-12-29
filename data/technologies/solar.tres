@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"solar"
+display_name = "Solar"
+effect = "Solar panels supply 25 kW by day"
+requires = Array[StringName]([&"power_poles"])
+place = Vector2i(2, 1)
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 60,
+&"mechanical_component": 25
+})
+seconds = 150.0
+buildings = Array[StringName]([&"solar_panel"])

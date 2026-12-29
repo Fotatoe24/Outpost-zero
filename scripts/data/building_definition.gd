@@ -80,12 +80,23 @@ enum Priority { HIGH, NORMAL, LOW }
 ## Sheets for corners: (direction in, direction out) -> sheet with `frame_count`
 ## frames. Directions are the way items travel, as rotation numbers.
 @export var corner_sprites: Dictionary[Vector2i, Texture2D] = {}
+## Items a splitter holds on their way through. 0 if it is not a splitter.
+@export var splitter_capacity: int = 0
 
 @export_group("Power")
 @export var power_use_kw: int = 0
 @export var power_output_kw: int = 0
 ## Tiles powered in every direction from the footprint.
 @export var power_range: int = 0
+## Joins all power buildings within this many tiles into one network.
+@export var link_range: int = 0
+## Supplies power only by day.
+@export var needs_daylight: bool = false
+## How long a full battery supplies `power_output_kw`. 0 if it is not a battery.
+## Its sprite sheet goes from empty to full.
+@export var battery_seconds: float = 0.0
+## Once empty, it only supplies power again when it is this full, from 0 to 1.
+@export var battery_restart_share: float = 0.0
 @export var default_priority: Priority = Priority.NORMAL
 
 
@@ -119,6 +130,18 @@ func is_belt() -> bool:
 	return belt_tiles_per_second > 0.0
 
 
+func is_battery() -> bool:
+	return battery_seconds > 0.0
+
+
+func is_power_pole() -> bool:
+	return link_range > 0
+
+
+func is_splitter() -> bool:
+	return splitter_capacity > 0
+
+
 ## Whether it only keeps items.
 func is_storage() -> bool:
 	return storage_capacity > 0 or not supply_capacity.is_empty()
@@ -126,4 +149,6 @@ func is_storage() -> bool:
 
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
+	if power_output_kw > 0:
+		return true
 	return recipe != null or is_drill() or is_gatherer() or is_storage() or is_research_station

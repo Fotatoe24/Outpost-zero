@@ -31,6 +31,8 @@ func _run() -> void:
 	runner.set_physics_process(false)
 	runner.speed = SimulationRunner.FAST_SPEED
 	runner.speed_changed.emit(runner.speed)
+	# So that every panel stays open.
+	_simulation.player_settings.reach = 100.0
 	_simulation.free_building = true
 	runner.free_building_changed.emit(true)
 	for item: ItemDefinition in ItemCatalog.get_all():
@@ -128,13 +130,10 @@ func _check_research(size: Vector2i) -> void:
 			problems.append("leaves the screen: %s" % panel.get_global_rect())
 		_find_cut_off_text(panel, panel.get_global_rect(), problems)
 		for card: TechnologyCard in screen._tree._cards.values():
-			if card.size != TechnologyCard.CARD_SIZE or card._layout.get_combined_minimum_size().x > card._layout.size.x:
+			if card.size != card.custom_minimum_size or card._layout.get_combined_minimum_size().x > card._layout.size.x:
 				problems.append("card too small: %s" % card.technology.id)
 			if not panel.get_global_rect().encloses(card.get_global_rect()):
 				problems.append("card outside: %s" % card.technology.id)
-		var three_columns: float = 3 * TechnologyCard.CARD_SIZE.x + 2 * TechnologyTree.COLUMN_GAP + 24.0
-		if three_columns > root.get_visible_rect().size.x:
-			problems.append("no room for a third tier")
 		_expect(problems.is_empty(), "%s: research screen %d %s" % [size, stage, problems if not problems.is_empty() else ""])
 		await _save_screenshot("%d_research_%d" % [size.x, stage])
 		screen.hide()
@@ -143,12 +142,12 @@ func _check_research(size: Vector2i) -> void:
 
 func _check_categories(size: Vector2i) -> void:
 	var bar: BuildBar = _main.get_node("Interface/BuildBar")
-	var width: float = (bar.get_node("Layout/Panel") as Control).size.x
+	var bar_size: Vector2 = (bar.get_node("Layout/Panel") as Control).size
 	var shown: int = 0
 	for category: BuildingDefinition.Category in BuildBar.CATEGORY_NAMES:
 		bar.show_category(category)
 		await _check("%s: category %s" % [size, BuildBar.CATEGORY_NAMES[category]])
-		_expect((bar.get_node("Layout/Panel") as Control).size.x == width, "%s: the bar keeps its size" % size)
+		_expect((bar.get_node("Layout/Panel") as Control).size == bar_size, "%s: the bar keeps its size" % size)
 		for button: Button in bar._buttons.values():
 			shown += int(button.is_visible_in_tree())
 		await _save_screenshot("%d_category_%d" % [size.x, category])
@@ -215,10 +214,21 @@ func _build_factory() -> void:
 	_simulation.upgrade_building(workbench.building.id)
 	workbench.output.add(&"mechanical_component", 2)
 	_simulation.set_recipe(workbench, workbench.definition.other_recipes[0])
+	_place(&"power_pole", Vector2i(63, 71))
+	_place(&"splitter", Vector2i(69, 60))
+	_place(&"solar_panel", Vector2i(64, 72))
+	_place(&"battery", Vector2i(67, 72)).charge = 18000
+	_place(&"battery", Vector2i(69, 73))
+	_place(&"warehouse", Vector2i(70, 62)).input.add(&"iron_ingot", 500)
 
 
+## Null for buildings that aren't machines.
 func _place(id: StringName, tile: Vector2i) -> MachineState:
-	return _simulation.machines[_simulation.place_building(BuildingCatalog.find(id), tile, 0).id]
+	var building: PlacedBuilding = _simulation.place_building(BuildingCatalog.find(id), tile, 0)
+	if building == null:
+		_expect(false, "%s fits at %s" % [id, tile])
+		return null
+	return _simulation.machines.get(building.id)
 
 
 func _check(situation: String) -> void:

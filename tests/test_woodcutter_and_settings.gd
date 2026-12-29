@@ -414,7 +414,7 @@ func _test_version_8() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		if not simulation.progress.is_done(objective):
 			left.append(objective.id)
-	_expect(left == [&"build_research_station", &"research_technology", &"build_woodcutter", &"upgrade_workbench", &"convey_fuel"], "version 8: only the new objectives left: %s" % [left])
+	_expect(left == [&"build_research_station", &"research_technology", &"build_woodcutter", &"upgrade_workbench", &"convey_fuel", &"research_everything"], "version 8: only the new objectives left: %s" % [left])
 	var purifier: MachineState = simulation.machines[4]
 	_expect(purifier.priority == BuildingDefinition.Priority.HIGH and purifier.is_on, "version 8: purifiers get High")
 	var workbench: MachineState = simulation.machines[2]

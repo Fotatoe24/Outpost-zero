@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/splitter.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"splitter"
+display_name = "Splitter"
+category = 1
+footprint = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"scrap": 5,
+&"mechanical_component": 2
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+solid = false
+frame_count = 4
+splitter_capacity = 4

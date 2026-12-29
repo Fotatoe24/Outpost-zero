@@ -1,0 +1,257 @@
+{
+	"version": 10,
+	"next_id": 5,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "generator",
+			"x": 62,
+			"y": 66,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "research_station",
+			"x": 63,
+			"y": 63,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "smelter",
+			"x": 60,
+			"y": 63,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [
+				false
+			]
+		},
+		{
+			"id": 4,
+			"type": "drill",
+			"x": 57,
+			"y": 61,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 19
+			},
+			"output": {
+
+			},
+			"progress": 33,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					],
+					"cycles": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					],
+					"cycles_burn_coal": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					]
+				},
+				"current": {
+					"busy": 3
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 333,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					]
+				},
+				"current": {
+					"busy": 3
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 3,
+			"input": {
+				"iron_ore": 10
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"stop_2": [
+						0,
+						27,
+						10,
+						33
+					]
+				},
+				"current": {
+					"stop_2": 3
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 4,
+			"input": {
+
+			},
+			"output": {
+				"iron_ore": 1
+			},
+			"progress": 33,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					],
+					"cycles": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					]
+				},
+				"current": {
+					"busy": 3
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		}
+	],
+	"belts": [],
+	"second_ticks": 3,
+	"gatherables": [],
+	"player_inventory": {
+		"iron_ingot": 20,
+		"wood": 40,
+		"mechanical_component": 32
+	},
+	"progress": {
+		"counts": {
+			"built_generator": 1,
+			"built_research_station": 1,
+			"built_smelter": 1,
+			"built_drill": 1,
+			"built_drill_on_iron": 1,
+			"upgraded_smelter": 1,
+			"inserted_iron_ingot_to_research_station": 10,
+			"inserted_mechanical_component_to_research_station": 4,
+			"made_iron_ore": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_generator_and_smelter",
+			"build_iron_drill",
+			"build_research_station"
+		],
+		"seen_items": [
+			"iron_ingot",
+			"mechanical_component",
+			"wood"
+		]
+	},
+	"research": {
+		"done": [
+			"agriculture",
+			"hand_tools",
+			"workshop_automation",
+			"improved_smelting"
+		],
+		"started": {
+			"forestry": {
+				"items": {
+					"iron_ingot": 10,
+					"mechanical_component": 4
+				},
+				"ticks": 333
+			}
+		},
+		"current": "forestry"
+	},
+	"clock": 333,
+	"survival": {
+		"health": 36000000,
+		"food": 34668000,
+		"water": 34002000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 333,
+	"supplied_needs": []
+}

@@ -23,29 +23,33 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6A (research, tiers 1 and 2) are complete.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
 - **Day and night:** 10 minutes of game time, 7 of day from 06:00 and 3 of night from 22:48. Working smelters, lit campfires and shelters give light.
 - **Survival:** health, food, water and warmth, 0 to 100. All balance values are in `data/survival.tres`. Warmth drops only at night, more than 5 tiles from a lit campfire or a shelter. A need at 0 drains health. Death costs 20% of carried items and never harms buildings.
 - **Gathering:** trees, rocks, scrap piles and berry bushes (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
-- **Buildings:** drill, smelter, Woodcutter and Research Station (2x2), Workbench, storage, generator, conveyor, campfire, Water Collector and Water Purifier (1x1), shelter and farm (2x2). The build bar sorts them by `category`. Definitions, including costs, are in `data/buildings`.
+- **Buildings:** drill, smelter, Woodcutter and Research Station (2x2), Workbench, storage, generator, conveyor, splitter, power pole, battery, campfire, Water Collector and Water Purifier (1x1), shelter, farm, Warehouse and solar panel (2x2). The build bar sorts them by `category`. Definitions, including costs, are in `data/buildings`.
 - **Costs:** paid from the player's inventory and refunded in full on removal. Buildings placed with free building refund nothing.
 - **Workbench:** no power. Makes 1 Mechanical Component from 2 iron ingots or 1 Fuel from 2 wood, chosen in its settings. Loaded and emptied by hand only (`hand_loaded`), until its upgrade connects conveyors.
 - **Woodcutter:** cuts real trees within 6 tiles, up to 4 wood per minute with 5 or more trees. 4 wood make 2 Fuel, which is what one generator burns per minute.
 - **Machine settings:** on or off, power priority (machines that use power) and output limit (machines that make items). Storage and shelters have none. Machines that are off or at their limit are not a problem and show no icon.
-- **Research:** 10 technologies in two tiers (`data/technologies`), which unlock buildings, recipes and upgrades or have effects of their own. The one Research Station (40 kW, `max_count`) works on the technology chosen with Y, once it has received all its items. Switching or removing the station keeps items and progress with each technology. Locks only stop placing, choosing and buying, never what is already in use.
+- **Research:** 16 technologies in three tiers (`data/technologies`), which unlock buildings, recipes and upgrades or have effects of their own. The one Research Station (40 kW, `max_count`) works on the technology chosen with Y, once it has received all its items. Switching or removing the station keeps items and progress with each technology. Autonomous Industry needs all others (`requires_all`) and makes machines that make items 25% faster, not generators or campfires. Locks only stop placing, choosing and buying, never what is already in use.
 - **Upgrades:** Workbench (conveyors), drill (4 ore per minute, 30 kW), smelter (5 seconds per ingot, 50 kW) and generator (100 kW), all unlocked by research.
 - **Survival buildings:** campfires burn 1 wood per minute and are loaded by hand. Water Collectors make 1 untreated water per 20 seconds without power. The player sleeps beside a shelter at night at 10x speed, and comes back to the newest one after dying.
 - **Food and water:** farms turn 2 untreated water into 2 food in 4 minutes without power, using 1 water per 2 minutes and pausing without it. Water Purifiers make clean water, which costs no health. Shelters hold 10 food and 10 clean water, which the player uses automatically within 8 tiles when below 50.
 - **Production:** drills mine the deposit they stand on, smelters turn iron ore into ingots, generators burn coal or Fuel, coal first. Recipes are in `data/recipes`.
 - **Power:** running generators with overlapping ranges form one network. In a shortage, high priority is served first, then the oldest buildings (lowest IDs). Water Purifiers start on High.
+- **Power poles:** link everything within 8 tiles into one network and power machines within 3. They work without fuel, but need a source somewhere.
+- **Solar panels and batteries:** have no range, so they must stand in a generator's range or within 8 tiles of a pole. Panels give 25 kW by day and are used before fuel. Batteries give 20 kW for 3 minutes, only when the rest isn't enough. They charge from what running generators and panels have to spare, never start a generator, and after running empty wait for 10% charge.
 - **Conveyors:** 1 tile per second, 2 items per tile, with corners, side joins and queues. Machines only load belts that point directly away from them.
+- **Splitters:** take turns between the belts leading away, skip blocked ones, and take turns between the belts coming in. They hold up to 4 items and only connect to conveyors.
+- **Storage:** holds 100 items, a Warehouse 500.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
-- **Objectives:** 26 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
+- **Objectives:** 27 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand and then Autonomous Industry. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
-Not built yet: tier 3 research, and everything else in the design document.
+Not built yet: everything else in the design document.
 
 ## Controls
 
@@ -78,6 +82,9 @@ Not built yet: tier 3 research, and everything else in the design document.
 - A Research Station's `MachineState.input` is the inventory of the current technology, not its own, so it is saved with the research.
 - Upgrades can change cycle time, power and sprites, so ask `PlacedBuilding` (`get_power_use()`, `get_power_output()`, `get_cycle_seconds()`), not the definition. For products use `MachineState.produces`, which includes research, not the recipe.
 - Machines with `other_recipes` count cycles per recipe. `MachineState.recipe` is the one in use. Change it through `Simulation.set_recipe()`, which returns the inputs.
+- `SplitterState` holds the items of a splitter, and `BeltSystem` moves them. Every item is moved by one append and one removal in the same step.
+- `PowerSolver` finds the networks and decides which sources run. Ask `are_joined()` whether two power buildings share one.
+- Load research before machines, because their speed depends on it. A Research Station's progress always comes from the research.
 - `GatherArea` holds the trees around a Woodcutter, also for the preview while placing.
 - `MachineState.Status` is saved as numbers, so only add new ones at the end.
 - Recipes longer than the measured minute get their rates from the time worked (`Diagnostics.get_cycles`), not from completed cycles.
@@ -104,12 +111,13 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . -s res://tests/test_woodcutter_and_settings.gd` includes Woodcutter > Workbench > generator for an hour
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_research.gd` checks costs, locks, effects, upgrades, saves and the research screen
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_full_research.gd` plays from an empty inventory until everything is researched, and reports the game time
+- `godot --headless --path . -s res://tests/test_tier_3.gd` checks splitters (every item counted in every tick), poles, solar panels, batteries, the Warehouse, faster machines and saves
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder
 
 ## Saves
 
-- Versioned JSON at `user://buildings.json`, currently version 10 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched.
+- Versioned JSON at `user://buildings.json`, currently version 11 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

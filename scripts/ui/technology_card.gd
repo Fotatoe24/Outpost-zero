@@ -2,10 +2,11 @@ class_name TechnologyCard
 extends Button
 ## One technology in the research screen: its name, state, effect, cost and time.
 
-const CARD_SIZE := Vector2(340.0, 102.0)
-const SMALL_FONT_SIZE := 16
+const CARD_SIZE := Vector2(340.0, 84.0)
+const SMALL_FONT_SIZE := 15
+const FONT_SIZE := 18
 const COST_ICON_SIZE := 24.0
-const MARGIN := 8
+const MARGIN := 4
 const STATE_COLORS: Dictionary[Research.State, Color] = {
 	Research.State.LOCKED: Color("8c8c8c"),
 	Research.State.AVAILABLE: Color("ffffff"),
@@ -27,8 +28,9 @@ func _init(p_technology: TechnologyDefinition, research: Research) -> void:
 	technology = p_technology
 	_research = research
 	name = String(technology.id)
-	custom_minimum_size = CARD_SIZE
-	size = CARD_SIZE
+	var width: float = technology.columns * (CARD_SIZE.x + TechnologyTree.COLUMN_GAP) - TechnologyTree.COLUMN_GAP
+	custom_minimum_size = Vector2(width, CARD_SIZE.y)
+	size = custom_minimum_size
 	focus_mode = Control.FOCUS_NONE
 	_style.bg_color = Color("26262a")
 	_style.set_border_width_all(2)
@@ -36,12 +38,15 @@ func _init(p_technology: TechnologyDefinition, research: Research) -> void:
 	for style_name: StringName in [&"normal", &"hover", &"pressed"]:
 		add_theme_stylebox_override(style_name, _style)
 	_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_layout.offset_left = 2 * MARGIN
+	_layout.offset_right = -2 * MARGIN
 	_layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layout.add_theme_constant_override("separation", 0)
 	add_child(_layout)
 	var header: HBoxContainer = _add_row()
 	var title := Label.new()
 	title.text = technology.display_name
+	title.add_theme_font_size_override("font_size", FONT_SIZE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	_state.add_theme_font_size_override("font_size", SMALL_FONT_SIZE)
@@ -55,8 +60,10 @@ func _init(p_technology: TechnologyDefinition, research: Research) -> void:
 	for item_id: StringName in technology.cost:
 		costs.add_child(ItemIcon.new(ItemCatalog.find(item_id), COST_ICON_SIZE))
 		_amounts[item_id] = Label.new()
+		_amounts[item_id].add_theme_font_size_override("font_size", FONT_SIZE)
 		costs.add_child(_amounts[item_id])
 	var time := Label.new()
+	time.add_theme_font_size_override("font_size", FONT_SIZE)
 	time.text = "%d s" % roundi(technology.seconds)
 	time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

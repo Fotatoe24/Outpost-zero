@@ -9,8 +9,12 @@ extends Resource
 @export var effect: String
 ## IDs of the technologies that have to be researched first.
 @export var requires: Array[StringName] = []
+## Needs every other technology instead.
+@export var requires_all: bool = false
 ## Column (the tier, from 0) and row in the research screen.
 @export var place: Vector2i
+## How many columns its card covers.
+@export var columns: int = 1
 ## Item ID -> amount. Must not be empty.
 @export var cost: Dictionary[StringName, int] = {}
 @export var seconds: float = 60.0
@@ -27,5 +31,7 @@ extends Resource
 @export var hand_speed: float = 1.0
 @export var walk_speed: float = 1.0
 @export var warmth_time: float = 1.0
+## Compared to normal, for all machines that make items.
+@export var machine_speed: float = 1.0
 ## Building ID -> what its products per cycle are multiplied by.
 @export var output_factors: Dictionary[StringName, int] = {}
