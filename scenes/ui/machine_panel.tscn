@@ -63,6 +63,10 @@ custom_minimum_size = Vector2(0, 12)
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="Network" type="Label" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="Rows" type="VBoxContainer" parent="Panel/Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2

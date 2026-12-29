@@ -16,6 +16,7 @@ const IDLE_COLOR := Color("c8c8c8")
 const PROBLEM_COLOR := Color("ff8a5c")
 
 @export var runner: SimulationRunner
+@export var building_manager: BuildingManager
 @export var player: Player
 @export var placer: BuildingPlacer
 @export var build_bar: BuildBar
@@ -29,6 +30,7 @@ var _rows: Array[ItemRow] = []
 @onready var _status: Label = %Status
 @onready var _progress: ProgressBar = %Progress
 @onready var _power: Label = %Power
+@onready var _network: Label = %Network
 @onready var _row_parent: VBoxContainer = %Rows
 
 
@@ -65,7 +67,7 @@ func close() -> void:
 
 func _open_under_mouse() -> void:
 	close()
-	var building: PlacedBuilding = runner.simulation.buildings.get_at(placer.get_mouse_tile())
+	var building: PlacedBuilding = building_manager.get_building_at_point(placer.get_global_mouse_position())
 	if building == null or not building.definition.holds_items():
 		return
 	if not _is_in_reach(building):
@@ -80,6 +82,7 @@ func _open(machine: MachineState) -> void:
 	_title.text = definition.display_name
 	_progress.visible = not machine.is_storage()
 	_power.visible = definition.power_use_kw > 0 or machine.is_generator()
+	_network.visible = machine.is_generator()
 	if machine.is_generator():
 		_power.text = "Supplies %d kW within %d tiles" % [definition.power_output_kw, definition.power_range]
 		range_outline.show_range(machine.building.get_footprint(), definition.power_range)
@@ -122,8 +125,18 @@ func _refresh() -> void:
 			_:
 				_status.modulate = PROBLEM_COLOR
 		_progress.value = float(_machine.progress) / _machine.duration
+	if _machine.is_generator():
+		_refresh_network()
 	for row: ItemRow in _rows:
 		row.refresh()
+
+
+## Totals for all fueled generators sharing power with this one.
+func _refresh_network() -> void:
+	var network: PowerSolver.Network = runner.simulation.get_power_network(_machine)
+	var made: int = network.capacity_kw if network != null else 0
+	var used: int = network.used_kw if network != null else 0
+	_network.text = "Total power made: %d kW, used: %d kW" % [made, used]
 
 
 func _is_in_reach(building: PlacedBuilding) -> bool:

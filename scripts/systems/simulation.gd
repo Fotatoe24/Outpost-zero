@@ -56,6 +56,11 @@ func remove_building(id: int) -> void:
 	buildings.remove(id)
 
 
+## Null if the generator has no fuel.
+func get_power_network(generator: MachineState) -> PowerSolver.Network:
+	return _power.get_network(generator)
+
+
 func to_dictionary() -> Dictionary:
 	var saved: Dictionary = buildings.to_dictionary()
 	var entries: Array[Dictionary] = []

@@ -5,9 +5,10 @@ extends StaticBody2D
 
 const FRAMES_PER_SECOND := 8.0
 
+var placed: PlacedBuilding
+
 ## Null for buildings that hold no items.
 var _machine: MachineState
-var _placed: PlacedBuilding
 var _working: bool = false
 var _animation_time: float = 0.0
 
@@ -16,7 +17,7 @@ var _animation_time: float = 0.0
 
 
 func setup(building: PlacedBuilding, machine: MachineState) -> void:
-	_placed = building
+	placed = building
 	_machine = machine
 	set_process(machine != null)
 	var definition: BuildingDefinition = building.definition
@@ -36,10 +37,24 @@ func _process(delta: float) -> void:
 	if working != _working:
 		_working = working
 		_animation_time = 0.0
-		show_on_sprite(_sprite, _placed.definition, _placed.rotation, working)
+		show_on_sprite(_sprite, placed.definition, placed.rotation, working)
 	if working:
 		_animation_time += delta
 		_sprite.frame = int(_animation_time * FRAMES_PER_SECOND) % _sprite.hframes
+
+
+## Whether a visible (not transparent) part of the sprite covers a point.
+func covers_point(point: Vector2) -> bool:
+	return _sprite.is_pixel_opaque(_sprite.to_local(point))
+
+
+## Whether this is drawn in front of another building.
+func is_in_front_of(other: Building) -> bool:
+	if placed.definition.solid != other.placed.definition.solid:
+		return placed.definition.solid
+	if position.y != other.position.y:
+		return position.y > other.position.y
+	return get_index() > other.get_index()
 
 
 ## Shows the first frame, with the bottom of the image on the front corner of

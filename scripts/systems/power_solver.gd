@@ -9,6 +9,7 @@ extends RefCounted
 
 class Network:
 	var generators: Array[MachineState] = []
+	## What its fueled generators can supply together.
 	var capacity_kw: int = 0
 	var used_kw: int = 0
 
@@ -50,6 +51,14 @@ func solve(generators: Array[MachineState], consumers: Array[MachineState]) -> v
 			var needed: bool = remaining > 0
 			generator.status = MachineState.Status.WORKING if needed else MachineState.Status.IDLE
 			remaining -= generator.definition.power_output_kw
+
+
+## The network a generator belonged to in the last tick, or null without fuel.
+func get_network(generator: MachineState) -> Network:
+	for network: Network in _networks:
+		if network.generators.has(generator):
+			return network
+	return null
 
 
 static func get_range(generator: MachineState) -> Rect2i:

@@ -43,6 +43,16 @@ func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	return not definition.solid or not player.overlaps_footprint(Rect2i(tile, definition.footprint))
 
 
+## The frontmost building drawn at a point, including roofs and chimneys. If
+## only transparent parts are there, the building on that tile. Null if none.
+func get_building_at_point(point: Vector2) -> PlacedBuilding:
+	var front: Building = null
+	for view: Building in _views.values():
+		if view.covers_point(point) and (front == null or view.is_in_front_of(front)):
+			front = view
+	return front.placed if front != null else data.get_at(Grid.screen_to_tile(point))
+
+
 func save_game() -> void:
 	var error: Error = SaveManager.save_game(runner.simulation, save_path)
 	if error == OK:

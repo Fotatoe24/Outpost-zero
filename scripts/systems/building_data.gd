@@ -116,4 +116,3 @@ func _read_building(entry: Dictionary) -> bool:
 		return false
 	_add(PlacedBuilding.new(id, definition, tile, rotation))
 	return true
-
