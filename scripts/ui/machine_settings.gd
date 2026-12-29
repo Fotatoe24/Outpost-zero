@@ -1,11 +1,8 @@
 class_name MachineSettings
 extends VBoxContainer
-## The settings tab of the machine panel: on or off, power priority, output limit,
+## The settings in the machine window: on or off, power priority, output limit,
 ## recipe and upgrade. Only shows what matters for the machine.
 
-const SELECTED_COLOR := Color("ffd84a")
-const MISSING_COLOR := Color("ff8a5c")
-const NAME_WIDTH := 130.0
 const PRIORITY_TEXT: Dictionary[BuildingDefinition.Priority, String] = {
 	BuildingDefinition.Priority.HIGH: "High",
 	BuildingDefinition.Priority.NORMAL: "Normal",
@@ -69,7 +66,8 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 			_recipe_buttons[button] = recipe
 		row = _add_row("")
 		_recipe_locks = Label.new()
-		_recipe_locks.modulate = MISSING_COLOR
+		_recipe_locks.modulate = UiColors.RED
+		_make_wrapping(_recipe_locks)
 		row.add_child(_recipe_locks)
 	if not definition.upgrades.is_empty():
 		_add_upgrade()
@@ -88,7 +86,7 @@ func refresh() -> void:
 		var can_buy: bool = lock == null and _simulation.get_missing_items(next.cost).is_empty()
 		_upgrade.disabled = not can_buy
 		_upgrade_cost.text = "Needs %s" % lock.display_name if lock != null else _describe_cost(next)
-		_upgrade_cost.modulate = Color.WHITE if can_buy else MISSING_COLOR
+		_upgrade_cost.modulate = Color.WHITE if can_buy else UiColors.RED
 	if _recipe_locks != null:
 		_refresh_recipe_locks()
 
@@ -122,6 +120,7 @@ func _add_upgrade() -> void:
 	var row: HBoxContainer = _add_row("Upgrade")
 	var description := Label.new()
 	description.text = upgrade.description if upgrade != null else "Done"
+	_make_wrapping(description)
 	row.add_child(description)
 	if upgrade == null:
 		return
@@ -129,6 +128,7 @@ func _add_upgrade() -> void:
 	_upgrade = _add_button(row, "Upgrade")
 	_upgrade.pressed.connect(_buy_upgrade)
 	_upgrade_cost = Label.new()
+	_make_wrapping(_upgrade_cost)
 	row.add_child(_upgrade_cost)
 
 
@@ -137,21 +137,26 @@ func _buy_upgrade() -> void:
 		setup(_simulation, _machine)
 
 
+## With the name above it, if it has one.
 func _add_row(setting_name: String) -> HBoxContainer:
+	if not setting_name.is_empty():
+		var label := Label.new()
+		label.text = setting_name
+		label.theme_type_variation = &"DimLabel"
+		add_child(label)
 	var row := HBoxContainer.new()
-	var label := Label.new()
-	label.text = setting_name
-	label.custom_minimum_size.x = NAME_WIDTH
-	row.add_child(label)
 	add_child(row)
 	return row
+
+
+func _make_wrapping(label: Label) -> void:
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: Callable) -> Button:
 	var button: Button = _add_button(row, text)
 	button.toggle_mode = true
-	button.add_theme_color_override("font_pressed_color", SELECTED_COLOR)
-	button.add_theme_color_override("font_hover_pressed_color", SELECTED_COLOR)
 	button.pressed.connect(
 		func() -> void:
 			choose.call()
@@ -164,7 +169,7 @@ func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: 
 func _add_button(row: HBoxContainer, text: String) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size.x = 47.0
+	button.custom_minimum_size.x = 44.0
 	button.focus_mode = Control.FOCUS_NONE
 	row.add_child(button)
 	return button

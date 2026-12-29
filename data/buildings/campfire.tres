@@ -9,6 +9,7 @@
 script = ExtResource("1")
 id = &"campfire"
 display_name = "Campfire"
+description = "Keeps you warm at night and gives light. Burns wood."
 category = 3
 footprint = Vector2i(1, 1)
 cost = Dictionary[StringName, int]({

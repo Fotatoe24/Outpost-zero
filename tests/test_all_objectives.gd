@@ -72,7 +72,7 @@ func _run() -> void:
 	await _drag_conveyors([Vector2i(59, 72), FUEL_GENERATOR])
 	# To get it going. The coal is burned first.
 	for index: int in 3:
-		await _use(FUEL_GENERATOR, 0, "_insert_buttons", 0)
+		await _insert(FUEL_GENERATOR, &"coal", false)
 	await _wait_until_done(25)
 	_check(25)
 	await _walk_to(BESIDE_SHELTER)

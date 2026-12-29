@@ -17,11 +17,11 @@ const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.SWITCHED_OFF: "Off",
 	MachineState.Status.LIMIT_REACHED: "Limit reached",
 }
-## Longer lists scroll.
-const MAX_ROWS_HEIGHT := 212.0
-const WORKING_COLOR := Color("7be07b")
-const IDLE_COLOR := Color("c8c8c8")
-const PROBLEM_COLOR := Color("ff8a5c")
+## Slots in a row, for storage and for the inputs of a machine.
+const STORAGE_COLUMNS := 6
+const INPUT_COLUMNS := 2
+## Those of a machine are larger than usual.
+const MACHINE_SLOT_SIDE := 54.0
 
 @export var runner: SimulationRunner
 @export var building_manager: BuildingManager
@@ -32,35 +32,50 @@ const PROBLEM_COLOR := Color("ff8a5c")
 
 ## Null while closed.
 var _machine: MachineState
-var _rows: Array[ItemRow] = []
-## The recipe the rows are for.
-var _shown_recipe: RecipeDefinition
-## The technology the rows are for, in a Research Station.
-var _shown_technology: TechnologyDefinition
+## Slots by item ID. Those of a storage are inputs.
+var _input_slots: Dictionary[StringName, ItemSlot] = {}
+var _output_slots: Dictionary[StringName, ItemSlot] = {}
+## The player's items, only shown for storage.
+var _player_slots: Dictionary[StringName, ItemSlot] = {}
 
-@onready var _title: Label = %Title
+@onready var _title: TitleBar = %Title
+@onready var _picture: TextureRect = %Picture
+@onready var _dot: Panel = %Dot
 @onready var _status: Label = %Status
-@onready var _progress: ProgressBar = %Progress
 @onready var _reason: Label = %Reason
-@onready var _rate: Label = %Rate
-@onready var _busy: Label = %Busy
-@onready var _supplies: Label = %Supplies
-@onready var _power: Label = %Power
-@onready var _network: Label = %Network
-@onready var _trees: Label = %Trees
+@onready var _detail: Label = %Detail
+@onready var _tip: Label = %Tip
+@onready var _recipe_row: Control = %RecipeRow
+@onready var _inputs: GridContainer = %Inputs
+@onready var _outputs: GridContainer = %Outputs
+@onready var _cycle: Label = %Cycle
+@onready var _progress: ColorBar = %Progress
+@onready var _storage: Control = %Storage
+@onready var _inside_title: Label = %InsideTitle
+@onready var _inside: GridContainer = %Inside
+@onready var _player_items: GridContainer = %PlayerItems
+@onready var _rate: StatRow = %Rate
+@onready var _busy: StatRow = %Busy
+@onready var _charge: StatRow = %Charge
+@onready var _power: StatRow = %Power
+@onready var _network: StatRow = %Network
+@onready var _notes: Label = %Notes
 @onready var _research_button: Button = %ResearchButton
 @onready var _status_tab: Control = %StatusTab
 @onready var _settings_tab: MachineSettings = %SettingsTab
-@onready var _status_button: Button = %StatusButton
+@onready var _take_all_button: Button = %TakeAll
+@onready var _fill_button: Button = %Fill
 @onready var _settings_button: Button = %SettingsButton
-@onready var _scroll: ScrollContainer = %Scroll
-@onready var _row_parent: VBoxContainer = %Rows
 
 
 func _ready() -> void:
-	(%Close as Button).pressed.connect(close)
-	_status_button.pressed.connect(_show_tab.bind(false))
-	_settings_button.pressed.connect(_show_tab.bind(true))
+	_title.closed.connect(close)
+	_inputs.columns = INPUT_COLUMNS
+	_inside.columns = STORAGE_COLUMNS
+	_player_items.columns = STORAGE_COLUMNS
+	_take_all_button.pressed.connect(_take_all)
+	_fill_button.pressed.connect(_fill)
+	_settings_button.toggled.connect(_show_settings)
 	_research_button.pressed.connect(research_requested.emit)
 	runner.simulation.buildings.building_removed.connect(_on_building_removed)
 	hide()
@@ -105,185 +120,298 @@ func _open_under_mouse() -> void:
 func _open(machine: MachineState) -> void:
 	_machine = machine
 	var definition: BuildingDefinition = machine.definition
-	_title.text = definition.display_name
-	_progress.visible = not machine.is_storage() and not definition.needs_daylight
+	_title.title = definition.display_name
 	var is_source: bool = definition.power_output_kw > 0
+	# Solar panels and batteries make and burn no items.
+	var has_items: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
+	_recipe_row.visible = has_items
+	_storage.visible = machine.is_storage()
+	_rate.visible = has_items and machine.research == null
+	_rate.title = "Output" if machine.has_output() else "Burned"
+	_busy.visible = _rate.visible
+	_charge.visible = machine.is_battery()
 	_power.visible = definition.power_use_kw > 0 or is_source
 	_network.visible = is_source
-	# Solar panels and batteries make and burn no items.
-	var has_rates: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
-	_rate.visible = has_rates
-	_busy.visible = has_rates and machine.research == null
 	_research_button.visible = machine.research != null
-	_supplies.visible = not definition.supply_capacity.is_empty()
-	range_outline.hide()
-	if definition.get_range() > 0:
-		range_outline.show_range(machine.building.get_footprint(), definition.get_range())
-	_trees.visible = machine.gather_area != null
-	_status_button.visible = not machine.is_storage()
+	_take_all_button.visible = machine.is_storage() or (has_items and machine.research == null)
+	_fill_button.visible = machine.is_storage() or definition.input_capacity > 0 or machine.research != null
 	_settings_button.visible = not machine.is_storage()
 	if not machine.is_storage():
 		_settings_tab.setup(runner.simulation, machine)
-	_show_tab(false)
-	_create_rows()
+	range_outline.hide()
+	if definition.get_range() > 0:
+		range_outline.show_range(machine.building.get_footprint(), definition.get_range())
+	_settings_button.button_pressed = false
+	_show_settings(false)
 	_refresh()
 	show()
 
 
-func _show_tab(is_settings: bool) -> void:
+func _show_settings(is_settings: bool) -> void:
 	_status_tab.visible = not is_settings
 	_settings_tab.visible = is_settings
-	_status_button.set_pressed_no_signal(not is_settings)
-	_settings_button.set_pressed_no_signal(is_settings)
 
 
-## Products of an earlier recipe that are still inside get a row too.
-func _create_rows() -> void:
-	_shown_recipe = _machine.recipe
-	_shown_technology = _machine.research.current if _machine.research != null else null
-	for row: ItemRow in _rows:
-		_row_parent.remove_child(row)
-		row.queue_free()
-	_rows.clear()
-	for item: ItemDefinition in ItemCatalog.get_all():
-		var limits: Dictionary[StringName, int] = _machine.input.item_limits
-		var is_stored: bool = _machine.is_storage() and (limits.is_empty() or limits.has(item.id))
-		if is_stored or _machine.can_use(item.id):
-			_add_row(item, _machine.input, true, _machine.research == null)
-		if not _machine.is_storage() and (_machine.produces.has(item.id) or _machine.output.get_count(item.id) > 0):
-			_add_row(item, _machine.output, false, true)
-	var height: float = _row_parent.get_combined_minimum_size().y
-	_scroll.custom_minimum_size.y = minf(height, MAX_ROWS_HEIGHT)
-	_scroll.scroll_vertical = 0
+## The slot to click to put an item in, or null.
+func get_insert_slot(item_id: StringName) -> ItemSlot:
+	return (_player_slots if _machine.is_storage() else _input_slots).get(item_id)
 
 
-func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool, can_take: bool) -> void:
-	var row := ItemRow.new(item, items, runner.simulation.player_inventory, can_insert, can_take)
+## The slot to click to take an item out, or null.
+func get_take_slot(item_id: StringName) -> ItemSlot:
+	return (_input_slots if _machine.is_storage() else _output_slots).get(item_id)
+
+
+func _insert(item_id: StringName, amount: int) -> void:
 	var simulation: Simulation = runner.simulation
-	row.insert_requested.connect(
-		func(amount: int) -> void: simulation.insert_items(_machine, item.id, amount)
+	var item_name: String = ItemCatalog.find(item_id).display_name.to_lower()
+	if simulation.player_inventory.get_count(item_id) == 0:
+		build_bar.show_error("You have no %s" % item_name)
+	elif not _machine.input.has_space_for_item(item_id):
+		build_bar.show_error("No room for more %s" % item_name)
+	else:
+		simulation.insert_items(_machine, item_id, amount)
+
+
+func _take(from: Inventory, item_id: StringName, amount: int) -> void:
+	if from.get_count(item_id) == 0:
+		build_bar.show_error("Nothing to take")
+	else:
+		from.move_to(runner.simulation.player_inventory, item_id, amount)
+
+
+## What the machine made. Everything inside if it makes nothing.
+func _take_all() -> void:
+	var from: Inventory = _machine.output if _machine.has_output() and not _machine.is_storage() else _machine.input
+	if from.get_total() == 0:
+		build_bar.show_error("Nothing to take")
+	else:
+		from.move_all_to(runner.simulation.player_inventory)
+
+
+## Puts in as much as fits of everything the machine can use.
+func _fill() -> void:
+	var player_inventory: Inventory = runner.simulation.player_inventory
+	var before: int = player_inventory.get_total()
+	for item_id: StringName in _get_insertable_items():
+		runner.simulation.insert_items(_machine, item_id, player_inventory.get_count(item_id))
+	if player_inventory.get_total() == before:
+		build_bar.show_error("Nothing to put in")
+
+
+func _get_insertable_items() -> Array[StringName]:
+	var limits: Dictionary[StringName, int] = _machine.input.item_limits
+	return _filter_items(func(id: StringName) -> bool:
+		return _machine.can_use(id) or (_machine.is_storage() and (limits.is_empty() or limits.has(id)))
 	)
-	_row_parent.add_child(row)
-	_rows.append(row)
+
+
+## Item IDs in display order.
+func _filter_items(is_wanted: Callable) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if is_wanted.call(item.id):
+			ids.append(item.id)
+	return ids
+
+
+## Storage has a slot for every item the player ever had, so that slots don't move
+## while items do.
+func _refresh_slots() -> void:
+	var player_inventory: Inventory = runner.simulation.player_inventory
+	var seen: Dictionary[StringName, bool] = runner.simulation.progress.seen_items
+	var limits: Dictionary[StringName, int] = _machine.input.item_limits
+	var insertable: Array[StringName] = _get_insertable_items()
+	_fill_button.disabled = insertable.is_empty()
+	if _machine.is_storage():
+		var shown: Array[StringName] = insertable.filter(func(id: StringName) -> bool:
+			return not limits.is_empty() or seen.has(id) or _machine.input.get_count(id) > 0
+		)
+		_update_slots(_input_slots, _inside, shown, _on_storage_slot_clicked, "Click: take 1\nShift+click: take all")
+		_update_slots(_player_slots, _player_items, shown, _on_input_slot_clicked, "Click: put in 1\nShift+click: put in all")
+	else:
+		var hint: String = "Click: put in 1\nShift+click: put in all"
+		if _machine.research == null:
+			hint += "\nRight click: take 1 back"
+		_update_slots(_input_slots, _inputs, insertable, _on_input_slot_clicked, hint)
+		# Products of an earlier recipe that are still inside get a slot too.
+		var products: Array[StringName] = _filter_items(func(id: StringName) -> bool:
+			return _machine.produces.has(id) or _machine.output.get_count(id) > 0
+		)
+		_update_slots(_output_slots, _outputs, products, _on_output_slot_clicked, "Click: take 1\nShift+click: take all")
+	for item_id: StringName in _input_slots:
+		_input_slots[item_id].show_count(_machine.input.get_count(item_id), limits.get(item_id, 0))
+	for item_id: StringName in _output_slots:
+		_output_slots[item_id].show_count(_machine.output.get_count(item_id))
+	for item_id: StringName in _player_slots:
+		_player_slots[item_id].show_count(player_inventory.get_count(item_id))
+
+
+## Only replaces the slots when other items are shown.
+func _update_slots(
+	slots: Dictionary[StringName, ItemSlot], parent: Control, ids: Array[StringName], on_clicked: Callable, hint: String
+) -> void:
+	parent.visible = not ids.is_empty()
+	if slots.keys() == ids and (slots.is_empty() or slots.values()[0].tooltip_text.ends_with(hint)):
+		return
+	for slot: ItemSlot in slots.values():
+		parent.remove_child(slot)
+		slot.queue_free()
+	slots.clear()
+	for id: StringName in ids:
+		var side: float = ItemSlot.SIDE if _machine.is_storage() else MACHINE_SLOT_SIDE
+		var slot := ItemSlot.new(ItemCatalog.find(id), true, side)
+		slot.tooltip_text += "\n" + hint
+		slot.clicked.connect(on_clicked.bind(id))
+		parent.add_child(slot)
+		slots[id] = slot
+
+
+func _on_input_slot_clicked(button: MouseButton, is_all: bool, item_id: StringName) -> void:
+	if button == MOUSE_BUTTON_LEFT:
+		_insert(item_id, runner.simulation.player_inventory.get_count(item_id) if is_all else 1)
+	elif _machine.research == null and not _machine.is_storage():
+		_take(_machine.input, item_id, _machine.input.get_count(item_id) if is_all else 1)
+
+
+func _on_storage_slot_clicked(_button: MouseButton, is_all: bool, item_id: StringName) -> void:
+	_take(_machine.input, item_id, _machine.input.get_count(item_id) if is_all else 1)
+
+
+func _on_output_slot_clicked(_button: MouseButton, is_all: bool, item_id: StringName) -> void:
+	_take(_machine.output, item_id, _machine.output.get_count(item_id) if is_all else 1)
 
 
 func _refresh() -> void:
+	_picture.texture = BuildingPicture.get_current(_machine)
+	_status.text = _get_status_text()
+	_dot.modulate = _get_status_color()
+	_status.modulate = _dot.modulate
+	_refresh_reason()
+	_refresh_slots()
+	_notes.text = "\n".join(_get_notes())
+	_notes.visible = not _notes.text.is_empty()
+	if _machine.is_storage():
+		var total: int = _machine.input.get_total()
+		_inside_title.text = "Inside" if not _machine.definition.supply_capacity.is_empty() else "Inside: %d / %d" % [total, _machine.input.capacity]
+		return
+	_progress.value = float(_machine.progress) / _machine.duration
+	var seconds: String = "%s s" % Diagnostics.format_number(float(_machine.duration) / Simulation.TICKS_PER_SECOND)
+	_cycle.text = seconds
+	if _machine.research != null:
+		_cycle.text = "%d%% of %s" % [100 * _machine.progress / _machine.duration, seconds]
+		_cycle.visible = _machine.research.current != null
+		_progress.visible = _cycle.visible
+	else:
+		_cycle.show()
+		_progress.show()
+	if _rate.visible:
+		_refresh_rates()
+	_refresh_power()
+	_settings_tab.refresh()
+
+
+func _get_status_text() -> String:
 	if not _machine.definition.supply_capacity.is_empty():
-		_refresh_supplies()
-	elif _machine.is_storage():
-		_status.text = "Holding %d / %d items" % [_machine.input.get_total(), _machine.input.capacity]
-		_status.modulate = IDLE_COLOR
-	else:
-		_status.text = STATUS_TEXT[_machine.status]
-		if _machine.status == MachineState.Status.IDLE and _machine.building.is_hand_loaded():
-			_status.text = "Idle, insert items to start"
-		elif _machine.status == MachineState.Status.IDLE and _machine.definition.fills_up:
-			_status.text = "Full"
-		elif _machine.status == MachineState.Status.IDLE and _machine.research != null:
-			_status.text = "Idle, choose a technology"
-		elif _machine.is_battery() and _machine.is_on:
-			_status.text = _describe_battery()
-		elif _machine.definition.needs_daylight and runner.simulation.clock.is_night():
-			_status.text = "Idle, no sunlight"
-		match _machine.status:
-			MachineState.Status.WORKING:
-				_status.modulate = WORKING_COLOR
-			MachineState.Status.IDLE, MachineState.Status.SWITCHED_OFF, MachineState.Status.LIMIT_REACHED:
-				_status.modulate = IDLE_COLOR
-			_:
-				_status.modulate = PROBLEM_COLOR
-		_progress.value = float(_machine.progress) / _machine.duration
-		if _machine.is_battery():
-			_progress.value = float(_machine.charge) / _machine.get_charge_capacity()
-		_refresh_power()
+		return "Used within %d tiles" % runner.simulation.survival_settings.supply_reach
+	if _machine.is_storage():
+		return "Full" if not _machine.input.has_space_for(1) else "Ready"
+	if _machine.is_battery() and _machine.is_on:
+		return _describe_battery()
+	if _machine.status == MachineState.Status.IDLE:
+		if _machine.building.is_hand_loaded():
+			return "Idle, insert items to start"
+		if _machine.definition.fills_up:
+			return "Full"
 		if _machine.research != null:
-			_refresh_research()
-		elif _rate.visible:
-			_refresh_rates()
-		_settings_tab.refresh()
-	if _machine.gather_area != null:
-		_trees.text = "%ss in range: %d, cut down: %d" % [
-			_machine.gather_area.definition.display_name,
-			_machine.gather_area.get_count(), _machine.gather_area.get_empty_count()
-		]
-	if _machine.recipe != _shown_recipe and not _machine.definition.uses_any_recipe:
-		_create_rows()
-	var reason: String = Diagnostics.explain(runner.simulation, _machine)
-	_reason.text = reason
-	_reason.visible = not reason.is_empty()
-	if _network.visible:
-		_refresh_network()
-	for row: ItemRow in _rows:
-		row.refresh()
+			return "Idle, choose a technology"
+		if _machine.definition.needs_daylight and runner.simulation.clock.is_night():
+			return "Idle, no sunlight"
+	return STATUS_TEXT[_machine.status]
 
 
-func _refresh_power() -> void:
-	var building: PlacedBuilding = _machine.building
-	if _machine.is_battery():
-		_power.text = "Holds %d kW for %d s" % [building.get_power_output(), roundi(building.definition.battery_seconds)]
-	elif building.definition.needs_daylight:
-		_power.text = "Supplies %d kW by day" % building.get_power_output()
-	elif _machine.is_generator():
-		_power.text = "Supplies %d kW within %d tiles" % [building.get_power_output(), building.definition.power_range]
-	else:
-		_power.text = "Uses %d kW" % building.get_power_use()
+func _get_status_color() -> Color:
+	if _machine.is_storage():
+		return UiColors.DIM
+	match _machine.status:
+		MachineState.Status.WORKING:
+			return UiColors.GREEN
+		MachineState.Status.IDLE, MachineState.Status.SWITCHED_OFF, MachineState.Status.LIMIT_REACHED:
+			return UiColors.DIM
+	return UiColors.RED
+
+
+## The part before the colon is the reason, unless the status already says it, and
+## the rest is smaller print.
+func _refresh_reason() -> void:
+	var parts: PackedStringArray = Diagnostics.explain(runner.simulation, _machine).split(": ", true, 1)
+	_reason.text = parts[0] if parts[0] != _status.text else ""
+	_detail.text = parts[1].left(1).to_upper() + parts[1].substr(1) if parts.size() > 1 else ""
+	var tip: String = Diagnostics.get_tip(runner.simulation, _machine)
+	_tip.text = "Tip: %s" % tip if not tip.is_empty() else ""
+	for label: Label in [_reason, _detail, _tip]:
+		label.visible = not label.text.is_empty()
 
 
 func _describe_battery() -> String:
-	var percent: int = 100 * _machine.charge / _machine.get_charge_capacity()
 	if _machine.flow_kw > 0:
-		return "%d%% full, supplying %d kW" % [percent, _machine.flow_kw]
+		return "Supplying %d kW" % _machine.flow_kw
 	if _machine.flow_kw < 0:
-		return "%d%% full, charging with %d kW" % [percent, -_machine.flow_kw]
-	return "%d%% full" % percent
+		return "Charging with %d kW" % -_machine.flow_kw
+	return "Full" if _machine.charge == _machine.get_charge_capacity() else "Not in use"
 
 
-func _refresh_research() -> void:
-	var current: TechnologyDefinition = _machine.research.current
-	_rate.visible = current != null
-	if current != null:
-		var percent: int = 100 * _machine.progress / _machine.duration
-		_rate.text = "%s: %d%% of %d s" % [current.display_name, percent, roundi(current.seconds)]
-	if current != _shown_technology:
-		_create_rows()
-
-
-func _refresh_supplies() -> void:
+## What only some buildings have to say.
+func _get_notes() -> Array[String]:
 	var simulation: Simulation = runner.simulation
-	_status.text = "Used automatically within %d tiles" % simulation.survival_settings.supply_reach
-	_status.modulate = IDLE_COLOR
-	var lines: Array[String] = []
-	for item: ItemDefinition in ItemCatalog.get_all():
-		if _machine.input.item_limits.has(item.id):
-			var amount: String = "%d / %d" % [_machine.input.get_count(item.id), _machine.input.item_limits[item.id]]
-			var minutes: float = Diagnostics.get_supply_minutes(simulation, _machine, item)
-			lines.append("%s: %s, lasts %d min" % [item.display_name, amount, int(minutes)])
-	_supplies.text = "\n".join(lines)
+	var notes: Array[String] = []
+	if _machine.research != null and _machine.research.current != null:
+		notes.append("Researching %s" % _machine.research.current.display_name)
+	if _machine.is_battery():
+		notes.append("Lasts %d s when full" % roundi(_machine.definition.battery_seconds))
+	if _machine.gather_area != null:
+		notes.append("%ss in range: %d, cut down: %d" % [
+			_machine.gather_area.definition.display_name,
+			_machine.gather_area.get_count(), _machine.gather_area.get_empty_count()
+		])
+	for item_id: StringName in _machine.definition.supply_capacity:
+		var item: ItemDefinition = ItemCatalog.find(item_id)
+		notes.append("%s lasts %d min" % [item.display_name, int(Diagnostics.get_supply_minutes(simulation, _machine, item))])
+	if _rate.visible and not _machine.history.is_complete():
+		notes.append("Still measuring: %d of %d s" % [_machine.history.seconds, RateHistory.WINDOW_SECONDS])
+	return notes
 
 
 ## Generators and campfires show what they burn, since they make no items.
 func _refresh_rates() -> void:
-	var history: RateHistory = _machine.history
-	var items: Dictionary[StringName, int] = _machine.consumes if not _machine.has_output() else _machine.produces
 	var amount: int = 0
-	for count: int in items.values():
+	for count: int in (_machine.produces if _machine.has_output() else _machine.consumes).values():
 		amount += count
-	_rate.text = "%s: %s of %s" % [
-		"%s burned" % ItemCatalog.find(items.keys()[0]).display_name if not _machine.has_output() else "Output",
-		Diagnostics.format_rate(Diagnostics.get_cycles(_machine) * amount),
-		Diagnostics.format_rate(Diagnostics.get_max_cycles(_machine) * amount),
-	]
-	_busy.text = "Busy: %d%%" % roundi(Diagnostics.get_busy_share(_machine) * 100.0)
-	if not history.is_complete():
-		_busy.text += " (measuring, %d of %d s)" % [history.seconds, RateHistory.WINDOW_SECONDS]
+	var rate: float = Diagnostics.get_cycles(_machine) * amount
+	var most: float = Diagnostics.get_max_cycles(_machine) * amount
+	_rate.show_value(
+		"%s / %s per min" % [Diagnostics.format_number(rate), Diagnostics.format_number(most)],
+		rate / most if most > 0.0 else 0.0
+	)
+	var busy: float = Diagnostics.get_busy_share(_machine)
+	_busy.show_value("%d%%" % roundi(busy * 100.0), busy)
 
 
-## Totals for all running generators sharing power with this one.
-func _refresh_network() -> void:
-	var network: PowerSolver.Network = runner.simulation.get_power_network(_machine)
-	var made: int = network.capacity_kw if network != null else 0
-	var used: int = network.used_kw if network != null else 0
-	_network.text = "Total power made: %d kW, used: %d kW" % [made, used]
+## The network is everything that shares power with this generator.
+func _refresh_power() -> void:
+	var building: PlacedBuilding = _machine.building
+	var is_source: bool = building.definition.power_output_kw > 0
+	var kilowatts: int = building.get_power_output() if is_source else building.get_power_use()
+	var is_active: bool = _machine.flow_kw > 0 if _machine.is_battery() else _machine.status == MachineState.Status.WORKING
+	_power.show_value("%d kW" % kilowatts, 1.0 if is_active else 0.0)
+	if _machine.is_battery():
+		var share: float = float(_machine.charge) / _machine.get_charge_capacity()
+		_charge.show_value("%d%%" % int(share * 100.0), share)
+	if _network.visible:
+		var network: PowerSolver.Network = runner.simulation.get_power_network(_machine)
+		var made: int = network.capacity_kw if network != null else 0
+		var used: int = network.used_kw if network != null else 0
+		_network.show_value("%d / %d kW" % [used, made], float(used) / made if made > 0 else 0.0)
 
 
 func _is_in_reach(building: PlacedBuilding) -> bool:

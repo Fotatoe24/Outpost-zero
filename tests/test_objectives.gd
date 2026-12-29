@@ -359,6 +359,13 @@ func _check_old_save(path: String, expected: Array[StringName]) -> void:
 	_expect(done == expected, "version %d: done %s" % [version, done])
 
 
+func _get_amounts(panel: ObjectivePanel) -> Array[String]:
+	var texts: Array[String] = []
+	for row: GoalRow in panel._goal_rows:
+		texts.append(row.get_text())
+	return texts
+
+
 func _test_interface() -> void:
 	(load("res://scenes/ui/theme.tres") as Theme).default_font_size = 9
 	root.size = Vector2i(1152, 648)
@@ -370,31 +377,31 @@ func _test_interface() -> void:
 	var overview: Control = main.get_node("Interface/FactoryOverview")
 	var controls: Control = main.get_node("Interface/ControlsPanel")
 	await _wait(3)
-	_expect(not hud._items_panel.visible, "no items in the top bar at first")
-	_expect(panel._title.text == "Gather 20 wood" and panel._amounts.text == "0/20", "panel shows the first objective")
+	_expect(not hud._items.visible, "no items in the top bar at first")
+	_expect(panel._title.text == "Gather 20 wood" and _get_amounts(panel) == ["0 / 20"], "panel shows the first objective")
 	for index: int in 12:
 		simulation.player_inventory.add(&"wood", 1)
 		simulation.progress.add(ObjectiveProgress.get_gathered_key(&"wood"))
 	await _wait(2)
-	_expect(panel._amounts.text == "12/20" and panel._hint.text == "Hold E next to a tree.", "12/20 and the hint")
-	_expect(hud._icons[&"wood"].visible and not hud._icons[&"stone"].visible, "only wood in the top bar")
+	_expect(_get_amounts(panel) == ["12 / 20"] and panel._hint.text == "Hold E next to a tree.", "12/20 and the hint")
+	_expect(hud._slots[&"wood"].visible and not hud._slots[&"stone"].visible, "only wood in the top bar")
 	simulation.player_inventory.remove(&"wood", 12)
 	await _wait(2)
-	_expect(hud._icons[&"wood"].visible and hud._counts[&"wood"].text == "0", "wood stays there at 0")
+	_expect(hud._slots[&"wood"].visible and hud._slots[&"wood"].get_count_text() == "0", "wood stays there at 0")
 	simulation.progress.add(ObjectiveProgress.get_gathered_key(&"wood"), 8)
 	await _wait(2)
 	_expect(panel._title.text == "Done: Gather 20 wood" and not panel._hint.visible, "message when done")
 	await _wait(170)
 	_expect(panel._title.text.begins_with("Done"), "still there after 2.8 s")
 	await _wait(20)
-	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "Objective 2 of 27", "then the next one")
+	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 27", "then the next one")
 	simulation.progress.add(&"gathered_stone", 12)
 	simulation.progress.add(&"gathered_scrap", 4)
 	simulation.progress.add(&"built_workbench")
 	simulation.progress.add(&"built_campfire")
 	simulation.progress.add(&"built_water_collector")
 	await _wait(3 * 185)
-	_expect(panel._amounts.text == "Stone 12/30, Scrap 4/15", "both amounts, counted before it was shown")
+	_expect(_get_amounts(panel) == ["12 / 30", "4 / 15"], "both amounts, counted before it was shown")
 
 	await _press(KEY_O)
 	_expect(not panel.visible, "O hides the panel")
@@ -414,17 +421,15 @@ func _test_interface() -> void:
 
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var drill: BuildingDefinition = BuildingCatalog.find(&"drill")
-	var cost_icon: ItemIcon = bar._cost_labels[drill][&"mechanical_component"].get_parent().get_child(0)
-	await _move_mouse(cost_icon.get_global_rect().get_center())
-	_expect(root.gui_get_hovered_control() == cost_icon, "the mouse finds a cost icon")
-	_expect(cost_icon.get_tooltip() == "Mechanical component", "which shows the item's name")
+	await _move_mouse(bar._slots[drill].get_global_rect().get_center())
+	_expect(root.gui_get_hovered_control() == bar._slots[drill], "the mouse finds a building")
 	await _click()
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
-	_expect(placer._definition == drill, "clicking it still selects the building")
+	_expect(placer._definition == drill, "clicking it selects the building")
 	await _press(KEY_ESCAPE)
-	await _move_mouse(hud._icons[&"wood"].get_global_rect().get_center())
-	_expect(root.gui_get_hovered_control() == hud._icons[&"wood"], "the mouse finds an icon in the top bar")
-	_expect(hud._icons[&"wood"].get_tooltip() == "Wood", "which shows the item's name")
+	await _move_mouse(hud._slots[&"wood"].get_global_rect().get_center())
+	_expect(root.gui_get_hovered_control() == hud._slots[&"wood"], "the mouse finds a slot in the top bar")
+	_expect(hud._slots[&"wood"].get_tooltip() == "Wood", "which shows the item's name")
 
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		for goal: ObjectiveGoal in objective.goals:
@@ -435,7 +440,7 @@ func _test_interface() -> void:
 	(main.get_node("BuildingManager") as BuildingManager).load_game(SAVE_PATH)
 	await _wait(2)
 	_expect(panel._title.text == "Gather 20 wood", "loading a new game starts over")
-	_expect(not hud._items_panel.visible, "with an empty top bar")
+	_expect(not hud._items.visible, "with an empty top bar")
 	DirAccess.remove_absolute(SAVE_PATH)
 
 

@@ -12,6 +12,6 @@ amount = 3
 script = ExtResource("1")
 id = &"craft_components"
 title = "Craft 3 Mechanical Components"
-hint = "Click the smelter to take ingots, then the Workbench."
+hint = "Take all from the smelter, then Fill the Workbench."
 goals = Array[ExtResource("2")]([SubResource("1")])
 old_save_buildings = Array[StringName]([&"built_drill"])

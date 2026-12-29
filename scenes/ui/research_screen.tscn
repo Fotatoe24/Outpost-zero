@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/research_screen.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/technology_tree.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="3"]
 
 [node name="ResearchScreen" type="Control"]
 layout_mode = 3
@@ -32,37 +33,30 @@ anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 12
-
-[node name="Layout" type="VBoxContainer" parent="Panel/Margin"]
+[node name="Window" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 
-[node name="Header" type="HBoxContainer" parent="Panel/Margin/Layout"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Title" type="Label" parent="Panel/Margin/Layout/Header"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "Research"
-
-[node name="Message" type="Label" parent="Panel/Margin/Layout/Header"]
+[node name="Title" parent="Panel/Window" instance=ExtResource("3")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
+title = "Research"
 
-[node name="Close" type="Button" parent="Panel/Margin/Layout/Header"]
+[node name="Margin" type="MarginContainer" parent="Panel/Window"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 6
+
+[node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
+layout_mode = 2
+
+[node name="Message" type="Label" parent="Panel/Window/Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-focus_mode = 0
-text = "Close"
+theme_type_variation = &"HeadingLabel"
 
-[node name="Tree" type="Control" parent="Panel/Margin/Layout"]
+[node name="Tree" type="Control" parent="Panel/Window/Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2")

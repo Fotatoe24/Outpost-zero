@@ -9,8 +9,8 @@ const ROW_GAP := 6.0
 ## Room on the right for lines within the last column.
 const SIDE := 14.0
 const TITLE_HEIGHT := 28.0
-const LINE_COLOR := Color("6a6a70")
-const DONE_LINE_COLOR := Color("7be07b")
+const LINE_COLOR := Color("5c5e68")
+const DONE_LINE_COLOR := UiColors.GREEN
 
 var _research: Research
 var _cards: Dictionary[StringName, TechnologyCard] = {}
@@ -29,6 +29,7 @@ func setup(research: Research) -> void:
 		last = last.max(technology.place + Vector2i(technology.columns - 1, 0))
 	for column: int in last.x + 1:
 		var title := Label.new()
+		title.theme_type_variation = &"AccentLabel"
 		title.text = "Tier %d" % (column + 1)
 		title.position.x = column * (TechnologyCard.CARD_SIZE.x + COLUMN_GAP)
 		add_child(title)

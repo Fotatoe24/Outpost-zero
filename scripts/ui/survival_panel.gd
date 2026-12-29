@@ -1,7 +1,7 @@
 class_name SurvivalPanel
 extends Control
 ## The player's needs, the time of day, warnings, and the message after dying.
-## 1 eats and 2 drinks.
+## F eats and G drinks.
 
 ## A new warning is shown.
 signal warned
@@ -13,15 +13,15 @@ const ICONS: Dictionary[Survival.Need, Texture2D] = {
 	Survival.Need.WARMTH: preload("res://assets/sprites/icon_warmth.png"),
 }
 const COLORS: Dictionary[Survival.Need, Color] = {
-	Survival.Need.HEALTH: Color("e0524a"),
-	Survival.Need.FOOD: Color("d99a3d"),
-	Survival.Need.WATER: Color("4aa3e0"),
-	Survival.Need.WARMTH: Color("f0743a"),
+	Survival.Need.HEALTH: Color("c04248"),
+	Survival.Need.FOOD: UiColors.ORANGE,
+	Survival.Need.WATER: Color("3f8099"),
+	Survival.Need.WARMTH: UiColors.GOLD,
 }
 const WARNINGS: Dictionary[Survival.Need, String] = {
 	Survival.Need.HEALTH: "Health is low. Keep food, water and warmth above 30.",
-	Survival.Need.FOOD: "Hungry: press 1 to eat. No food? Pick berries with E.",
-	Survival.Need.WATER: "Thirsty: press 2 to drink. No water? Build a Water Collector.",
+	Survival.Need.FOOD: "Hungry: press F to eat. No food? Pick berries with E.",
+	Survival.Need.WATER: "Thirsty: press G to drink. No water? Build a Water Collector.",
 	Survival.Need.WARMTH: "Cold: go to a lit campfire or a shelter.",
 }
 const LOSING_HEALTH := "Losing health! "
@@ -29,8 +29,8 @@ const NIGHT_NOTICE := "Night is coming. Stay near a lit campfire."
 const SLEEP_HINT := "Hold E to sleep until morning."
 const NOTICE_SECONDS := 10.0
 const DEATH_SECONDS := 8.0
-const ICON_SIDE := 26.0
-const BAR_SIZE := Vector2(84.0, 16.0)
+const ICON_SIDE := 24.0
+const BAR_WIDTH := 60.0
 const BLINKS_PER_SECOND := 2.0
 
 @export var runner: SimulationRunner
@@ -38,7 +38,7 @@ const BLINKS_PER_SECOND := 2.0
 
 ## The warning or hint shown now.
 var _message: String = ""
-var _bars: Dictionary[Survival.Need, ProgressBar] = {}
+var _bars: Dictionary[Survival.Need, ColorBar] = {}
 
 @onready var _grid: GridContainer = %Needs
 @onready var _day: Label = %Day
@@ -118,14 +118,10 @@ func _add_bar(need: Survival.Need) -> void:
 	icon.custom_minimum_size = Vector2(ICON_SIDE, ICON_SIDE)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(icon)
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size = BAR_SIZE
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = COLORS[need]
-	bar.add_theme_stylebox_override("fill", fill)
+	var bar := ColorBar.new()
+	bar.max_value = 100.0
+	bar.custom_minimum_size.x = BAR_WIDTH
+	bar.color = COLORS[need]
 	row.add_child(bar)
 	_grid.add_child(row)
 	_bars[need] = bar

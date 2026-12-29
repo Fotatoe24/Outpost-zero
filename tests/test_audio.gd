@@ -111,7 +111,7 @@ func _test_effects() -> void:
 func _test_clicks() -> void:
 	var click: ClickSound = root.get_node("ClickSound")
 	_expect(root.find_children("*", "ClickSound", false, false).size() == 1 or root.has_node("ClickSound"), "one click sound")
-	for button: BaseButton in [_main.get_node("Interface/BuildBar").get("_category_buttons")[1], _main.get_node("Interface/PauseMenu/%Resume")]:
+	for button: BaseButton in [_main.get_node("Interface/BuildBar").get("_tabs")[1], _main.get_node("Interface/PauseMenu/%Resume")]:
 		click._last_played = -100000
 		click.stop()
 		button.pressed.emit()

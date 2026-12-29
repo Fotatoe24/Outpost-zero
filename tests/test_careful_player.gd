@@ -53,11 +53,11 @@ func _play_carefully() -> void:
 				await _gather(&"wood", 10)
 			await _walk_to(HOME)
 		if _simulation.player_inventory.get_count(&"water") < 3 and _machine(COLLECTOR).output.get_total() > 0:
-			await _use(COLLECTOR, 0, "_take_buttons")
+			await _take(COLLECTOR, &"water")
 		# Four wood last through the night.
 		var is_evening: bool = _simulation.clock.get_ticks_until_night() < 300
 		if is_evening and _machine(CAMPFIRE).input.get_total() == 0:
-			await _use(CAMPFIRE, 0, "_insert_buttons")
+			await _insert(CAMPFIRE, &"wood")
 		await _look_after_player()
 		# Nothing to do for ten game seconds.
 		await _press(KEY_T)

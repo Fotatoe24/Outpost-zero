@@ -11,6 +11,7 @@
 script = ExtResource("1")
 id = &"farm"
 display_name = "Farm"
+description = "Grows food from untreated water, without power."
 category = 3
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({

@@ -11,7 +11,7 @@ var is_saving: bool = false
 
 var _buttons: Dictionary[int, Button] = {}
 
-@onready var _title: Label = %Title
+@onready var _title: TitleBar = %Title
 @onready var _list: VBoxContainer = %List
 @onready var _message: Label = %Message
 
@@ -29,6 +29,7 @@ func _ready() -> void:
 		_list.add_child(button)
 		_buttons[slot] = button
 	(%Back as Button).pressed.connect(close)
+	_title.closed.connect(close)
 	hide()
 
 
@@ -40,7 +41,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func open(p_is_saving: bool) -> void:
 	is_saving = p_is_saving
-	_title.text = "Save game" if is_saving else "Load game"
+	_title.title = "Save game" if is_saving else "Load game"
 	refresh()
 	show()
 

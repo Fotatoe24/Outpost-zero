@@ -19,6 +19,6 @@ amount = 1
 script = ExtResource("1")
 id = &"fuel_generator"
 title = "Mine coal and fuel the generator"
-hint = "Hold E on coal. Click the generator, then +All."
+hint = "Hold E on coal. Click the generator, then Fill."
 goals = Array[ExtResource("2")]([SubResource("1"), SubResource("2")])
 old_save_buildings = Array[StringName]([&"built_generator"])

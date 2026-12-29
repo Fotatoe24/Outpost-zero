@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/build_bar.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/build_tooltip.tscn" id="2"]
 
 [node name="BuildBar" type="Control"]
 layout_mode = 3
@@ -19,39 +20,56 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_bottom = -8.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
+theme_override_constants/separation = 1
 
 [node name="Warning" type="Label" parent="Layout"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"OutlinedLabel"
 theme_override_colors/font_color = Color(1, 0.6, 0.4, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [node name="Status" type="Label" parent="Layout"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
+size_flags_horizontal = 4
+theme_type_variation = &"OutlinedLabel"
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Tooltip" parent="Layout" instance=ExtResource("2")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Gap" type="Control" parent="Layout"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tabs" type="HBoxContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
 
 [node name="Panel" type="PanelContainer" parent="Layout"]
 layout_mode = 2
+size_flags_horizontal = 4
 
-[node name="Row" type="HBoxContainer" parent="Layout/Panel"]
-layout_mode = 2
-
-[node name="Categories" type="VBoxContainer" parent="Layout/Panel/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Buttons" type="HBoxContainer" parent="Layout/Panel/Row"]
+[node name="Slots" type="HBoxContainer" parent="Layout/Panel"]
 unique_name_in_owner = true
 layout_mode = 2
 

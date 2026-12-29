@@ -17,9 +17,9 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -8.0
-offset_top = 8.0
-offset_right = -8.0
+offset_left = -10.0
+offset_top = 10.0
+offset_right = -10.0
 grow_horizontal = 0
 
 [node name="Margin" type="MarginContainer" parent="Panel"]
@@ -39,17 +39,21 @@ layout_mode = 2
 columns = 2
 
 [node name="Clock" type="VBoxContainer" parent="Panel/Margin/Layout"]
-custom_minimum_size = Vector2(66, 0)
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="Day" type="Label" parent="Panel/Margin/Layout/Clock"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"AccentLabel"
+horizontal_alignment = 2
 
 [node name="Time" type="Label" parent="Panel/Margin/Layout/Clock"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"ClockLabel"
+horizontal_alignment = 2
 
 [node name="Death" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -78,14 +82,14 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Title" type="Label" parent="Death/Margin/Layout"]
-modulate = Color(1, 0.45, 0.4, 1)
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(0.878431, 0.376471, 0.352941, 1)
 text = "You died"
 
 [node name="Lost" type="Label" parent="Death/Margin/Layout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(800, 0)
+custom_minimum_size = Vector2(430, 0)
 layout_mode = 2
 autowrap_mode = 2
 

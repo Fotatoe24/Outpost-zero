@@ -5,9 +5,13 @@ extends Control
 const CONTROLS: Array[Array] = [
 	["WASD or arrow keys", "Walk"],
 	["E (hold)", "Gather, or sleep beside a shelter at night"],
-	["1 / 2", "Eat / drink"],
+	["F / G", "Eat / drink"],
+	["1 to 9", "Pick a building from the open tab"],
 	["Left click", "Place a building, or open one nearby"],
 	["Left click and drag", "Place a line of conveyors"],
+	["Click a slot", "Move 1 item, in a machine's window"],
+	["Shift+click a slot", "Move all of them"],
+	["Right click a slot", "Take an item back out of a machine"],
 	["R", "Rotate conveyors"],
 	["X", "Remove the building under the mouse"],
 	["Right click or Esc", "Stop building, close panels"],
@@ -31,6 +35,7 @@ const TESTING_CONTROLS: Array[Array] = [
 
 
 func _ready() -> void:
+	(%Title as TitleBar).closed.connect(hide)
 	for control: Array in CONTROLS:
 		_add_control(control[0], control[1])
 	if runner.allows_testing:
@@ -48,7 +53,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _add_control(input: String, action: String) -> void:
-	for text: String in [input, action]:
-		var label := Label.new()
-		label.text = text
-		_list.add_child(label)
+	var key := Label.new()
+	key.text = input
+	key.theme_type_variation = &"AccentLabel"
+	_list.add_child(key)
+	var description := Label.new()
+	description.text = action
+	_list.add_child(description)

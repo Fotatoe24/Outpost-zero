@@ -103,8 +103,9 @@ always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), 
 
 [node name="Interface" type="CanvasLayer" parent="."]
 
-[node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("6")]
+[node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner", "screens") instance=ExtResource("6")]
 runner = NodePath("../../SimulationRunner")
+screens = [NodePath("../ResearchScreen"), NodePath("../ControlsPanel")]
 
 [node name="Hud" parent="Interface" node_paths=PackedStringArray("runner", "overview") instance=ExtResource("9")]
 overview = NodePath("../FactoryOverview")

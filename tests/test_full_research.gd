@@ -100,7 +100,7 @@ func _look_after_player() -> void:
 			await _go_home()
 			for tile: Vector2i in GENERATORS:
 				if _is_built(tile):
-					await _use(tile, 0, "_insert_buttons")
+					await _insert(tile, &"coal")
 		# Whoever called this may go on to use something here.
 		await _walk_to(start)
 		if is_fast:

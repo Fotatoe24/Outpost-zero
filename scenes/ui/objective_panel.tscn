@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/objective_panel.gd" id="1"]
 
 [node name="ObjectivePanel" type="PanelContainer"]
+custom_minimum_size = Vector2(300, 0)
 mouse_filter = 2
 size_flags_horizontal = 0
 script = ExtResource("1")
@@ -11,9 +12,9 @@ script = ExtResource("1")
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 4
+theme_override_constants/margin_top = 2
 theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_bottom = 2
 
 [node name="Layout" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
@@ -22,27 +23,24 @@ theme_override_constants/separation = 0
 
 [node name="Number" type="Label" parent="Margin/Layout"]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.7)
 layout_mode = 2
+theme_type_variation = &"AccentLabel"
 
 [node name="Title" type="Label" parent="Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+theme_type_variation = &"HeadingLabel"
 
-[node name="Amounts" type="Label" parent="Margin/Layout"]
+[node name="Goals" type="VBoxContainer" parent="Margin/Layout"]
 unique_name_in_owner = true
-modulate = Color(1, 0.847, 0.29, 1)
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
 
 [node name="Hint" type="Label" parent="Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-
-[node name="Keys" type="Label" parent="Margin/Layout"]
-modulate = Color(1, 1, 1, 0.7)
-layout_mode = 2
-text = "O: hide, F1: controls"
+theme_type_variation = &"DimLabel"
 
 [node name="MessageTimer" type="Timer" parent="."]
 unique_name_in_owner = true

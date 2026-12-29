@@ -1,7 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/machine_panel.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/machine_settings.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/stat_row.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/ui/color_bar.gd" id="5"]
+
+[sub_resource type="StyleBoxFlat" id="dot"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
 
 [node name="MachinePanel" type="Control"]
 layout_mode = 3
@@ -18,119 +28,226 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -500.0
-offset_top = 71.0
-offset_right = -8.0
+offset_left = -318.0
+offset_top = 96.0
+offset_right = -10.0
 grow_horizontal = 0
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
-
-[node name="Layout" type="VBoxContainer" parent="Panel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="Header" type="HBoxContainer" parent="Panel/Margin/Layout"]
+[node name="Layout" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Panel/Margin/Layout/Header"]
+[node name="Title" parent="Panel/Layout" instance=ExtResource("3")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel/Layout"]
+layout_mode = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="Content" type="VBoxContainer" parent="Panel/Layout/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatusTab" type="VBoxContainer" parent="Panel/Layout/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Top" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Frame" type="PanelContainer" parent="Panel/Layout/Margin/Content/StatusTab/Top"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"InsetPanel"
+
+[node name="Picture" type="TextureRect" parent="Panel/Layout/Margin/Content/StatusTab/Top/Frame"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Info" type="VBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Line" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Top/Info"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Dot" type="Panel" parent="Panel/Layout/Margin/Content/StatusTab/Top/Info/Line"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("dot")
+
+[node name="Status" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/Top/Info/Line"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 25
+theme_type_variation = &"StrongLabel"
+autowrap_mode = 2
 
-[node name="StatusButton" type="Button" parent="Panel/Margin/Layout/Header"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-theme_override_colors/font_pressed_color = Color(1, 0.847, 0.29, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.847, 0.29, 1)
-text = "Status"
-
-[node name="SettingsButton" type="Button" parent="Panel/Margin/Layout/Header"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-toggle_mode = true
-theme_override_colors/font_pressed_color = Color(1, 0.847, 0.29, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.847, 0.29, 1)
-text = "Settings"
-
-[node name="Close" type="Button" parent="Panel/Margin/Layout/Header"]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-text = "Close"
-
-[node name="StatusTab" type="VBoxContainer" parent="Panel/Margin/Layout"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="Status" type="Label" parent="Panel/Margin/Layout/StatusTab"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="Reason" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Reason" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/Top/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="Progress" type="ProgressBar" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Detail" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/Top/Info"]
 unique_name_in_owner = true
 layout_mode = 2
-max_value = 1.0
-step = 0.001
-show_percentage = false
-custom_minimum_size = Vector2(0, 15)
+theme_type_variation = &"DimLabel"
+autowrap_mode = 2
 
-[node name="Rate" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Tip" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/Top/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+autowrap_mode = 2
+
+[node name="RecipeRow" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Inputs" type="GridContainer" parent="Panel/Layout/Margin/Content/StatusTab/RecipeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Middle" type="VBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/RecipeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="Cycle" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/RecipeRow/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+horizontal_alignment = 1
+
+[node name="Progress" type="ProgressBar" parent="Panel/Layout/Margin/Content/StatusTab/RecipeRow/Middle"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+script = ExtResource("5")
+color = Color(0.866667, 0.352941, 0.117647, 1)
+
+[node name="Outputs" type="GridContainer" parent="Panel/Layout/Margin/Content/StatusTab/RecipeRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Storage" type="VBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Supplies" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="InsideTitle" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/Storage"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+
+[node name="Inside" type="GridContainer" parent="Panel/Layout/Margin/Content/StatusTab/Storage"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Busy" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="PlayerTitle" type="Label" parent="Panel/Layout/Margin/Content/StatusTab/Storage"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Your items"
+
+[node name="PlayerItems" type="GridContainer" parent="Panel/Layout/Margin/Content/StatusTab/Storage"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Power" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Stats" type="VBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Rate" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("4")
+title = "Output"
+color = Color(0.454902, 0.839216, 0.67451, 1)
 
-[node name="Network" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Busy" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("4")
+title = "Busy"
+color = Color(0.909804, 0.74902, 0.270588, 1)
 
-[node name="Trees" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Charge" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
+script = ExtResource("4")
+title = "Charge"
+color = Color(0.454902, 0.839216, 0.67451, 1)
 
-[node name="ResearchButton" type="Button" parent="Panel/Margin/Layout/StatusTab"]
+[node name="Power" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("4")
+title = "Power"
+color = Color(0.411765, 0.670588, 0.729412, 1)
+
+[node name="Network" type="HBoxContainer" parent="Panel/Layout/Margin/Content/StatusTab/Stats"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("4")
+title = "Network"
+color = Color(0.411765, 0.670588, 0.729412, 1)
+
+[node name="Notes" type="Label" parent="Panel/Layout/Margin/Content/StatusTab"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+autowrap_mode = 2
+
+[node name="ResearchButton" type="Button" parent="Panel/Layout/Margin/Content/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Choose technology (Y)"
 
-[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/Layout/StatusTab"]
-unique_name_in_owner = true
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="Rows" type="VBoxContainer" parent="Panel/Margin/Layout/StatusTab/Scroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="SettingsTab" type="VBoxContainer" parent="Panel/Margin/Layout"]
+[node name="SettingsTab" type="VBoxContainer" parent="Panel/Layout/Margin/Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 script = ExtResource("2")
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Layout/Margin/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TakeAll" type="Button" parent="Panel/Layout/Margin/Content/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Take all"
+
+[node name="Fill" type="Button" parent="Panel/Layout/Margin/Content/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Fill"
+
+[node name="SettingsButton" type="Button" parent="Panel/Layout/Margin/Content/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Settings"
+toggle_mode = true

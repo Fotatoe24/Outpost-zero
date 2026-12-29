@@ -2,11 +2,12 @@ extends SceneTree
 ## Checks at two window sizes that no panels overlap or leave the screen and that
 ## no text is cut off, for every objective and with every panel at its fullest.
 ## Needs a window, so run it without --headless. Pass a folder after -- to also
-## save screenshots there.
+## save screenshots there, and then a width to check only that size, so that both
+## can run at once.
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
 
-const SAVE_FOLDER := "user://test_ui_layout"
+static var SAVE_FOLDER: String = "user://test_ui_layout_%d" % OS.get_process_id()
 
 var _failures: int = 0
 var _main: Node
@@ -46,8 +47,10 @@ func _run() -> void:
 	_simulation.survival.change(Survival.Need.WATER, -100.0)
 	(_main.get_node("Interface/BuildBar") as BuildBar)._status_timer.paused = true
 	(_main.get_node("Interface/BuildBar") as BuildBar).show_missing({&"mechanical_component": 3, &"stone": 5})
+	var args: PackedStringArray = OS.get_cmdline_user_args()
 	for size: Vector2i in SIZES:
-		await _check_size(size)
+		if args.size() < 2 or args[1] == str(size.x):
+			await _check_size(size)
 	print("%d failures" % _failures)
 	quit(_failures)
 
@@ -80,10 +83,10 @@ func _check_size(size: Vector2i) -> void:
 		var machine_name: String = "%s %d" % [_simulation.machines[id].definition.id, id]
 		await _check("%s: %s panel with objectives" % [size, machine_name])
 		if not _simulation.machines[id].is_storage():
-			_panel._show_tab(true)
+			_panel._settings_button.button_pressed = true
 			await _check("%s: %s settings" % [size, machine_name])
 			await _save_screenshot("%d_settings_%s" % [size.x, machine_name])
-			_panel._show_tab(false)
+			_panel._settings_button.button_pressed = false
 		_overview.show()
 		_overview._refresh()
 		await _check("%s: %s panel with overview" % [size, machine_name])
@@ -200,15 +203,25 @@ func _check_categories(size: Vector2i) -> void:
 		bar.show_category(category)
 		await _check("%s: category %s" % [size, BuildBar.CATEGORY_NAMES[category]])
 		_expect((bar.get_node("Layout/Panel") as Control).size == bar_size, "%s: the bar keeps its size" % size)
-		for button: Button in bar._buttons.values():
+		for button: BuildSlot in bar._slots.values():
 			shown += int(button.is_visible_in_tree())
 		await _save_screenshot("%d_category_%d" % [size.x, category])
 		_simulation.free_building = false
-		bar._update_locks()
+		bar._update()
 		await _check("%s: category %s with locks" % [size, BuildBar.CATEGORY_NAMES[category]])
 		await _save_screenshot("%d_locks_%d" % [size.x, category])
+		# Beside the widest neighbors there are.
+		_panel._open(_simulation.machines[2])
+		_overview.show()
+		for definition: BuildingDefinition in bar._get_buildings(category):
+			bar._open_tooltip(definition)
+			await _check("%s: tooltip of %s" % [size, definition.id])
+			await _save_screenshot("%d_tooltip_%s" % [size.x, definition.id])
+		bar._tooltip.close()
+		_overview.hide()
+		_panel.close()
 		_simulation.free_building = true
-		bar._update_locks()
+		bar._update()
 	_expect(shown == BuildingCatalog.get_all().size(), "%s: every building is in one category" % size)
 
 
@@ -286,12 +299,14 @@ func _place(id: StringName, tile: Vector2i) -> MachineState:
 func _check(situation: String) -> void:
 	await _wait(3)
 	var areas: Dictionary[String, Control] = {
-		"items": _main.get_node("Interface/Hud/%ItemsPanel"),
+		"items": _main.get_node("Interface/Hud/%Items"),
 		"objectives": _objectives,
-		"speed and free building": _main.get_node("Interface/Hud/Layout/Modes"),
+		"speed, free building and keys": _main.get_node("Interface/Hud/Bottom"),
 		"machine panel": _main.get_node("Interface/MachinePanel/Panel"),
 		"overview": _main.get_node("Interface/FactoryOverview/Panel"),
 		"build bar": _main.get_node("Interface/BuildBar/Layout/Panel"),
+		"tabs": _main.get_node("Interface/BuildBar/%Tabs"),
+		"tooltip": _main.get_node("Interface/BuildBar/%Tooltip"),
 		"status message": _main.get_node("Interface/BuildBar/%Status"),
 		"warning": _main.get_node("Interface/BuildBar/%Warning"),
 		"needs": _main.get_node("Interface/SurvivalPanel/Panel"),
@@ -302,16 +317,11 @@ func _check(situation: String) -> void:
 	for area: String in areas:
 		if areas[area].is_visible_in_tree():
 			var rect: Rect2 = areas[area].get_global_rect()
-			if area in ["status message", "warning"]:
-				# Only its text counts, which is centered in a wider label.
-				var width: float = (areas[area] as Label).get_theme_font("font").get_string_size(
-					(areas[area] as Label).text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20
-				).x
-				rect = Rect2(rect.get_center().x - width / 2.0, rect.position.y, width, rect.size.y)
 			if not root.get_visible_rect().encloses(rect):
 				problems.append("%s leaves the screen %s" % [area, rect])
 			for other: String in rects:
-				if rects[other].intersects(rect):
+				# Text heights are rounded, so neighbors can share a part of a pixel.
+				if rects[other].grow(-0.5).intersects(rect):
 					problems.append("%s %s overlaps %s %s" % [area, rect, other, rects[other]])
 			rects[area] = rect
 			_find_cut_off_text(areas[area], rect, problems)

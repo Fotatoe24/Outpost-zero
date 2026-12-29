@@ -476,7 +476,7 @@ func _test_in_game() -> void:
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
 	var farm: BuildingDefinition = BuildingCatalog.find(&"farm")
-	_expect(bar._lock_rows.size() == 8 and bar._lock_rows[farm].visible and not bar._cost_rows[farm].visible, "bar: locked farm shows its technology")
+	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 8 and bar._slots[farm].is_locked(), "bar: 8 locked buildings, one is the farm")
 	placer._select(farm)
 	_expect(not placer.is_active() and bar._status.text == "Needs Agriculture. Press Y for research.", "bar: %s" % bar._status.text)
 	var screen: ResearchScreen = main.get_node("Interface/ResearchScreen")
@@ -496,7 +496,7 @@ func _test_in_game() -> void:
 	_expect(bar._status.text == "Only 1 Research Station allowed" and not placer.is_active(), "bar: %s" % bar._status.text)
 	var panel: MachinePanel = main.get_node("Interface/MachinePanel")
 	panel._open(station)
-	_expect(panel._status.text == "Idle, choose a technology" and panel._rows.is_empty(), "panel: asks for a technology")
+	_expect(panel._status.text == "Idle, choose a technology" and panel._input_slots.is_empty(), "panel: asks for a technology")
 	panel._research_button.pressed.emit()
 	_expect(screen.visible and not panel.visible, "panel: opens the screen")
 	var cards: Dictionary[StringName, TechnologyCard] = screen._tree._cards
@@ -508,11 +508,13 @@ func _test_in_game() -> void:
 	_expect(cards[&"agriculture"]._state.text == "In progress, 0%" and screen._message.text == "Bring iron ingot x10, wood x10", "screen: %s" % screen._message.text)
 	screen.hide()
 	panel._open(station)
-	_expect(panel._rows.size() == 2 and panel._rows[0]._take_buttons.is_empty(), "panel: a row for each item, only to insert")
-	for row: ItemRow in panel._rows:
-		row._insert_buttons[1].pressed.emit()
+	_expect(panel._input_slots.size() == 2, "panel: a slot for each item")
+	panel._input_slots[&"wood"].clicked.emit(MOUSE_BUTTON_LEFT, true)
+	panel._input_slots[&"wood"].clicked.emit(MOUSE_BUTTON_RIGHT, true)
+	_expect(station.input.get_count(&"wood") == 10, "panel: nothing can be taken back out")
+	panel._fill_button.pressed.emit()
 	panel._refresh()
-	_expect(panel._rows[0]._count.text.ends_with(": 10 / 10") and simulation.research.is_ready(), "panel: %s" % panel._rows[0]._count.text)
+	_expect(panel._input_slots[&"wood"].get_count_text() == "10/10" and simulation.research.is_ready(), "panel: %s" % panel._input_slots[&"wood"].get_count_text())
 	_place(simulation, &"generator", GENERATOR).input.add(&"coal", 20)
 	var view: Building = (main.get_node("BuildingManager") as BuildingManager)._views[station.building.id]
 	_run_ticks(simulation, 300)
@@ -523,7 +525,7 @@ func _test_in_game() -> void:
 	_run_ticks(simulation, 301)
 	screen._refresh()
 	_expect(cards[&"agriculture"]._state.text == "Done" and bar._status.text == "Researched: Agriculture", "screen: done")
-	_expect(not bar._lock_rows[farm].visible and bar._cost_rows[farm].visible, "bar: farm unlocked")
+	_expect(not bar._slots[farm].is_locked(), "bar: farm unlocked")
 	screen.hide()
 	await process_frame
 	await process_frame
@@ -538,7 +540,7 @@ func _test_in_game() -> void:
 	_expect(not panel._settings_tab._upgrade.disabled, "settings: unlocked while open")
 	panel._settings_tab._upgrade.pressed.emit()
 	panel._refresh()
-	_expect(panel._power.text == "Uses 50 kW", "panel: %s" % panel._power.text)
+	_expect(panel._power.get_text() == "50 kW", "panel: %s" % panel._power.get_text())
 	smelter.input.add(&"iron_ore", 5)
 	view = (main.get_node("BuildingManager") as BuildingManager)._views[smelter.building.id]
 	_expect(view._sprite.texture.resource_path.ends_with("smelter_2_off.png"), "sprite: upgraded smelter")

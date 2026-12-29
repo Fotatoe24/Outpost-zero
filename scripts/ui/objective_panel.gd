@@ -3,17 +3,19 @@ extends PanelContainer
 ## The current objective with its progress and a hint. O hides or shows it.
 
 const MESSAGE_SECONDS := 3.0
-const DONE_COLOR := Color("7be07b")
 
 var _progress: ObjectiveProgress
 var _overview: FactoryOverview
 var _is_open: bool = true
 ## Titles of completed objectives still to be announced, the first one now.
 var _messages: Array[String] = []
+## Whose goals have rows now.
+var _shown: ObjectiveDefinition
+var _goal_rows: Array[GoalRow] = []
 
 @onready var _number: Label = %Number
 @onready var _title: Label = %Title
-@onready var _amounts: Label = %Amounts
+@onready var _goals: VBoxContainer = %Goals
 @onready var _hint: Label = %Hint
 @onready var _message_timer: Timer = %MessageTimer
 
@@ -50,27 +52,34 @@ func _refresh() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
 	var current: ObjectiveDefinition = _progress.get_current()
 	var is_message: bool = not _messages.is_empty()
-	_title.modulate = DONE_COLOR if is_message or current == null else Color.WHITE
-	_amounts.visible = not is_message and current != null
-	_hint.visible = _amounts.visible
-	_number.visible = _amounts.visible
+	_title.modulate = UiColors.GREEN if is_message or current == null else Color.WHITE
+	_goals.visible = not is_message and current != null
+	_hint.visible = _goals.visible
+	_number.visible = _goals.visible
 	if is_message:
 		_title.text = "Done: %s" % _messages[0]
 	elif current == null:
 		_title.text = "Your factory runs itself"
 	else:
-		_number.text = "Objective %d of %d" % [all.find(current) + 1, all.size()]
+		_number.text = "OBJECTIVE %d / %d" % [all.find(current) + 1, all.size()]
 		_title.text = current.title
-		_amounts.text = _get_amounts(current)
+		_refresh_goals(current)
 		_hint.text = current.hint
 
 
-func _get_amounts(objective: ObjectiveDefinition) -> String:
-	var parts: Array[String] = []
-	for goal: ObjectiveGoal in objective.goals:
-		var amounts: String = "%d/%d" % [_progress.get_reached(goal), goal.amount]
-		parts.append(amounts if goal.label.is_empty() else "%s %s" % [goal.label, amounts])
-	return ", ".join(parts)
+func _refresh_goals(objective: ObjectiveDefinition) -> void:
+	if objective != _shown:
+		_shown = objective
+		for row: GoalRow in _goal_rows:
+			_goals.remove_child(row)
+			row.queue_free()
+		_goal_rows.clear()
+		for goal: ObjectiveGoal in objective.goals:
+			var row := GoalRow.new(goal)
+			_goals.add_child(row)
+			_goal_rows.append(row)
+	for row: GoalRow in _goal_rows:
+		row.show_reached(_progress.get_reached(row.goal))
 
 
 func _on_completed(objective: ObjectiveDefinition) -> void:

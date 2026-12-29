@@ -120,8 +120,8 @@ func _hold_keys(keys: Array) -> void:
 ## Clicks a building's category and then the building.
 func _choose(definition: BuildingDefinition) -> void:
 	var bar: BuildBar = _main.get_node("Interface/BuildBar")
-	await _click(bar._category_buttons[definition.category].get_global_rect().get_center())
-	await _click(bar._buttons[definition].get_global_rect().get_center())
+	await _click(bar._tabs[definition.category].get_global_rect().get_center())
+	await _click(bar._slots[definition].get_global_rect().get_center())
 
 
 ## Eats and drinks when needed, if the player has something.
@@ -130,9 +130,9 @@ func _look_after_player() -> void:
 		return
 	var inventory: Inventory = _simulation.player_inventory
 	if _simulation.survival.get_value(Survival.Need.FOOD) < 60.0 and inventory.get_count(&"food") > 0:
-		await _press(KEY_1)
+		await _press(KEY_F)
 	if _simulation.survival.get_value(Survival.Need.WATER) < 60.0 and inventory.get_count(&"water") > 0:
-		await _press(KEY_2)
+		await _press(KEY_G)
 
 
 func _build(id: StringName, tile: Vector2i) -> void:
@@ -141,15 +141,26 @@ func _build(id: StringName, tile: Vector2i) -> void:
 	await _cancel()
 
 
-## Opens a machine's panel and presses a button in one of its rows: the "one"
-## button (0) or the "all" button (1).
-func _use(tile: Vector2i, row: int, buttons: String, index: int = 1) -> void:
+## Opens a machine's window and clicks a slot to put in all of an item, or one.
+func _insert(tile: Vector2i, item_id: StringName, is_all: bool = true) -> void:
+	await _click_slot(tile, item_id, true, is_all)
+
+
+## Opens a machine's window and clicks a slot to take all of an item.
+func _take(tile: Vector2i, item_id: StringName) -> void:
+	await _click_slot(tile, item_id, false, true)
+
+
+func _click_slot(tile: Vector2i, item_id: StringName, is_insert: bool, is_all: bool) -> void:
 	await _click_tile(tile)
 	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
-	_expect(panel.visible, "panel of %s opens" % _machine(tile).definition.id)
+	_expect(panel.visible, "window of %s opens for %s" % [_machine(tile).definition.id, item_id])
 	await _wait(2)
-	var button: Button = panel._rows[row].get(buttons)[index]
-	await _click(button.get_global_rect().get_center())
+	var slot: ItemSlot = panel.get_insert_slot(item_id) if is_insert else panel.get_take_slot(item_id)
+	if slot != null:
+		_set_key(KEY_SHIFT, is_all)
+		await _click(slot.get_global_rect().get_center())
+		_set_key(KEY_SHIFT, false)
 	await _cancel()
 
 

@@ -9,6 +9,8 @@ enum Priority { HIGH, NORMAL, LOW }
 ## Written to save files, so never change it once released.
 @export var id: StringName
 @export var display_name: String
+## What it does, in a sentence or two.
+@export_multiline var description: String
 ## Where it is found in the build bar.
 @export var category: Category = Category.PRODUCTION
 ## Size in tiles.

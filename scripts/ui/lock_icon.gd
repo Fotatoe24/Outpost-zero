@@ -2,7 +2,7 @@ class_name LockIcon
 extends Control
 ## A small padlock, drawn because there is no sprite for it.
 
-const COLOR := Color("ffd84a")
+const COLOR := UiColors.GOLD
 const HOLE_COLOR := Color("3a2f12")
 const SIDE := 24.0
 

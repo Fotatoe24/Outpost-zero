@@ -441,8 +441,8 @@ func _test_in_game() -> void:
 	_run_ticks(simulation, 110)
 	var panel: MachinePanel = main.get_node("Interface/MachinePanel")
 	panel._open(workbench)
-	_expect(panel._status_tab.visible and not panel._settings_tab.visible and panel._rows.size() == 2, "panel: opens on Status")
-	panel._settings_button.pressed.emit()
+	_expect(panel._status_tab.visible and not panel._settings_tab.visible and panel._input_slots.size() == 1 and panel._output_slots.size() == 1, "panel: opens on Status")
+	panel._settings_button.button_pressed = true
 	_expect(not panel._status_tab.visible and panel._settings_tab.visible, "panel: Settings shows the settings")
 	var texts: Array[String] = _get_button_texts(panel)
 	_expect(texts == ["On", "Off", "-", "+", "Mechanical component", "Fuel", "Upgrade"], "panel: workbench settings %s" % [texts])
@@ -459,7 +459,7 @@ func _test_in_game() -> void:
 	_press(panel, "Fuel")
 	await process_frame
 	await process_frame
-	_expect(workbench.recipe.id == &"make_fuel" and panel._rows.size() == 3, "panel: fuel, with rows for wood, fuel and the old component")
+	_expect(workbench.recipe.id == &"make_fuel" and panel._input_slots.keys() == [&"wood"] and panel._output_slots.keys() == [&"fuel", &"mechanical_component"], "panel: fuel, with slots for wood, fuel and the old component")
 	_expect(view._sprite.texture.resource_path.ends_with("workbench.png"), "sprite: normal")
 	_press(panel, "Upgrade")
 	_expect(view._sprite.texture.resource_path.ends_with("workbench_upgraded.png"), "sprite: upgraded")

@@ -14,6 +14,7 @@
 script = ExtResource("1")
 id = &"generator"
 display_name = "Generator"
+description = "Burns coal or fuel to power everything in range."
 category = 2
 footprint = Vector2i(1, 1)
 cost = Dictionary[StringName, int]({

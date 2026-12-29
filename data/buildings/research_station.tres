@@ -8,6 +8,7 @@
 script = ExtResource("1")
 id = &"research_station"
 display_name = "Research Station"
+description = "Researches technologies, once it has their items."
 category = 0
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({

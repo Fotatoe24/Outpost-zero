@@ -77,22 +77,22 @@ func _play_opening() -> void:
 	_check(6)
 	await _mine(&"coal", 24)
 	await _go_home()
-	await _use(GENERATOR, 0, "_insert_buttons")
+	await _insert(GENERATOR, &"coal")
 	_check(7)
 	# Ten wood keep the campfire going until after the night.
-	await _use(CAMPFIRE, 0, "_insert_buttons")
+	await _insert(CAMPFIRE, &"wood")
 	# 18 components, so 36 ingots, in batches that fit the smelter.
 	for batch: int in [10, 10, 10, 6]:
 		await _mine(&"iron_ore", batch)
 		await _go_home()
-		await _use(SMELTER, 0, "_insert_buttons")
+		await _insert(SMELTER, &"iron_ore")
 		await _wait_until(func() -> bool: return _machine(SMELTER).output.get_total() == batch)
-		await _use(SMELTER, 1, "_take_buttons")
+		await _take(SMELTER, &"iron_ingot")
 		if not _completed.has(&"craft_components"):
 			_check(8)
-		await _use(WORKBENCH, 0, "_insert_buttons")
+		await _insert(WORKBENCH, &"iron_ingot")
 		await _wait_until(func() -> bool: return _machine(WORKBENCH).input.get_total() == 0)
-		await _use(WORKBENCH, 1, "_take_buttons")
+		await _take(WORKBENCH, &"mechanical_component")
 		_check(9)
 
 	await _build(&"drill", IRON_DRILLS[0])
@@ -114,7 +114,7 @@ func _play_opening() -> void:
 	# The generator burned most of its coal in the meantime.
 	await _mine(&"coal", 20)
 	await _go_home()
-	await _use(GENERATOR, 0, "_insert_buttons")
+	await _insert(GENERATOR, &"coal")
 	await _drag_conveyors([Vector2i(60, 61), Vector2i(61, 61), Vector2i(61, 60)])
 	await _wait_until_done(13)
 	_check(13)
@@ -129,7 +129,7 @@ func _build_station() -> void:
 	await _mine(&"coal", 20)
 	await _go_home()
 	await _build(&"generator", SECOND_GENERATOR)
-	await _use(SECOND_GENERATOR, 0, "_insert_buttons")
+	await _insert(SECOND_GENERATOR, &"coal")
 	await _walk_to(BESIDE_STATION)
 	await _build(&"research_station", STATION)
 
@@ -164,7 +164,7 @@ func _research(id: StringName) -> void:
 		await _get_items(missing)
 		await _walk_to(BESIDE_STATION)
 		for item_id: StringName in missing:
-			await _use_item(STATION, item_id, "_insert_buttons")
+			await _insert(STATION, item_id)
 	_expect(_simulation.research.is_ready(), "%s: everything delivered" % id)
 
 
@@ -200,12 +200,12 @@ func _collect_ingots(amount: int) -> void:
 		await _look_after_player()
 		await _go_home()
 		if _machine(STORAGE).input.get_count(&"iron_ingot") > 0:
-			await _use_item(STORAGE, &"iron_ingot", "_take_buttons")
+			await _take(STORAGE, &"iron_ingot")
 		var missing: int = amount - inventory.get_count(&"iron_ingot")
 		if missing > 0 and _machine(SMELTER).input.get_total() <= 5:
 			await _mine(&"iron_ore", mini(missing, 10 - _machine(SMELTER).input.get_total()))
 			await _go_home()
-			await _use_item(SMELTER, &"iron_ore", "_insert_buttons")
+			await _insert(SMELTER, &"iron_ore")
 		if missing > 0:
 			var wanted: int = mini(missing, 20)
 			await _wait_fast(func() -> bool: return _machine(STORAGE).input.get_count(&"iron_ingot") >= wanted)
@@ -224,10 +224,10 @@ func _craft(item_id: StringName, ingredient: StringName, amount: int) -> void:
 		var is_fuel: bool = _machine(WORKBENCH).recipe.outputs.has(&"fuel")
 		if is_fuel != (item_id == &"fuel"):
 			await _change_setting(WORKBENCH, "Fuel" if item_id == &"fuel" else "Mechanical component")
-		await _use_item(WORKBENCH, ingredient, "_insert_buttons")
+		await _insert(WORKBENCH, ingredient)
 		await _wait_fast(func() -> bool: return _machine(WORKBENCH).input.get_total() < 2)
 		await _go_home()
-		await _use_item(WORKBENCH, item_id, "_take_buttons")
+		await _take(WORKBENCH, item_id)
 
 
 ## In the Water Purifier, which gets its water by conveyor.
@@ -236,23 +236,7 @@ func _purify(amount: int) -> void:
 		await _walk_to(BESIDE_PURIFIER)
 		await _wait_fast(func() -> bool: return _machine(PURIFIER).output.get_total() >= 5)
 		await _walk_to(BESIDE_PURIFIER)
-		await _use_item(PURIFIER, &"clean_water", "_take_buttons")
-
-
-## Like _use, but finds the row and scrolls to it.
-func _use_item(tile: Vector2i, item_id: StringName, buttons: String) -> void:
-	await _click_tile(tile)
-	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
-	_expect(panel.visible, "panel of %s opens for %s" % [_machine(tile).definition.id, item_id])
-	await _wait(2)
-	for row: ItemRow in panel._rows:
-		if row._item.id == item_id and not row.get(buttons).is_empty():
-			var button: Button = row.get(buttons)[1]
-			panel._scroll.ensure_control_visible(button)
-			await _wait(2)
-			await _click(button.get_global_rect().get_center())
-			break
-	await _cancel()
+		await _take(PURIFIER, &"clean_water")
 
 
 ## Waits at 10x speed.
@@ -276,7 +260,7 @@ func _sleep_until_morning() -> void:
 func _go_home() -> void:
 	await _walk_to(HOME)
 	if _is_built(COLLECTOR) and _simulation.player_inventory.get_count(&"water") < 3 and _machine(COLLECTOR).output.get_total() > 0:
-		await _use(COLLECTOR, 0, "_take_buttons")
+		await _take(COLLECTOR, &"water")
 	await _look_after_player()
 
 

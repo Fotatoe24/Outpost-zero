@@ -9,6 +9,7 @@
 script = ExtResource("1")
 id = &"water_purifier"
 display_name = "Water Purifier"
+description = "Makes clean water from untreated water."
 category = 3
 footprint = Vector2i(1, 1)
 cost = Dictionary[StringName, int]({

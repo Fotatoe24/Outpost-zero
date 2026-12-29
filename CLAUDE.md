@@ -23,7 +23,7 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound, and the interface in the style of `docs/ui_mockup.png`.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
 - **Day and night:** 10 minutes of game time, 7 of day from 06:00 and 3 of night from 22:48. Working smelters, lit campfires and shelters give light.
@@ -48,6 +48,7 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
 - **Objectives:** 27 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand and then Autonomous Industry. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
 - **Menus:** the game starts in the main menu. Esc closes what is open, and otherwise pauses. 3 save slots, and an autosave every 5 minutes, when the window closes and when leaving to the main menu (`data/saves.tres`). Overwriting a slot, loading over a running game and replacing the autosave with a new game are confirmed first.
+- **Interface:** item slots at the top left, tabs with building slots at the bottom, and a tooltip with the cost as have / need. A machine's window shows its picture, status, reason and tip, input > progress > output, bars for its rates, and Take all, Fill and Settings. Storage shows its own items and the player's. Take all takes the products, or everything if the building makes nothing.
 - **Sound:** effects are in `data/sounds`, named after their file in `assets/audio`. Machines with a `loop_sound` are heard while they work, the nearest 4 at once. Day and night ambience blend with the light (`data/audio.tres`). Volumes and fullscreen are kept in `user://settings.cfg`.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
@@ -59,10 +60,12 @@ Not built yet: everything else in the design document.
 |---|---|
 | WASD or arrow keys | Walk (also returns the camera to the player) |
 | E (hold) | Gather from the nearest tree, rock, scrap pile, berry bush or deposit, or sleep beside a shelter at night |
-| 1 / 2 | Eat / drink (clean water first) |
+| F / G | Eat / drink (clean water first) |
+| 1 to 9 | Pick a building from the open tab |
 | Mouse wheel | Zoom |
 | Left click | Place the selected building, or open a nearby building's panel |
 | Left click and drag | Place a line of conveyors |
+| Click a slot | Move 1 item, in a machine's window. Shift+click moves all, and a right click takes inputs back |
 | R | Rotate conveyors |
 | X | Remove the building under the mouse, and take its items and cost |
 | Right click or Esc | Leave build mode, close panels |
@@ -100,7 +103,12 @@ Not built yet: everything else in the design document.
 - Scenes and UI read the simulation and never keep their own copy of its state. `Diagnostics` holds the rate and explanation logic the UI shows.
 - Place buildings through `Simulation.place_building()`, which checks and takes the cost. `BuildingData.place()` skips both.
 - `ObjectiveProgress` counts events under names such as `gathered_wood`; objectives refer to those names. Move the player's items into machines with `Simulation.insert_items()`, so that they are counted.
-- UI text sizes and panel colors come from `scenes/ui/theme.tres`. The controls list is in `ControlsPanel`; update it when controls change.
+- `scenes/ui/theme.tres` holds the textures and fonts of `assets/ui_kit`. Give controls a `theme_type_variation` from it (`TitleLabel`, `DimLabel`, `StrongLabel`, `Slot`, `TabButton`, ...) instead of overriding sizes and styles, and take other colors from `UiColors`. Pixelify Sans is only for titles of 20 px or more. Textures have 16 px margins, `bar_frame` and `key_badge` 8 px.
+- Build windows from `title_bar.tscn`, `ItemSlot`, `ColorBar` and `StatRow`. `BuildingPicture` cuts building pictures out of their sheets.
+- The build bar's number keys do nothing while one of its `screens` is open. Add full-screen panels there.
+- Building descriptions are in `data/buildings`, without numbers. `BuildTooltip` adds those from the definition.
+- `Diagnostics.explain()` says why a machine is stopped or slow, and `get_tip()` what to do about it.
+- The controls list is in `ControlsPanel`; update it when controls change.
 - All grid/screen conversion goes through `Grid`.
 - Load data resources on first use, as the catalogs do. Preloading them in scripts can run before their class has compiled, which loses their script.
 
@@ -122,7 +130,8 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_menus.gd` checks save slots, the import, autosaves, settings and both menus
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_audio.gd` checks which sound each action plays, machine loops and ambience
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
-- `godot --path . -s res://tests/test_ui_layout.gd -- <folder>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_ui.gd` checks the build bar's keys and tooltip, F and G, every way to move items in a machine's window, tips, and the theme's margins and fonts
+- `godot --path . -s res://tests/test_ui_layout.gd -- <folder> <width>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder. With a width (1280 or 1920) it only checks that size
 
 ## Saves
 

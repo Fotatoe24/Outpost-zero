@@ -4,6 +4,7 @@ extends Control
 ## stopped machine moves the camera to it.
 
 const REFRESH_SECONDS := 0.25
+const ICON_SIDE := 24.0
 
 @export var runner: SimulationRunner
 @export var player: Player
@@ -11,19 +12,25 @@ const REFRESH_SECONDS := 0.25
 var _until_refresh: float = 0.0
 ## Item ID -> labels for the amount made and used.
 var _item_labels: Dictionary[StringName, Array] = {}
+## One row for each power network, with a line below for what else there is to say.
+var _network_rows: Array[StatRow] = []
+var _network_notes: Array[Label] = []
 var _stopped_buttons: Dictionary[int, Button] = {}
 
 @onready var _measuring: Label = %Measuring
 @onready var _items: GridContainer = %Items
 @onready var _power: Label = %Power
+@onready var _networks: VBoxContainer = %Networks
 @onready var _stopped_title: Label = %StoppedTitle
 @onready var _stopped: VBoxContainer = %Stopped
 
 
 func _ready() -> void:
+	(%Title as TitleBar).closed.connect(hide)
 	for item: ItemDefinition in Diagnostics.get_machine_items():
-		_add_item_label(item.display_name)
-		_item_labels[item.id] = [_add_item_label(""), _add_item_label("")]
+		_items.add_child(ItemIcon.new(item, ICON_SIDE))
+		_add_item_label(item.display_name).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_item_labels[item.id] = [_add_item_label("", UiColors.GREEN), _add_item_label("", UiColors.ORANGE)]
 	hide()
 
 
@@ -60,16 +67,24 @@ func _refresh() -> void:
 
 
 func _refresh_power(networks: Array[PowerSolver.Network]) -> void:
-	var lines: Array[String] = []
-	for index: int in networks.size():
+	_power.visible = networks.is_empty()
+	while _network_rows.size() < networks.size():
+		_add_network_row()
+	for index: int in _network_rows.size():
+		_network_rows[index].visible = index < networks.size()
+		_network_notes[index].visible = _network_rows[index].visible
+		if index >= networks.size():
+			continue
 		var network: PowerSolver.Network = networks[index]
-		var line: String = "Network %d: made %d kW, used %d kW" % [index + 1, network.capacity_kw, network.used_kw]
-		if not network.batteries.is_empty():
-			line += ", batteries %d%%" % roundi(network.get_charge_share() * 100.0)
+		var share: float = float(network.used_kw) / network.capacity_kw if network.capacity_kw > 0 else 0.0
+		_network_rows[index].show_value("%d / %d kW" % [network.used_kw, network.capacity_kw], share)
+		var notes: Array[String] = []
 		if network.needed_kw > network.get_available_kw():
-			line += ", needs %d kW" % network.needed_kw
-		lines.append(line)
-	_power.text = "\n".join(lines) if not lines.is_empty() else "No generator is ready to run"
+			notes.append("Needs %d kW" % network.needed_kw)
+		if not network.batteries.is_empty():
+			notes.append("Batteries %d%% full" % roundi(network.get_charge_share() * 100.0))
+		_network_notes[index].text = ", ".join(notes)
+		_network_notes[index].visible = not notes.is_empty()
 
 
 func _refresh_stopped(simulation: Simulation) -> void:
@@ -90,12 +105,26 @@ func _refresh_stopped(simulation: Simulation) -> void:
 		_stopped_buttons[machine.building.id].text = text
 
 
-func _add_item_label(text: String) -> Label:
+func _add_item_label(text: String, color := Color.WHITE) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if color != Color.WHITE:
+		label.theme_type_variation = &"StrongLabel"
+		label.add_theme_color_override("font_color", color)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		label.custom_minimum_size.x = 64.0
 	_items.add_child(label)
 	return label
+
+
+func _add_network_row() -> void:
+	var row := StatRow.new("Network %d" % (_network_rows.size() + 1), UiColors.BLUE)
+	_networks.add_child(row)
+	_network_rows.append(row)
+	var note := Label.new()
+	note.theme_type_variation = &"DimLabel"
+	_networks.add_child(note)
+	_network_notes.append(note)
 
 
 func _add_stopped_button(id: int) -> Button:

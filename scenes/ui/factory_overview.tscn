@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/factory_overview.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="2"]
 
 [node name="FactoryOverview" type="Control"]
 layout_mode = 3
@@ -13,72 +14,100 @@ mouse_filter = 2
 script = ExtResource("1")
 
 [node name="Panel" type="PanelContainer" parent="."]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 92.0
-offset_right = 458.0
-offset_bottom = 390.0
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 64.0
+offset_right = 382.0
+offset_bottom = -58.0
+grow_vertical = 2
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
-
-[node name="Layout" type="VBoxContainer" parent="Panel/Margin"]
+[node name="Window" type="VBoxContainer" parent="Panel"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Panel/Margin/Layout"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "Factory overview"
-
-[node name="Measuring" type="Label" parent="Panel/Margin/Layout"]
+[node name="Title" parent="Panel/Window" instance=ExtResource("2")]
 unique_name_in_owner = true
 layout_mode = 2
+title = "Factory overview"
 
-[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/Layout"]
+[node name="Margin" type="MarginContainer" parent="Panel/Window"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
+layout_mode = 2
+
+[node name="Measuring" type="Label" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Window/Margin/Layout"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Content" type="VBoxContainer" parent="Panel/Margin/Layout/Scroll"]
+[node name="Inset" type="MarginContainer" parent="Panel/Window/Margin/Layout/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/margin_right = 6
 
-[node name="Items" type="GridContainer" parent="Panel/Margin/Layout/Scroll/Content"]
+[node name="Content" type="VBoxContainer" parent="Panel/Window/Margin/Layout/Scroll/Inset"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Items" type="GridContainer" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 0
+columns = 4
 
-[node name="ItemTitle" type="Label" parent="Panel/Margin/Layout/Scroll/Content/Items"]
+[node name="ItemTitle" type="Label" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content/Items"]
 layout_mode = 2
-text = "Item"
+theme_type_variation = &"AccentLabel"
+text = "Items"
 
-[node name="MadeTitle" type="Label" parent="Panel/Margin/Layout/Scroll/Content/Items"]
+[node name="Space" type="Control" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content/Items"]
 layout_mode = 2
+
+[node name="MadeTitle" type="Label" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content/Items"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
 text = "Made"
+horizontal_alignment = 2
 
-[node name="UsedTitle" type="Label" parent="Panel/Margin/Layout/Scroll/Content/Items"]
+[node name="UsedTitle" type="Label" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content/Items"]
 layout_mode = 2
+theme_type_variation = &"DimLabel"
 text = "Used"
+horizontal_alignment = 2
 
-[node name="ItemSeparator" type="HSeparator" parent="Panel/Margin/Layout/Scroll/Content"]
+[node name="PowerTitle" type="Label" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content"]
 layout_mode = 2
+theme_type_variation = &"AccentLabel"
+text = "Power"
 
-[node name="Power" type="Label" parent="Panel/Margin/Layout/Scroll/Content"]
+[node name="Power" type="Label" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 2
+theme_type_variation = &"DimLabel"
+text = "No generator is ready to run"
 
-[node name="Separator" type="HSeparator" parent="Panel/Margin/Layout/Scroll/Content"]
-layout_mode = 2
-
-[node name="StoppedTitle" type="Label" parent="Panel/Margin/Layout/Scroll/Content"]
+[node name="Networks" type="VBoxContainer" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Stopped" type="VBoxContainer" parent="Panel/Margin/Layout/Scroll/Content"]
+[node name="StoppedTitle" type="Label" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+
+[node name="Stopped" type="VBoxContainer" parent="Panel/Window/Margin/Layout/Scroll/Inset/Content"]
 unique_name_in_owner = true
 layout_mode = 2

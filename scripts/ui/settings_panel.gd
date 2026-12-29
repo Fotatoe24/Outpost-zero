@@ -17,6 +17,7 @@ func _ready() -> void:
 		_add_slider(bus)
 	_fullscreen.pressed.connect(_toggle_fullscreen)
 	(%Back as Button).pressed.connect(hide)
+	(%Title as TitleBar).closed.connect(hide)
 	hide()
 
 

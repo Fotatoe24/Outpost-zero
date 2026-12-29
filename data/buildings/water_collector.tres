@@ -8,6 +8,7 @@
 script = ExtResource("1")
 id = &"water_collector"
 display_name = "Water Collector"
+description = "Collects untreated water, without power."
 category = 3
 footprint = Vector2i(1, 1)
 cost = Dictionary[StringName, int]({

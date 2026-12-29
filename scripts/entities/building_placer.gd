@@ -219,7 +219,7 @@ func _draw() -> void:
 	draw_polyline(outline, _color, 2.0)
 	for link: Vector2 in _links:
 		draw_line(Vector2.ZERO, link, PowerRangeOutline.COLOR, 2.0)
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = ThemeDB.get_project_theme().default_font
 	for index: int in _lines.size():
 		var width: float = font.get_string_size(_lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
 		var start := Vector2(-width / 2.0, outline[2].y + (index + 1) * (TEXT_SIZE + 4))

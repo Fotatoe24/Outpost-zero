@@ -10,6 +10,7 @@
 script = ExtResource("1")
 id = &"drill"
 display_name = "Drill"
+description = "Mines the deposit it stands on."
 category = 0
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({

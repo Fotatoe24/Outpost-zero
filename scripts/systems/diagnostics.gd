@@ -112,6 +112,29 @@ static func explain(simulation: Simulation, machine: MachineState) -> String:
 	return ""
 
 
+## What the player can do about what `explain` says. Empty if that says nothing.
+static func get_tip(simulation: Simulation, machine: MachineState) -> String:
+	if explain(simulation, machine).is_empty():
+		return ""
+	if machine.is_battery() or machine.definition.needs_daylight:
+		return "place a power pole nearby"
+	var problem: MachineState.Status = machine.status
+	if problem == MachineState.Status.WORKING:
+		problem = _get_worst_stop(machine)
+	match problem:
+		MachineState.Status.NO_DEPOSIT:
+			return "remove it with X and place it on a deposit"
+		MachineState.Status.NO_POWER:
+			return _get_no_power_tip(simulation, machine)
+		MachineState.Status.NO_INPUT:
+			return _get_no_input_tip(machine)
+		MachineState.Status.OUTPUT_FULL:
+			return "click Take all, or lead a conveyor away"
+		MachineState.Status.NOTHING_TO_GATHER:
+			return "place it where more %ss are in range" % machine.gather_area.definition.display_name.to_lower()
+	return ""
+
+
 ## How many minutes a shelter's supplies of an item last while awake.
 static func get_supply_minutes(simulation: Simulation, shelter: MachineState, item: ItemDefinition) -> float:
 	var settings: SurvivalSettings = simulation.survival_settings
@@ -121,7 +144,11 @@ static func get_supply_minutes(simulation: Simulation, shelter: MachineState, it
 
 ## Formats a rate without needless decimals.
 static func format_rate(per_minute: float) -> String:
-	return "%s/min" % String.num(per_minute, 1).trim_suffix(".0")
+	return "%s/min" % format_number(per_minute)
+
+
+static func format_number(number: float) -> String:
+	return String.num(number, 1).trim_suffix(".0")
 
 
 ## Names items with their amounts, in small letters.
@@ -208,15 +235,10 @@ static func _explain_nothing_to_gather(machine: MachineState) -> String:
 static func _explain_slow(machine: MachineState) -> String:
 	if get_busy_share(machine) >= SLOW_BELOW:
 		return ""
-	var worst := MachineState.Status.WORKING
-	var most_ticks: int = 0
-	for status: MachineState.Status in MachineState.PROBLEMS:
-		var ticks: int = machine.history.get_total(MachineState.get_stop_key(status))
-		if ticks > most_ticks:
-			most_ticks = ticks
-			worst = status
-	if most_ticks < STOP_DELAY_SECONDS * Simulation.TICKS_PER_SECOND:
+	var worst: MachineState.Status = _get_worst_stop(machine)
+	if worst == MachineState.Status.WORKING:
 		return ""
+	var most_ticks: int = machine.history.get_total(MachineState.get_stop_key(worst))
 	var duration: String = "%d of the last %d seconds" % [
 		roundi(float(most_ticks) / Simulation.TICKS_PER_SECOND), machine.history.seconds
 	]
@@ -230,6 +252,60 @@ static func _explain_slow(machine: MachineState) -> String:
 		MachineState.Status.NOTHING_TO_GATHER:
 			return "Slow: all %ss were cut for %s" % [machine.gather_area.definition.display_name.to_lower(), duration]
 	return ""
+
+
+## What stopped a machine most in the measured time, or WORKING if nothing did for
+## long enough.
+static func _get_worst_stop(machine: MachineState) -> MachineState.Status:
+	var worst := MachineState.Status.WORKING
+	var most_ticks: int = ceili(STOP_DELAY_SECONDS * Simulation.TICKS_PER_SECOND) - 1
+	for status: MachineState.Status in MachineState.PROBLEMS:
+		var ticks: int = machine.history.get_total(MachineState.get_stop_key(status))
+		if ticks > most_ticks:
+			most_ticks = ticks
+			worst = status
+	return worst
+
+
+static func _get_no_power_tip(simulation: Simulation, machine: MachineState) -> String:
+	if simulation.get_reachable_network(machine) != null:
+		return "add a generator, or turn something off"
+	var footprint: Rect2i = machine.building.get_footprint()
+	for other: MachineState in simulation.machines.values():
+		if other.is_generator() and PowerSolver.get_range(other.building).intersects(footprint):
+			return "put coal or fuel in the generator" if other.is_on else "switch the generator on"
+	for pole: PlacedBuilding in simulation.get_power_poles():
+		if PowerSolver.get_range(pole).intersects(footprint):
+			return "place a generator near the pole"
+	return "place a generator or power pole nearby"
+
+
+static func _get_no_input_tip(machine: MachineState) -> String:
+	if machine.building.is_hand_loaded() or machine.research != null:
+		return "click a slot to put items in"
+	var item_id: StringName = _get_scarcest_input(machine)
+	var getting: int = machine.history.get_total(MachineState.get_delivery_key(item_id))
+	var needed: float = machine.consumes[item_id] * get_max_cycles(machine)
+	if getting == 0 or getting >= needed or _is_long(machine) or not machine.history.is_complete():
+		return "click Fill, or bring %s with a conveyor" % _get_item_name(item_id)
+	for building: BuildingDefinition in BuildingCatalog.get_all():
+		var made: float = _get_normal_rate(building, item_id)
+		if made > 0.0:
+			var count: int = ceili((needed - getting) / made)
+			return "add %d more %s%s" % [count, building.display_name.to_lower(), "" if count == 1 else "s"]
+	return "bring more %s" % _get_item_name(item_id)
+
+
+## How much of an item a building without upgrades makes per minute at most.
+static func _get_normal_rate(building: BuildingDefinition, item_id: StringName) -> float:
+	if building.is_drill():
+		for deposit: DepositDefinition in DepositCatalog.get_all():
+			if deposit.item_id == item_id:
+				return 60.0 / building.mining_seconds
+	for recipe: RecipeDefinition in building.get_recipes():
+		if recipe.outputs.has(item_id):
+			return 60.0 * recipe.outputs[item_id] / recipe.seconds
+	return 0.0
 
 
 ## Amount of an item made or used per minute, over all its recipes.

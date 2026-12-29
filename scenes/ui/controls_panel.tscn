@@ -1,9 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/controls_panel.gd" id="1"]
-
-[sub_resource type="StyleBoxFlat" id="1"]
-bg_color = Color(0.1, 0.1, 0.1, 1)
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="title"]
 
 [node name="ControlsPanel" type="Control"]
 layout_mode = 3
@@ -33,24 +31,26 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("1")
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
+[node name="Window" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+
+[node name="Title" parent="Panel/Window" instance=ExtResource("title")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "Controls"
+
+[node name="Margin" type="MarginContainer" parent="Panel/Window"]
 layout_mode = 2
 theme_override_constants/margin_left = 16
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 8
 
-[node name="Layout" type="VBoxContainer" parent="Panel/Margin"]
+[node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Panel/Margin/Layout"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 25
-text = "Controls"
-
-[node name="List" type="GridContainer" parent="Panel/Margin/Layout"]
+[node name="List" type="GridContainer" parent="Panel/Window/Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 32

@@ -12,6 +12,6 @@ amount = 6
 script = ExtResource("1")
 id = &"smelt_ingots"
 title = "Smelt 6 iron ingots"
-hint = "Hold E on iron ore. Click the smelter, then +All."
+hint = "Hold E on iron ore. Click the smelter, then Fill."
 goals = Array[ExtResource("2")]([SubResource("1")])
 old_save_buildings = Array[StringName]([&"built_smelter"])

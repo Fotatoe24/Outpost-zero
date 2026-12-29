@@ -7,6 +7,7 @@
 script = ExtResource("1")
 id = &"solar_panel"
 display_name = "Solar Panel"
+description = "Gives power by day. Needs a generator's range or a pole."
 category = 2
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({

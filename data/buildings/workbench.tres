@@ -12,6 +12,7 @@
 script = ExtResource("1")
 id = &"workbench"
 display_name = "Workbench"
+description = "Makes parts or fuel by hand, without power."
 category = 0
 footprint = Vector2i(1, 1)
 solid = true

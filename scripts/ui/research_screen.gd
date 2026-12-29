@@ -14,7 +14,7 @@ extends Control
 
 
 func _ready() -> void:
-	(%Close as Button).pressed.connect(hide)
+	(%Title as TitleBar).closed.connect(hide)
 	_tree.setup(runner.simulation.research)
 	_tree.technology_pressed.connect(_on_technology_pressed)
 	machine_panel.research_requested.connect(open)
