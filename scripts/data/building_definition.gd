@@ -7,14 +7,43 @@ extends Resource
 @export var display_name: String
 ## Size in tiles.
 @export var footprint := Vector2i.ONE
+## Solid buildings block the player.
+@export var solid: bool = true
+
+@export_group("Sprites")
 ## One sprite sheet, or four if the building rotates. Rotations go clockwise:
 ## down-right, down-left, up-left, up-right.
 @export var sprites: Array[Texture2D] = []
 ## Animation frames in each sheet, side by side.
 @export var frame_count: int = 1
-## Solid buildings block the player.
-@export var solid: bool = true
+## Sheet shown while working. If empty, the normal sheet is animated instead.
+@export var working_sprite: Texture2D
+@export var working_frame_count: int = 1
+
+@export_group("Production")
+@export var recipe: RecipeDefinition
+## Seconds to mine one item from the deposit below. 0 if it doesn't mine.
+@export var mining_seconds: float = 0.0
+@export var input_capacity: int = 0
+@export var output_capacity: int = 0
+## Items of any kind it can hold. Only for storage buildings.
+@export var storage_capacity: int = 0
+
+@export_group("Power")
+@export var power_use_kw: int = 0
+@export var power_output_kw: int = 0
+## Tiles powered in every direction from the footprint.
+@export var power_range: int = 0
 
 
 func get_rotation_count() -> int:
 	return sprites.size()
+
+
+func is_drill() -> bool:
+	return mining_seconds > 0.0
+
+
+## Whether it needs a MachineState.
+func holds_items() -> bool:
+	return recipe != null or is_drill() or storage_capacity > 0

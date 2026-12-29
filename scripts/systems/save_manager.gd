@@ -2,13 +2,14 @@ class_name SaveManager
 extends RefCounted
 ## Reads and writes versioned JSON save files.
 
-## Increase when the format changes, and convert older versions in load_buildings.
-const VERSION := 1
+## Increase when the format changes, and convert older versions in _upgrade.
+## 1: buildings only. 2: adds machine contents and the player's inventory.
+const VERSION := 2
 
 
-static func save_buildings(data: BuildingData, path: String) -> Error:
-	var contents: Dictionary = data.to_dictionary()
-	contents["version"] = VERSION
+static func save_game(simulation: Simulation, path: String) -> Error:
+	var contents: Dictionary = {"version": VERSION}
+	contents.merge(simulation.to_dictionary())
 	# Writing to a second file first keeps the old save intact if this fails.
 	var temporary_path: String = path + ".tmp"
 	var file := FileAccess.open(temporary_path, FileAccess.WRITE)
@@ -22,8 +23,8 @@ static func save_buildings(data: BuildingData, path: String) -> Error:
 	return DirAccess.rename_absolute(temporary_path, path)
 
 
-## On any error, `data` is left unchanged.
-static func load_buildings(data: BuildingData, path: String) -> Error:
+## On any error, `simulation` is left unchanged.
+static func load_game(simulation: Simulation, path: String) -> Error:
 	if not FileAccess.file_exists(path):
 		return ERR_FILE_NOT_FOUND
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -34,8 +35,18 @@ static func load_buildings(data: BuildingData, path: String) -> Error:
 		return ERR_FILE_CORRUPT
 	var contents: Dictionary = json.data
 	var version: Variant = contents.get("version")
-	if not version is float:
+	if not JsonValues.is_whole_number(version):
 		return ERR_FILE_CORRUPT
-	if version != VERSION:
+	if version < 1 or version > VERSION:
 		return ERR_FILE_UNRECOGNIZED
-	return OK if data.load_dictionary(contents) else ERR_FILE_CORRUPT
+	_upgrade(contents, int(version), simulation.player_settings)
+	return OK if simulation.load_dictionary(contents) else ERR_FILE_CORRUPT
+
+
+static func _upgrade(contents: Dictionary, version: int, settings: PlayerSettings) -> void:
+	if version < 2:
+		var items: Dictionary = {}
+		for item_id: StringName in settings.starting_items:
+			items[String(item_id)] = float(settings.starting_items[item_id])
+		contents["machines"] = []
+		contents["player_inventory"] = items

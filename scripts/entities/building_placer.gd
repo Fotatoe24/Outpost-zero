@@ -10,6 +10,7 @@ const SPRITE_ALPHA := 0.65
 @export var building_manager: BuildingManager
 @export var build_bar: BuildBar
 @export var tile_highlight: TileHighlight
+@export var range_outline: PowerRangeOutline
 
 ## Null when not in build mode.
 var _definition: BuildingDefinition
@@ -45,10 +46,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_select(null)
 
 
+func is_active() -> bool:
+	return _definition != null
+
+
+func get_mouse_tile() -> Vector2i:
+	return Grid.screen_to_tile(get_global_mouse_position())
+
+
 func _select(definition: BuildingDefinition) -> void:
 	_definition = definition
 	build_bar.show_selection(definition)
 	tile_highlight.enabled = definition == null
+	range_outline.hide()
 	if definition == null:
 		hide()
 		return
@@ -61,31 +71,36 @@ func _get_rotation() -> int:
 	return _rotation % _definition.get_rotation_count()
 
 
-func _get_mouse_tile() -> Vector2i:
-	return Grid.screen_to_tile(get_global_mouse_position())
+func _is_mouse_over_interface() -> bool:
+	return get_viewport().gui_get_hovered_control() != null
 
 
 func _update_preview() -> void:
-	var tile: Vector2i = _get_mouse_tile()
-	visible = not build_bar.is_mouse_over()
-	position = Grid.get_footprint_center(Rect2i(tile, _definition.footprint))
+	var tile: Vector2i = get_mouse_tile()
+	var footprint := Rect2i(tile, _definition.footprint)
+	visible = not _is_mouse_over_interface()
+	position = Grid.get_footprint_center(footprint)
+	if _definition.power_range > 0 and visible:
+		range_outline.show_range(footprint, _definition.power_range)
+	else:
+		range_outline.hide()
 	_color = VALID_COLOR if building_manager.can_place(_definition, tile) else INVALID_COLOR
 	_sprite.modulate = Color(_color, SPRITE_ALPHA)
 	queue_redraw()
 
 
 func _place() -> void:
-	var tile: Vector2i = _get_mouse_tile()
+	var tile: Vector2i = get_mouse_tile()
 	if building_manager.can_place(_definition, tile):
 		building_manager.data.place(_definition, tile, _get_rotation())
 
 
 func _remove_under_mouse() -> void:
-	if build_bar.is_mouse_over():
+	if _is_mouse_over_interface():
 		return
-	var building: PlacedBuilding = building_manager.data.get_at(_get_mouse_tile())
+	var building: PlacedBuilding = building_manager.data.get_at(get_mouse_tile())
 	if building != null:
-		building_manager.data.remove(building.id)
+		building_manager.runner.simulation.remove_building(building.id)
 
 
 func _draw() -> void:

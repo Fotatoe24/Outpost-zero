@@ -1,0 +1,139 @@
+class_name MachinePanel
+extends Control
+## Opens when a nearby building is clicked. Shows its status and moves items
+## between it and the player.
+
+const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
+	MachineState.Status.IDLE: "Idle, no power needed",
+	MachineState.Status.WORKING: "Working",
+	MachineState.Status.NO_POWER: "No power",
+	MachineState.Status.NO_INPUT: "No input",
+	MachineState.Status.OUTPUT_FULL: "Output full",
+	MachineState.Status.NO_DEPOSIT: "No deposit",
+}
+const WORKING_COLOR := Color("7be07b")
+const IDLE_COLOR := Color("c8c8c8")
+const PROBLEM_COLOR := Color("ff8a5c")
+
+@export var runner: SimulationRunner
+@export var player: Player
+@export var placer: BuildingPlacer
+@export var build_bar: BuildBar
+@export var range_outline: PowerRangeOutline
+
+## Null while closed.
+var _machine: MachineState
+var _rows: Array[ItemRow] = []
+
+@onready var _title: Label = %Title
+@onready var _status: Label = %Status
+@onready var _progress: ProgressBar = %Progress
+@onready var _power: Label = %Power
+@onready var _row_parent: VBoxContainer = %Rows
+
+
+func _ready() -> void:
+	(%Close as Button).pressed.connect(close)
+	runner.simulation.buildings.building_removed.connect(_on_building_removed)
+	hide()
+
+
+func _process(_delta: float) -> void:
+	if _machine == null:
+		return
+	if placer.is_active() or not _is_in_reach(_machine.building):
+		close()
+	else:
+		_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if placer.is_active():
+		return
+	if event.is_action_pressed("interact"):
+		_open_under_mouse()
+	elif event.is_action_pressed("cancel_build"):
+		close()
+
+
+func close() -> void:
+	if _machine != null:
+		_machine = null
+		range_outline.hide()
+		hide()
+
+
+func _open_under_mouse() -> void:
+	close()
+	var building: PlacedBuilding = runner.simulation.buildings.get_at(placer.get_mouse_tile())
+	if building == null or not building.definition.holds_items():
+		return
+	if not _is_in_reach(building):
+		build_bar.show_status("Too far away")
+		return
+	_open(runner.simulation.machines[building.id])
+
+
+func _open(machine: MachineState) -> void:
+	_machine = machine
+	var definition: BuildingDefinition = machine.definition
+	_title.text = definition.display_name
+	_progress.visible = not machine.is_storage()
+	_power.visible = definition.power_use_kw > 0 or machine.is_generator()
+	if machine.is_generator():
+		_power.text = "Supplies %d kW within %d tiles" % [definition.power_output_kw, definition.power_range]
+		range_outline.show_range(machine.building.get_footprint(), definition.power_range)
+	else:
+		_power.text = "Uses %d kW" % definition.power_use_kw
+	_create_rows()
+	_refresh()
+	show()
+
+
+func _create_rows() -> void:
+	for row: ItemRow in _rows:
+		_row_parent.remove_child(row)
+		row.queue_free()
+	_rows.clear()
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if _machine.is_storage() or _machine.consumes.has(item.id):
+			_add_row(item, _machine.input, true)
+		if _machine.produces.has(item.id):
+			_add_row(item, _machine.output, false)
+
+
+func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool) -> void:
+	var row := ItemRow.new(item, items, runner.simulation.player_inventory, can_insert)
+	_row_parent.add_child(row)
+	_rows.append(row)
+
+
+func _refresh() -> void:
+	if _machine.is_storage():
+		_status.text = "Holding %d / %d items" % [_machine.input.get_total(), _machine.input.capacity]
+		_status.modulate = IDLE_COLOR
+	else:
+		_status.text = STATUS_TEXT[_machine.status]
+		match _machine.status:
+			MachineState.Status.WORKING:
+				_status.modulate = WORKING_COLOR
+			MachineState.Status.IDLE:
+				_status.modulate = IDLE_COLOR
+			_:
+				_status.modulate = PROBLEM_COLOR
+		_progress.value = float(_machine.progress) / _machine.duration
+	for row: ItemRow in _rows:
+		row.refresh()
+
+
+func _is_in_reach(building: PlacedBuilding) -> bool:
+	var feet: Vector2 = Grid.screen_to_grid(player.global_position)
+	var footprint := Rect2(building.get_footprint())
+	var nearest: Vector2 = feet.clamp(footprint.position, footprint.end)
+	var distance: Vector2 = (feet - nearest).abs()
+	return maxf(distance.x, distance.y) <= runner.simulation.player_settings.reach
+
+
+func _on_building_removed(building: PlacedBuilding) -> void:
+	if _machine != null and _machine.building == building:
+		close()

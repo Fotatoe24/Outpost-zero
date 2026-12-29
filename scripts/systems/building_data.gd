@@ -66,12 +66,19 @@ func load_dictionary(saved: Dictionary) -> bool:
 	var loaded := BuildingData.new()
 	if not loaded._read(saved):
 		return false
+	replace_with(loaded)
+	return true
+
+
+## Takes over all buildings of `other`, in ID order.
+func replace_with(other: BuildingData) -> void:
 	for id: int in _buildings.keys():
 		remove(id)
-	for building: PlacedBuilding in loaded.get_all():
-		_add(building)
-	_next_id = loaded._next_id
-	return true
+	var ids: Array[int] = other._buildings.keys()
+	ids.sort()
+	for id: int in ids:
+		_add(other._buildings[id])
+	_next_id = other._next_id
 
 
 func _add(building: PlacedBuilding) -> void:
@@ -82,7 +89,7 @@ func _add(building: PlacedBuilding) -> void:
 
 
 func _read(saved: Dictionary) -> bool:
-	if not _is_whole_number(saved.get("next_id")) or not saved.get("buildings") is Array:
+	if not JsonValues.is_whole_number(saved.get("next_id")) or not saved.get("buildings") is Array:
 		return false
 	_next_id = int(saved["next_id"])
 	for entry: Variant in saved["buildings"]:
@@ -93,7 +100,7 @@ func _read(saved: Dictionary) -> bool:
 
 func _read_building(entry: Dictionary) -> bool:
 	for key: String in ["id", "x", "y", "rotation"]:
-		if not _is_whole_number(entry.get(key)):
+		if not JsonValues.is_whole_number(entry.get(key)):
 			return false
 	if not entry.get("type") is String:
 		return false
@@ -110,7 +117,3 @@ func _read_building(entry: Dictionary) -> bool:
 	_add(PlacedBuilding.new(id, definition, tile, rotation))
 	return true
 
-
-## JSON turns every number into a float.
-static func _is_whole_number(value: Variant) -> bool:
-	return value is float and value == roundf(value) and absf(value) < 1e15

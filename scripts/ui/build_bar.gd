@@ -11,7 +11,6 @@ const BUTTON_SIZE := Vector2(96.0, 100.0)
 
 var _buttons: Dictionary[BuildingDefinition, Button] = {}
 
-@onready var _panel: PanelContainer = %Panel
 @onready var _button_row: HBoxContainer = %Buttons
 @onready var _status: Label = %Status
 @onready var _status_timer: Timer = %StatusTimer
@@ -19,7 +18,7 @@ var _buttons: Dictionary[BuildingDefinition, Button] = {}
 
 func _ready() -> void:
 	_status_timer.timeout.connect(_status.hide)
-	for definition: BuildingDefinition in BuildingCatalog.DEFINITIONS:
+	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		var button: Button = _create_button(definition)
 		_button_row.add_child(button)
 		_buttons[definition] = button
@@ -35,10 +34,6 @@ func show_status(message: String) -> void:
 	_status.text = message
 	_status.show()
 	_status_timer.start(STATUS_SECONDS)
-
-
-func is_mouse_over() -> bool:
-	return _panel.get_global_rect().has_point(_panel.get_global_mouse_position())
 
 
 func _create_button(definition: BuildingDefinition) -> Button:

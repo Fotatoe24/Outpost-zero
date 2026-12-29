@@ -3,11 +3,22 @@ extends StaticBody2D
 ## Visual and collision for one placed building. Its origin is the center of
 ## the footprint, which is also the point used for depth sorting.
 
+const FRAMES_PER_SECOND := 8.0
+
+## Null for buildings that hold no items.
+var _machine: MachineState
+var _placed: PlacedBuilding
+var _working: bool = false
+var _animation_time: float = 0.0
+
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
-func setup(building: PlacedBuilding) -> void:
+func setup(building: PlacedBuilding, machine: MachineState) -> void:
+	_placed = building
+	_machine = machine
+	set_process(machine != null)
 	var definition: BuildingDefinition = building.definition
 	position = Grid.get_footprint_center(building.get_footprint())
 	show_on_sprite(_sprite, definition, building.rotation)
@@ -19,12 +30,27 @@ func setup(building: PlacedBuilding) -> void:
 		_collision.disabled = true
 
 
-## Shows the first (idle) frame, with the bottom of the image on the front
-## corner of the footprint. The sprite's parent must be at the footprint center.
-static func show_on_sprite(sprite: Sprite2D, definition: BuildingDefinition, rotation_index: int) -> void:
-	sprite.texture = definition.sprites[rotation_index]
-	sprite.hframes = definition.frame_count
+## Only displays the simulation's state, and never changes it.
+func _process(delta: float) -> void:
+	var working: bool = _machine.status == MachineState.Status.WORKING
+	if working != _working:
+		_working = working
+		_animation_time = 0.0
+		show_on_sprite(_sprite, _placed.definition, _placed.rotation, working)
+	if working:
+		_animation_time += delta
+		_sprite.frame = int(_animation_time * FRAMES_PER_SECOND) % _sprite.hframes
+
+
+## Shows the first frame, with the bottom of the image on the front corner of
+## the footprint. The sprite's parent must be at the footprint center.
+static func show_on_sprite(
+	sprite: Sprite2D, definition: BuildingDefinition, rotation_index: int, working: bool = false
+) -> void:
+	var use_working_sheet: bool = working and definition.working_sprite != null
 	sprite.frame = 0
+	sprite.texture = definition.working_sprite if use_working_sheet else definition.sprites[rotation_index]
+	sprite.hframes = definition.working_frame_count if use_working_sheet else definition.frame_count
 	sprite.centered = false
 	var frame_size: Vector2 = sprite.get_rect().size
 	var front_corner: Vector2 = Grid.get_footprint_outline(definition.footprint)[2]

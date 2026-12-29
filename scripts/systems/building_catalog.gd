@@ -2,18 +2,29 @@ class_name BuildingCatalog
 extends RefCounted
 ## Every building type, in build bar order.
 
-const DEFINITIONS: Array[BuildingDefinition] = [
-	preload("res://data/buildings/drill.tres"),
-	preload("res://data/buildings/smelter.tres"),
-	preload("res://data/buildings/storage.tres"),
-	preload("res://data/buildings/generator.tres"),
-	preload("res://data/buildings/conveyor.tres"),
+## Loaded on first use. Preloading them could run before BuildingDefinition has
+## compiled, which leaves the resources without their script.
+const PATHS: Array[String] = [
+	"res://data/buildings/drill.tres",
+	"res://data/buildings/smelter.tres",
+	"res://data/buildings/storage.tres",
+	"res://data/buildings/generator.tres",
+	"res://data/buildings/conveyor.tres",
 ]
+
+static var _definitions: Array[BuildingDefinition] = []
+
+
+static func get_all() -> Array[BuildingDefinition]:
+	if _definitions.is_empty():
+		for path: String in PATHS:
+			_definitions.append(load(path))
+	return _definitions
 
 
 ## Returns null if there is no such building.
 static func find(id: StringName) -> BuildingDefinition:
-	for definition: BuildingDefinition in DEFINITIONS:
+	for definition: BuildingDefinition in get_all():
 		if definition.id == id:
 			return definition
 	return null

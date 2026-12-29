@@ -1,0 +1,28 @@
+class_name ItemCatalog
+extends RefCounted
+## Every item type, in display order.
+
+## Loaded on first use. Preloading them could run before ItemDefinition has
+## compiled, which leaves the resources without their script.
+const PATHS: Array[String] = [
+	"res://data/items/coal.tres",
+	"res://data/items/iron_ore.tres",
+	"res://data/items/iron_ingot.tres",
+]
+
+static var _definitions: Array[ItemDefinition] = []
+
+
+static func get_all() -> Array[ItemDefinition]:
+	if _definitions.is_empty():
+		for path: String in PATHS:
+			_definitions.append(load(path))
+	return _definitions
+
+
+## Returns null if there is no such item.
+static func find(id: StringName) -> ItemDefinition:
+	for definition: ItemDefinition in get_all():
+		if definition.id == id:
+			return definition
+	return null

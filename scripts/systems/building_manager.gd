@@ -1,12 +1,12 @@
 class_name BuildingManager
 extends Node2D
-## Owns the building data, shows the buildings in loaded chunks, and handles
-## the save and load keys.
+## Shows the buildings in loaded chunks, and handles the save and load keys.
 
 signal status_changed(message: String)
 
 const BUILDING_SCENE: PackedScene = preload("res://scenes/buildings/building.tscn")
 
+@export var runner: SimulationRunner
 @export var world_manager: WorldManager
 @export var player: Player
 ## Parent for solid buildings, depth-sorted together with the player.
@@ -14,7 +14,9 @@ const BUILDING_SCENE: PackedScene = preload("res://scenes/buildings/building.tsc
 ## Parent for buildings the player walks on, drawn underneath.
 @export var floor_parent: Node2D
 
-var data := BuildingData.new()
+var data: BuildingData:
+	get:
+		return runner.simulation.buildings
 var save_path: String = "user://buildings.json"
 
 var _views: Dictionary[int, Building] = {}
@@ -36,13 +38,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## A solid building can't be placed on top of the player.
 func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
-	if not data.can_place(definition, tile):
+	if not runner.simulation.can_place(definition, tile):
 		return false
 	return not definition.solid or not player.overlaps_footprint(Rect2i(tile, definition.footprint))
 
 
 func save_game() -> void:
-	var error: Error = SaveManager.save_buildings(data, save_path)
+	var error: Error = SaveManager.save_game(runner.simulation, save_path)
 	if error == OK:
 		status_changed.emit("Saved %d buildings" % data.get_all().size())
 	else:
@@ -50,7 +52,7 @@ func save_game() -> void:
 
 
 func load_game() -> void:
-	var error: Error = SaveManager.load_buildings(data, save_path)
+	var error: Error = SaveManager.load_game(runner.simulation, save_path)
 	match error:
 		OK:
 			_move_player_off_buildings()
@@ -89,7 +91,7 @@ func _show(building: PlacedBuilding) -> void:
 	view.name = "Building_%d" % building.id
 	var parent: Node2D = solid_parent if building.definition.solid else floor_parent
 	parent.add_child(view)
-	view.setup(building)
+	view.setup(building, runner.simulation.machines.get(building.id))
 	_views[building.id] = view
 
 

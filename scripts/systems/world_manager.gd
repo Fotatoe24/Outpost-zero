@@ -9,7 +9,7 @@ signal chunk_unloaded(chunk: Vector2i)
 ## minimum zoom relies on this: zooming out further would reveal unloaded chunks.
 const LOAD_RADIUS := 1
 
-## Tile set source IDs are indexes into this list.
+## Tile set source IDs are indexes into this list. Deposits come after it.
 const GROUND_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/sprites/ground_dirt_1.png"),
 	preload("res://assets/sprites/ground_dirt_2.png"),
@@ -20,9 +20,8 @@ const CONCRETE_SOURCE := 3
 ## Percentage of dirt tiles that use the rare third variant.
 const RARE_DIRT_PERCENT := 5
 
+@export var runner: SimulationRunner
 @export var target: Node2D
-
-var world_data := WorldData.new()
 
 var _tile_set: TileSet
 var _loaded_chunks: Dictionary[Vector2i, TileMapLayer] = {}
@@ -81,6 +80,10 @@ func _load_chunk(chunk: Vector2i) -> void:
 
 
 func _get_ground_source(tile: Vector2i) -> int:
+	var world_data: WorldData = runner.simulation.world_data
+	var deposit: int = world_data.get_deposit_index(tile)
+	if deposit >= 0:
+		return GROUND_TEXTURES.size() + deposit
 	if world_data.get_terrain(tile) == WorldData.Terrain.CONCRETE:
 		return CONCRETE_SOURCE
 	var roll: int = _hash_tile(tile) % 100
@@ -102,9 +105,12 @@ func _create_tile_set() -> TileSet:
 	tile_set.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
 	tile_set.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
 	tile_set.tile_size = Grid.TILE_SIZE
-	for index: int in GROUND_TEXTURES.size():
+	var textures: Array[Texture2D] = GROUND_TEXTURES.duplicate()
+	for deposit: DepositDefinition in DepositCatalog.get_all():
+		textures.append(deposit.sprite)
+	for index: int in textures.size():
 		var source := TileSetAtlasSource.new()
-		source.texture = GROUND_TEXTURES[index]
+		source.texture = textures[index]
 		source.texture_region_size = Grid.TILE_SIZE
 		source.create_tile(Vector2i.ZERO)
 		tile_set.add_source(source, index)

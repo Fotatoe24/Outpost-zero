@@ -11,3 +11,6 @@ footprint = Vector2i(2, 2)
 sprites = Array[Texture2D]([ExtResource("2")])
 frame_count = 4
 solid = true
+mining_seconds = 30.0
+output_capacity = 10
+power_use_kw = 20
