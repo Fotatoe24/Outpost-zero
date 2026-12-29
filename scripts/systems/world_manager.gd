@@ -45,6 +45,16 @@ func get_loaded_chunks() -> Array[Vector2i]:
 	return _loaded_chunks.keys()
 
 
+## Shakes one tile of a deposit, by moving a copy of it around on top.
+func shake_deposit(tile: Vector2i) -> void:
+	var deposit: DepositDefinition = runner.simulation.world_data.get_deposit_under(Rect2i(tile, Vector2i.ONE))
+	var copy := Sprite2D.new()
+	copy.texture = deposit.sprite
+	copy.position = Grid.tile_to_screen(tile)
+	add_child(copy)
+	Shake.play(copy, runner.simulation.player_settings, copy.position).finished.connect(copy.queue_free)
+
+
 func _get_center_chunks() -> Array[Vector2i]:
 	return [
 		Grid.tile_to_chunk(Grid.screen_to_tile(player.global_position)),

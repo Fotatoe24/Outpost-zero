@@ -25,3 +25,8 @@ func show_state(ruin: RuinData.Ruin, is_found: bool) -> void:
 	position = Grid.get_footprint_center(ruin.get_footprint())
 	visible = is_found
 	_sprite.modulate = SEARCHED_COLOR if ruin.is_searched else Color.WHITE
+
+
+## Call when the player hits it.
+func shake(settings: PlayerSettings) -> void:
+	Shake.play(_sprite, settings)

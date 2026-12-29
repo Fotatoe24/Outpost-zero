@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
 id = &"collapsed_factory"
 display_name = "Collapsed factory"
 tile = Vector2i(42, 106)

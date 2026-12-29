@@ -1,5 +1,5 @@
 class_name RuinDefinition
-extends Resource
+extends GatherTargetDefinition
 ## A ruin that can be searched once. Instances live in data/ruins.
 
 ## Written to save files, so never change it once released.

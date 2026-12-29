@@ -86,6 +86,8 @@ func _play_carelessly() -> void:
 	_expect(texts.has(SurvivalPanel.WARNINGS[Survival.Need.WARMTH]), "careless player: warned about cold")
 	_expect(harm_text_index >= 3, "careless player: all before losing any health")
 	_expect(texts.back().begins_with(SurvivalPanel.LOSING_HEALTH), "careless player: told about losing health")
+	while _player.animator.is_collapsing():
+		await _wait(1)
 	var panel: SurvivalPanel = _main.get_node("Interface/SurvivalPanel")
 	_expect(panel._death.visible, "careless player: sees that they died")
 	var distance: float = Grid.screen_to_grid(_player.global_position).distance_to(_simulation.player_position)

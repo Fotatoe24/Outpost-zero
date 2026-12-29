@@ -3,7 +3,7 @@ extends Node2D
 ## Build mode: shows a preview on the grid, and places, rotates and removes
 ## buildings. Holding the button and dragging places a line of conveyors.
 
-signal placed
+signal placed(building: PlacedBuilding)
 signal removed
 
 const VALID_COLOR := Color(0.4, 1.0, 0.4)
@@ -181,7 +181,7 @@ func _place_at(tile: Vector2i) -> void:
 		if _is_allowed(_definition):
 			build_bar.show_missing(simulation.get_missing_items(_definition.cost))
 		return
-	placed.emit()
+	placed.emit(building)
 	if _is_dragging:
 		_dragged[tile] = building.id
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=32 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -32,6 +32,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/minimap.tscn" id="29"]
 [ext_resource type="PackedScene" path="res://scenes/ui/map_screen.tscn" id="30"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ending_panel.tscn" id="31"]
+[ext_resource type="Script" path="res://scripts/entities/action_effects.gd" id="32"]
 
 [node name="Main" type="Node2D"]
 
@@ -96,6 +97,16 @@ view_parent = NodePath("../Entities")
 script = ExtResource("28")
 runner = NodePath("../SimulationRunner")
 
+[node name="ActionEffects" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player", "placer", "survival_panel", "world_manager", "gatherable_manager", "ruin_manager")]
+script = ExtResource("32")
+runner = NodePath("../SimulationRunner")
+player = NodePath("../Entities/Player")
+placer = NodePath("../BuildingPlacer")
+survival_panel = NodePath("../Interface/SurvivalPanel")
+world_manager = NodePath("../WorldManager")
+gatherable_manager = NodePath("../GatherableManager")
+ruin_manager = NodePath("../RuinManager")
+
 [node name="StatusIcons" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
 script = ExtResource("12")
 runner = NodePath("../SimulationRunner")
@@ -130,7 +141,8 @@ screens = [NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("..
 overview = NodePath("../FactoryOverview")
 runner = NodePath("../../SimulationRunner")
 
-[node name="SurvivalPanel" parent="Interface" node_paths=PackedStringArray("runner", "build_bar") instance=ExtResource("18")]
+[node name="SurvivalPanel" parent="Interface" node_paths=PackedStringArray("runner", "build_bar", "player") instance=ExtResource("18")]
+player = NodePath("../../Entities/Player")
 runner = NodePath("../../SimulationRunner")
 build_bar = NodePath("../BuildBar")
 
@@ -186,9 +198,10 @@ script = ExtResource("21")
 runner = NodePath("../SimulationRunner")
 build_bar = NodePath("../Interface/BuildBar")
 
-[node name="GameSounds" type="Node" parent="." node_paths=PackedStringArray("runner", "placer", "build_bar", "survival_panel")]
+[node name="GameSounds" type="Node" parent="." node_paths=PackedStringArray("runner", "placer", "build_bar", "survival_panel", "player")]
 script = ExtResource("22")
 runner = NodePath("../SimulationRunner")
+player = NodePath("../Entities/Player")
 placer = NodePath("../BuildingPlacer")
 build_bar = NodePath("../Interface/BuildBar")
 survival_panel = NodePath("../Interface/SurvivalPanel")

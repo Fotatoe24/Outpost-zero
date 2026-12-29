@@ -5,6 +5,8 @@ extends Control
 
 ## A new warning is shown.
 signal warned
+## The player ate or drank with F or G.
+signal consumed(need: Survival.Need)
 
 const ICONS: Dictionary[Survival.Need, Texture2D] = {
 	Survival.Need.HEALTH: preload("res://assets/sprites/icon_health.png"),
@@ -36,6 +38,7 @@ const BLINKS_PER_SECOND := 2.0
 
 @export var runner: SimulationRunner
 @export var build_bar: BuildBar
+@export var player: Player
 
 ## Where the player was, to notice entering another region.
 var _region: RegionDefinition
@@ -60,6 +63,8 @@ func _ready() -> void:
 	_death.hide()
 	_death_timer.timeout.connect(_death.hide)
 	runner.simulation.player_died.connect(_on_player_died)
+	# Before that, it would hide the collapse.
+	player.got_up.connect(_show_death)
 	runner.simulation.night_noticed.connect(_notice_timer.start.bind(NOTICE_SECONDS))
 
 
@@ -99,7 +104,9 @@ func _consume(need: Survival.Need, full_message: String, missing_message: String
 	var item: ItemDefinition = simulation.consume(need)
 	if item == null:
 		build_bar.show_error(missing_message)
-	elif item.health_change < 0.0:
+		return
+	consumed.emit(need)
+	if item.health_change < 0.0:
 		build_bar.show_status("%s: %d health" % [item.display_name, roundi(item.health_change)])
 
 
@@ -148,5 +155,8 @@ func _on_player_died(lost: Dictionary[StringName, int], is_at_shelter: bool) -> 
 		parts.append("%d %s" % [lost[item_id], ItemCatalog.find(item_id).display_name.to_lower()])
 	var place: String = "at your shelter" if is_at_shelter else "where you started"
 	_lost.text = "You woke up %s.\nLost: %s" % [place, ", ".join(parts) if not parts.is_empty() else "nothing"]
+
+
+func _show_death() -> void:
 	_death.show()
 	_death_timer.start(DEATH_SECONDS)

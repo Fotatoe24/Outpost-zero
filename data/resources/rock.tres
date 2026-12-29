@@ -6,6 +6,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"mine"
+hit_effect = &"fx_stone"
 id = &"rock"
 display_name = "Rock"
 item_id = &"stone"

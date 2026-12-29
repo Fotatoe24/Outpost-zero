@@ -8,6 +8,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"chop"
+hit_effect = &"fx_wood"
 id = &"tree"
 display_name = "Tree"
 item_id = &"wood"

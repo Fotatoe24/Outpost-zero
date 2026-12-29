@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
 id = &"weather_tower"
 display_name = "Weather tower"
 tile = Vector2i(15, 111)

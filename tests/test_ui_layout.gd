@@ -280,6 +280,10 @@ func _check_survival(size: Vector2i) -> void:
 	for item: ItemDefinition in ItemCatalog.get_all():
 		lost[item.id] = 1999
 	_simulation.player_died.emit(lost, false)
+	var player: Player = _main.get_node("Entities/Player")
+	while player.animator.is_collapsing():
+		await process_frame
+	_expect((_main.get_node("Interface/SurvivalPanel") as SurvivalPanel)._death.visible, "%s: the message is there" % size)
 	await _check("%s: message after dying" % size)
 	await _save_screenshot("%d_death" % size.x)
 	(_main.get_node("Interface/SurvivalPanel") as SurvivalPanel)._death.hide()

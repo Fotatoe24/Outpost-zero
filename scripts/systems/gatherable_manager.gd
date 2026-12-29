@@ -27,6 +27,11 @@ func _ready() -> void:
 		_on_chunk_loaded(chunk)
 
 
+func shake(tile: Vector2i) -> void:
+	if _views.has(tile):
+		_views[tile].shake(runner.simulation.player_settings)
+
+
 func _update(gatherable: GatherableData.Gatherable) -> void:
 	if _views.has(gatherable.tile):
 		var is_built_on: bool = runner.simulation.buildings.get_at(gatherable.tile) != null

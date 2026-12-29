@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SheetAnimation" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sheet_animation.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player_hammer.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"hammer"
+sheet = ExtResource("2")
+frame_count = 4
+row_count = 5
+frames_per_second = 8.0
+hit_frame = 4
+hit_points = Array[Vector2]([Vector2(6, -12), Vector2(15, -9), Vector2(20, -21), Vector2(23, -31), Vector2(-9, -32)])

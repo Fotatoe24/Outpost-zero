@@ -24,3 +24,8 @@ func show_state(gatherable: GatherableData.Gatherable, can_be_seen: bool) -> voi
 		# The bottom of the image goes on the front corner of the tile.
 		var size: Vector2 = _sprite.texture.get_size()
 		_sprite.offset = Vector2(-size.x / 2.0, Grid.HALF_TILE.y - size.y)
+
+
+## Call when the player hits it.
+func shake(settings: PlayerSettings) -> void:
+	Shake.play(_sprite, settings)

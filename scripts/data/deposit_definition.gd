@@ -1,5 +1,5 @@
 class_name DepositDefinition
-extends Resource
+extends GatherTargetDefinition
 ## A resource in the ground, mined by drills or by hand. Instances live in data/deposits.
 
 @export var id: StringName

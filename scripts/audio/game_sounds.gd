@@ -6,6 +6,7 @@ extends Node
 @export var placer: BuildingPlacer
 @export var build_bar: BuildBar
 @export var survival_panel: SurvivalPanel
+@export var player: Player
 
 var _players: Dictionary[StringName, SoundPlayer] = {}
 
@@ -16,12 +17,11 @@ func _ready() -> void:
 		_players[definition.id] = SoundPlayer.new(definition)
 		add_child(_players[definition.id])
 	var simulation: Simulation = runner.simulation
-	placer.placed.connect(play.bind(&"build_place"))
+	placer.placed.connect(play.bind(&"build_place").unbind(1))
 	placer.removed.connect(play.bind(&"build_remove"))
 	build_bar.refused.connect(play.bind(&"error"))
 	survival_panel.warned.connect(play.bind(&"warning"))
-	simulation.item_gathered.connect(play.bind(&"gather").unbind(1))
-	simulation.ruin_searched.connect(play.bind(&"gather").unbind(1))
+	player.animator.struck.connect(play.bind(&"gather").unbind(2))
 	simulation.item_consumed.connect(play.bind(&"eat_drink").unbind(1))
 	simulation.player_died.connect(play.bind(&"death").unbind(2))
 	simulation.progress.completed.connect(play.bind(&"objective_done").unbind(1))

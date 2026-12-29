@@ -285,14 +285,21 @@ func consume(need: Survival.Need) -> ItemDefinition:
 
 ## Whether the player can sleep here and now by holding the gather key.
 func can_sleep() -> bool:
-	if not clock.is_night() or survival.is_losing_health():
-		return false
+	return clock.is_night() and not survival.is_losing_health() and get_near_shelter() != null
+
+
+## The nearest shelter the player stands beside, or null.
+func get_near_shelter() -> PlacedBuilding:
+	var nearest: PlacedBuilding = null
+	var nearest_distance: float = player_settings.gather_reach
 	for id: int in _heaters:
 		var building: PlacedBuilding = buildings.get_by_id(id)
 		if building.definition.is_shelter:
-			if Grid.get_distance(player_position, building.get_footprint()) <= player_settings.gather_reach:
-				return true
-	return false
+			var distance: float = Grid.get_distance(player_position, building.get_footprint())
+			if distance < nearest_distance or (nearest == null and distance == nearest_distance):
+				nearest = building
+				nearest_distance = distance
+	return nearest
 
 
 ## The tile nearest to a grid position that has nothing solid on it.

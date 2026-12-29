@@ -26,6 +26,10 @@ func _ready() -> void:
 	_update()
 
 
+func shake(ruin: RuinData.Ruin) -> void:
+	_views[ruin].shake(runner.simulation.player_settings)
+
+
 func _update() -> void:
 	for ruin: RuinData.Ruin in _views:
 		_views[ruin].show_state(ruin, runner.simulation.exploration.is_any_explored(ruin.get_footprint()))

@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
 id = &"radio_tower"
 display_name = "Radio tower"
 tile = Vector2i(112, 88)

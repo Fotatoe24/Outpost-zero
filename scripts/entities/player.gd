@@ -1,6 +1,9 @@
 class_name Player
 extends CharacterBody2D
-## Eight-direction movement, gathering, walk animation and camera zoom.
+## Eight-direction movement, gathering and camera zoom.
+
+## The player is back after dying.
+signal got_up
 
 ## Normal horizontal speed in pixels per second. Vertical movement is halved to match
 ## the 2:1 projection, which also makes diagonals follow the tile edges.
@@ -10,26 +13,30 @@ const ISOMETRIC_SCALE := Vector2(1.0, 0.5)
 const MAP_MARGIN := 0.5
 ## Going below 0.75 would show unloaded chunks (see WorldManager.LOAD_RADIUS).
 const ZOOM_LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0, 3.0]
-const WALK_FRAMES_PER_SECOND := 8.0
 
 @export var runner: SimulationRunner
 
 var _zoom_index: int = 1
-var _walk_time: float = 0.0
 ## Where the camera looks, relative to the player.
 var _camera_offset := Vector2.ZERO
 
-@onready var _sprite: Sprite2D = $Sprite2D
+@onready var animator: PlayerAnimator = $Sprite2D
 @onready var _camera: Camera2D = $Camera2D
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
 	_apply_zoom()
+	animator.setup(runner)
 	runner.simulation.player_died.connect(_on_died)
 
 
 func _physics_process(delta: float) -> void:
+	if animator.is_collapsing():
+		animator.animate(Vector2.ZERO, delta)
+		if not animator.is_collapsing():
+			_get_up()
+		return
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if not direction.is_zero_approx():
 		_look_at_offset(Vector2.ZERO)
@@ -39,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	runner.simulation.player_position = Grid.screen_to_grid(global_position)
 	runner.simulation.is_walking = not direction.is_zero_approx()
 	runner.simulation.is_gathering = Input.is_action_pressed("gather")
-	_animate(direction, delta)
+	animator.animate(direction, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,6 +72,7 @@ func get_camera_point() -> Vector2:
 func move_to(grid_position: Vector2) -> void:
 	global_position = Grid.grid_to_screen(grid_position)
 	runner.simulation.player_position = grid_position
+	animator.reset()
 	_look_at_offset(Vector2.ZERO)
 
 
@@ -92,19 +100,19 @@ func _apply_zoom() -> void:
 	_camera.zoom = Vector2.ONE * ZOOM_LEVELS[_zoom_index]
 
 
-## Sheet rows run from facing down (0) through right (2) to facing up (4).
-## Left-facing directions mirror the right-facing rows.
-func _animate(direction: Vector2, delta: float) -> void:
-	if direction.is_zero_approx():
-		_walk_time = 0.0
-		_sprite.frame_coords.x = 0
-		return
-	_walk_time += delta * runner.simulation.research.walk_speed
-	var column: int = int(_walk_time * WALK_FRAMES_PER_SECOND) % _sprite.hframes
-	var row: int = roundi(Vector2.DOWN.angle_to(Vector2(absf(direction.x), direction.y)) / -(PI / 4.0))
-	_sprite.frame_coords = Vector2i(column, row)
-	_sprite.flip_h = direction.x < 0.0
-
-
+## The simulation has already brought the player back, but here that waits until
+## the collapse has been seen.
 func _on_died(_lost: Dictionary[StringName, int], _is_at_shelter: bool) -> void:
-	move_to(runner.simulation.player_position)
+	runner.simulation.is_walking = false
+	runner.simulation.is_gathering = false
+	animator.collapse()
+
+
+func _get_up() -> void:
+	var simulation: Simulation = runner.simulation
+	var place: Vector2 = simulation.player_position
+	# Something may have been built there in the meantime.
+	if simulation.is_solid(Vector2i(place.floor())):
+		place = Vector2(simulation.find_free_tile(place)) + Vector2(0.5, 0.5)
+	move_to(place)
+	got_up.emit()

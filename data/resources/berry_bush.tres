@@ -6,6 +6,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_leaf"
 id = &"berry_bush"
 display_name = "Berry bush"
 item_id = &"food"

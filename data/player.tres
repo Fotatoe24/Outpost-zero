@@ -7,3 +7,6 @@ script = ExtResource("1")
 starting_items = Dictionary[StringName, int]({})
 reach = 3.0
 gather_reach = 1.0
+swing_seconds = 0.5
+shake_pixels = 2.0
+shake_seconds = 0.16

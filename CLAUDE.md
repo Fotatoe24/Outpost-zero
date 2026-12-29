@@ -58,6 +58,7 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Menus:** the game starts in the main menu. Esc closes what is open, and otherwise pauses. 3 save slots, and an autosave every 5 minutes, when the window closes and when leaving to the main menu (`data/saves.tres`). Overwriting a slot, loading over a running game and replacing the autosave with a new game are confirmed first.
 - **Interface:** item slots at the top left, tabs with building slots at the bottom, and a tooltip with the cost as have / need. A machine's window shows its picture, status, reason and tip, input > progress > output, bars for its rates, and Take all, Fill and Settings. Storage shows its own items and the player's. Take all takes the products, or everything if the building makes nothing.
 - **Sound:** effects are in `data/sounds`, named after their file in `assets/audio`. Machines with a `loop_sound` are heard while they work, the nearest 4 at once. Day and night ambience blend with the light (`data/audio.tres`). Volumes and fullscreen are kept in `user://settings.cfg`.
+- **Animations:** the player chops, mines, picks, hammers, eats, drinks and collapses, and hits shake the target and show splinters or sparks. A swing takes about 0.5 seconds (`swing_seconds` in `data/player.tres`), and the last hit of an item is always when it is gathered. After dying, the player gets up at the shelter once the collapse has been seen.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
 Not built yet: everything else in the design document.
@@ -129,6 +130,9 @@ Not built yet: everything else in the design document.
 - `TechnologyDefinition.requires` is drawn as lines, except for cards that cover several columns. Their `effect` says what they need. The tree scrolls.
 - `FogView` darkens the ground below everything that stands on it. Views on unexplored tiles must hide themselves.
 - `MapPicture` is the texture of the map and the minimap, with one pixel per tile. `MapView` draws it, and `MapMarker` the signs on it and in the legend.
+- `PlayerAnimator` (the player's sprite) decides what the player shows and emits `struck` for every hit, which also plays the gather sound. `ActionEffects` shows effects and shaking. Both only look at the simulation.
+- Animations are `SheetAnimation`s in `data/animations`, listed in `AnimationCatalog`. Gatherables, deposits and ruins extend `GatherTargetDefinition`, which names their animation and effect. Set both for new ones.
+- `Simulation` brings the player back at once after dying, but the `Player` node stays until `got_up`. Use `Simulation.player_position` for where the player really is.
 - All grid/screen conversion goes through `Grid`.
 - Load data resources on first use, as the catalogs do. Preloading them in scripts can run before their class has compiled, which loses their script.
 
@@ -152,6 +156,7 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_exploration.gd` checks regions, patches, every ruin, the darkness, the map and all old saves
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_menus.gd` checks save slots, the import, autosaves, settings and both menus
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_audio.gd` checks which sound each action plays, machine loops and ambience
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_animations.gd` checks that hits land when items are gathered, directions, effects, building, eating, sleeping and dying
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_ui.gd` checks the build bar's keys and tooltip, F and G, every way to move items in a machine's window, tips, and the theme's margins and fonts
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder> <width>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder. With a width (1280 or 1920) it only checks that size

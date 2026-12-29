@@ -15,6 +15,8 @@ var progress: float = 0.0
 var duration: int = 1
 ## Compared to normal.
 var speed: float = 1.0
+## Whether something was being gathered in the last tick.
+var is_busy: bool = false
 
 var _gatherables: GatherableData
 var _world_data: WorldData
@@ -45,7 +47,8 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	if not is_target_kept:
 		progress = 0.0
 		target = _find_target(position, reach)
-	if not is_active or target == NO_TILE:
+	is_busy = is_active and target != NO_TILE
+	if not is_busy:
 		progress = 0.0
 		return &""
 	if _ruins.can_search(target):
@@ -75,7 +78,19 @@ func get_target_ruin() -> RuinData.Ruin:
 	return _ruins.get_at(target)
 
 
+## How what is on a tile looks when it is gathered. Null if nothing is there.
+func get_target_definition(tile: Vector2i) -> GatherTargetDefinition:
+	var ruin: RuinData.Ruin = _ruins.get_at(tile)
+	if ruin != null:
+		return ruin.definition
+	var gatherable: GatherableData.Gatherable = _gatherables.get_at(tile)
+	if gatherable != null:
+		return gatherable.definition
+	return _world_data.get_deposit_under(Rect2i(tile, Vector2i.ONE))
+
+
 func reset() -> void:
+	is_busy = false
 	progress = 0.0
 	target = NO_TILE
 

@@ -1,5 +1,5 @@
 class_name GatherableDefinition
-extends Resource
+extends GatherTargetDefinition
 ## Something on the ground the player gathers by hand, such as a tree. Each one
 ## takes one tile. Instances live in data/resources.
 

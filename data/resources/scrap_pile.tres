@@ -6,6 +6,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
 id = &"scrap_pile"
 display_name = "Scrap pile"
 item_id = &"scrap"

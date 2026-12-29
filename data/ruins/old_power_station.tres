@@ -5,6 +5,8 @@
 
 [resource]
 script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
 id = &"old_power_station"
 display_name = "Old power station"
 tile = Vector2i(76, 16)
