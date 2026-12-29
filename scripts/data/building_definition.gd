@@ -33,6 +33,9 @@ extends Resource
 ## 0 if it is not a belt.
 @export var belt_tiles_per_second: float = 0.0
 @export var belt_items_per_tile: int = 0
+## Sheets for corners: (direction in, direction out) -> sheet with `frame_count`
+## frames. Directions are the way items travel, as rotation numbers.
+@export var corner_sprites: Dictionary[Vector2i, Texture2D] = {}
 
 @export_group("Power")
 @export var power_use_kw: int = 0

@@ -28,6 +28,8 @@ var _machines: Dictionary[int, MachineState]
 var _links: Array[Link] = []
 ## Machine ID -> belts leading away from it, in ID order.
 var _outputs: Dictionary[int, Array] = {}
+## Belt ID -> direction items arrive in, for belts that are corners.
+var _corner_entries: Dictionary[int, int] = {}
 var _is_outdated: bool = false
 
 
@@ -39,6 +41,14 @@ func _init(buildings: BuildingData, machines: Dictionary[int, MachineState]) -> 
 ## Call when buildings are added, removed or rotated.
 func invalidate() -> void:
 	_is_outdated = true
+
+
+## If a belt is a corner, the direction items arrive in. Otherwise -1. A corner
+## is fed by exactly one belt, from the side, and by nothing from behind.
+func get_corner_entry(id: int) -> int:
+	if _is_outdated:
+		_connect()
+	return _corner_entries.get(id, -1)
 
 
 func tick() -> void:
@@ -130,6 +140,7 @@ func _connect() -> void:
 		link.feeders.clear()
 	_links.clear()
 	_outputs.clear()
+	_corner_entries.clear()
 	var by_id: Dictionary[int, Link] = {}
 	for id: int in belts:
 		var link := Link.new()
@@ -152,6 +163,13 @@ func _connect() -> void:
 			if not _outputs.has(behind.id):
 				_outputs[behind.id] = []
 			_outputs[behind.id].append(link)
+
+	for id: int in by_id:
+		var link: Link = by_id[id]
+		if link.feeders.size() == 1 and link.source == null:
+			var entry: int = link.feeders[0].belt.building.rotation
+			if entry != link.belt.building.rotation:
+				_corner_entries[id] = entry
 
 	var visited: Dictionary[Link, bool] = {}
 	for first: Link in by_id.values():

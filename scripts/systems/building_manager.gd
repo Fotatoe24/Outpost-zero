@@ -103,7 +103,7 @@ func _show(building: PlacedBuilding) -> void:
 	var parent: Node2D = solid_parent if building.definition.solid else floor_parent
 	parent.add_child(view)
 	var simulation: Simulation = runner.simulation
-	view.setup(building, simulation.machines.get(building.id), simulation.belts.belts.get(building.id))
+	view.setup(building, simulation.machines.get(building.id), simulation.belts)
 	_views[building.id] = view
 
 

@@ -1,10 +1,18 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/conveyor_down_right.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/conveyor_down_left.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/conveyor_up_left.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/sprites/conveyor_up_right.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_down_right_to_down_left.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_down_right_to_up_right.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_down_left_to_up_left.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_down_left_to_down_right.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_up_left_to_up_right.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_up_left_to_down_left.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_up_right_to_down_right.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/sprites/conveyor_corner_up_right_to_up_left.png" id="13"]
 
 [resource]
 script = ExtResource("1")
@@ -16,3 +24,13 @@ frame_count = 4
 solid = false
 belt_tiles_per_second = 1.0
 belt_items_per_tile = 2
+corner_sprites = Dictionary[Vector2i, Texture2D]({
+Vector2i(0, 1): ExtResource("6"),
+Vector2i(0, 3): ExtResource("7"),
+Vector2i(1, 2): ExtResource("8"),
+Vector2i(1, 0): ExtResource("9"),
+Vector2i(2, 3): ExtResource("10"),
+Vector2i(2, 1): ExtResource("11"),
+Vector2i(3, 0): ExtResource("12"),
+Vector2i(3, 2): ExtResource("13")
+})

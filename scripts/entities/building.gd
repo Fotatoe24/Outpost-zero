@@ -10,6 +10,10 @@ var placed: PlacedBuilding
 ## At most one of these is set.
 var _machine: MachineState
 var _belt: BeltState
+
+var _belts: BeltSystem
+## Direction items arrive in if this is a corner belt, or -1.
+var _corner_entry: int = -1
 var _working: bool = false
 var _animation_time: float = 0.0
 
@@ -17,13 +21,16 @@ var _animation_time: float = 0.0
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
-func setup(building: PlacedBuilding, machine: MachineState, belt: BeltState) -> void:
+func setup(building: PlacedBuilding, machine: MachineState, belts: BeltSystem) -> void:
 	placed = building
 	_machine = machine
-	_belt = belt
+	_belts = belts
+	_belt = belts.belts.get(building.id)
 	var definition: BuildingDefinition = building.definition
 	position = Grid.get_footprint_center(building.get_footprint())
-	show_on_sprite(_sprite, definition, building.rotation)
+	if _belt != null:
+		_corner_entry = belts.get_corner_entry(building.id)
+	_update_sprite()
 	if definition.solid:
 		var shape := ConvexPolygonShape2D.new()
 		shape.points = Grid.get_footprint_outline(definition.footprint)
@@ -35,18 +42,33 @@ func setup(building: PlacedBuilding, machine: MachineState, belt: BeltState) -> 
 ## Only displays the simulation's state, and never changes it.
 func _process(delta: float) -> void:
 	var working: bool = _is_working()
-	if working != _working:
+	var corner_entry: int = _belts.get_corner_entry(placed.id) if _belt != null else -1
+	if working != _working or corner_entry != _corner_entry:
+		if working != _working:
+			_animation_time = 0.0
 		_working = working
-		_animation_time = 0.0
-		show_on_sprite(_sprite, placed.definition, placed.rotation, working)
+		_corner_entry = corner_entry
+		_update_sprite()
 	if working:
 		_animation_time += delta
-		_sprite.frame = int(_animation_time * FRAMES_PER_SECOND) % _sprite.hframes
+		# Belts share one clock, so the arrows of neighboring belts line up.
+		var time: float = _animation_time if _belt == null else Time.get_ticks_msec() / 1000.0
+		_sprite.frame = int(time * FRAMES_PER_SECOND) % _sprite.hframes
 
 
 ## Call after the building's rotation changed.
 func update_rotation() -> void:
-	show_on_sprite(_sprite, placed.definition, placed.rotation, _working)
+	_corner_entry = _belts.get_corner_entry(placed.id) if _belt != null else -1
+	_update_sprite()
+
+
+func _update_sprite() -> void:
+	var definition: BuildingDefinition = placed.definition
+	if _corner_entry >= 0:
+		var sheet: Texture2D = definition.corner_sprites[Vector2i(_corner_entry, placed.rotation)]
+		_show_sheet(_sprite, definition, sheet, definition.frame_count)
+	else:
+		show_on_sprite(_sprite, definition, placed.rotation, _working)
 
 
 func _is_working() -> bool:
@@ -75,9 +97,18 @@ static func show_on_sprite(
 	sprite: Sprite2D, definition: BuildingDefinition, rotation_index: int, working: bool = false
 ) -> void:
 	var use_working_sheet: bool = working and definition.working_sprite != null
+	if use_working_sheet:
+		_show_sheet(sprite, definition, definition.working_sprite, definition.working_frame_count)
+	else:
+		_show_sheet(sprite, definition, definition.sprites[rotation_index], definition.frame_count)
+
+
+static func _show_sheet(
+	sprite: Sprite2D, definition: BuildingDefinition, sheet: Texture2D, frame_count: int
+) -> void:
 	sprite.frame = 0
-	sprite.texture = definition.working_sprite if use_working_sheet else definition.sprites[rotation_index]
-	sprite.hframes = definition.working_frame_count if use_working_sheet else definition.frame_count
+	sprite.texture = sheet
+	sprite.hframes = frame_count
 	sprite.centered = false
 	var frame_size: Vector2 = sprite.get_rect().size
 	var front_corner: Vector2 = Grid.get_footprint_outline(definition.footprint)[2]
