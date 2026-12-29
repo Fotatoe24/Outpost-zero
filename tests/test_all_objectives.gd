@@ -12,12 +12,17 @@ const CAMPFIRE := Vector2i(62, 62)
 const COLLECTOR := Vector2i(65, 60)
 const SHELTER := Vector2i(67, 64)
 const BESIDE_SHELTER := Vector2i(66, 64)
+## Supplies the farm and the purifier, which supply the shelter.
+const SUPPLY_COLLECTOR := Vector2i(70, 62)
+const PURIFIER := Vector2i(68, 62)
+const FARM := Vector2i(66, 67)
 const COAL_DRILL := Vector2i(66, 57)
 const IRON_DRILLS: Array[Vector2i] = [Vector2i(58, 61), Vector2i(58, 63), Vector2i(56, 64)]
 
 ## The first night comes when it comes, and ore that piled up during it can be
-## enough for the last objective, so these may be done early.
-const MAYBE_EARLY: Array[StringName] = [&"survive_night", &"ingots_per_minute"]
+## enough for six ingots per minute. Water is also purified before a crop is ripe.
+## So these may be done early.
+const MAYBE_EARLY: Array[StringName] = [&"survive_night", &"ingots_per_minute", &"convey_clean_water"]
 
 ## IDs in the order they were completed.
 var _completed: Array[StringName] = []
@@ -29,7 +34,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_time_limit_seconds = 2400
+	_time_limit_seconds = 3000
 	await _start_game()
 	_simulation.progress.completed.connect(
 		func(objective: ObjectiveDefinition) -> void:
@@ -66,8 +71,8 @@ func _run() -> void:
 	_check(7)
 	# Ten wood keep the campfire going until after the night.
 	await _use(CAMPFIRE, 0, "_insert_buttons")
-	# 12 components, so 24 ingots, in batches that fit the smelter.
-	for batch: int in [10, 10, 4]:
+	# 13 components, so 26 ingots, in batches that fit the smelter.
+	for batch: int in [10, 10, 6]:
 		await _mine(&"iron_ore", batch)
 		await _go_home()
 		await _use(SMELTER, 0, "_insert_buttons")
@@ -120,6 +125,29 @@ func _run() -> void:
 	await _drag_conveyors([Vector2i(60, 63), Vector2i(61, 63)])
 	await _wait_until_done(16)
 	_check(16)
+	await _gather(&"wood", 65)
+	await _gather(&"stone", 40)
+	await _gather(&"scrap", 40)
+	# From here the build bar doesn't cover the farm.
+	await _walk_to(Vector2i(65, 69))
+	await _build(&"farm", FARM)
+	_check(17)
+	await _build(&"water_purifier", PURIFIER)
+	_check(18)
+	await _build(&"water_collector", SUPPLY_COLLECTOR)
+	await _drag_conveyors([SUPPLY_COLLECTOR + Vector2i.LEFT, PURIFIER])
+	await _drag_conveyors([PURIFIER + Vector2i.DOWN, SHELTER + Vector2i.RIGHT])
+	await _drag_conveyors([SUPPLY_COLLECTOR + Vector2i.DOWN, Vector2i(70, 67), Vector2i(67, 67)])
+	await _drag_conveyors([Vector2i(67, 66), Vector2i(67, 65)])
+	await _walk_to(BESIDE_SHELTER)
+	_eats_by_hand = false
+	await _press(KEY_T)
+	await _wait_until_done(19)
+	await _wait_until_done(20)
+	_check(20)
+	await _wait_until_done(21)
+	await _press(KEY_T)
+	_check(21)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():

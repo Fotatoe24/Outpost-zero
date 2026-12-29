@@ -8,7 +8,7 @@ signal building_selected(definition: BuildingDefinition)
 const STATUS_SECONDS := 3.0
 const ICON_WIDTH := 64
 const SELECTED_COLOR := Color("ffd84a")
-const BUTTON_SIZE := Vector2(120.0, 148.0)
+const BUTTON_SIZE := Vector2(156.0, 148.0)
 const COST_ICON_SIZE := 25.0
 const COST_HEIGHT := 32.0
 const CATEGORY_NAMES: Dictionary[BuildingDefinition.Category, String] = {

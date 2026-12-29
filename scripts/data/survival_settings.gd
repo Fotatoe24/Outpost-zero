@@ -28,6 +28,12 @@ extends Resource
 ## Eating and drinking is refused above this, so that nothing is wasted.
 @export var refuse_above: int = 95
 
+@export_group("Shelter supplies")
+## Tiles from a shelter within which the player uses its supplies.
+@export var supply_reach: float = 8.0
+## Food and water below this are filled up from the supplies.
+@export var supply_below: int = 50
+
 @export_group("Sleep and death")
 @export var sleep_speed: int = 10
 ## How fast needs drop during sleep, compared to normal.

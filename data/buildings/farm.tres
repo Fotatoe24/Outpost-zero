@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_0.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_1.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_2.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/farm_3.png" id="5"]
+[ext_resource type="Resource" path="res://data/recipes/grow_food.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+id = &"farm"
+display_name = "Farm"
+category = 3
+footprint = Vector2i(2, 2)
+cost = Dictionary[StringName, int]({
+&"wood": 20,
+&"stone": 10
+})
+solid = true
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+growth_sprites = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+recipe = ExtResource("6")
+input_capacity = 10
+output_capacity = 10

@@ -24,6 +24,8 @@ static var _light_texture: GradientTexture2D
 ## Direction items arrive in if this is a corner belt, or -1.
 var _corner_entry: int = -1
 var _working: bool = false
+## Index of the growth sprite shown, or 0 if it has none.
+var _growth_stage: int = 0
 var _animation_time: float = 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
@@ -40,6 +42,7 @@ func setup(building: PlacedBuilding, simulation: Simulation) -> void:
 	position = Grid.get_footprint_center(building.get_footprint())
 	if _belt != null:
 		_corner_entry = _belts.get_corner_entry(building.id)
+	_growth_stage = _get_growth_stage()
 	_update_sprite()
 	if definition.light_radius > 0.0:
 		_create_light()
@@ -56,11 +59,13 @@ func _process(delta: float) -> void:
 	_update_night()
 	var working: bool = _is_working()
 	var corner_entry: int = _belts.get_corner_entry(placed.id) if _belt != null else -1
-	if working != _working or corner_entry != _corner_entry:
+	var growth_stage: int = _get_growth_stage()
+	if working != _working or corner_entry != _corner_entry or growth_stage != _growth_stage:
 		if working != _working:
 			_animation_time = 0.0
 		_working = working
 		_corner_entry = corner_entry
+		_growth_stage = growth_stage
 		_update_sprite()
 	if working:
 		_animation_time += delta
@@ -74,7 +79,7 @@ func _update_night() -> void:
 	var darkness: float = _clock.get_darkness() if _light != null or placed.definition.night_sprite != null else 0.0
 	if _light != null:
 		_light.color = Color.WHITE.lerp(LIGHT_COLOR, darkness)
-		_light.visible = darkness > 0.0 and (_machine == null or _is_working())
+		_light.visible = darkness > 0.0 and (_machine == null or _machine.is_running())
 	if placed.definition.night_sprite != null and (darkness > 0.5) != _is_night:
 		_is_night = darkness > 0.5
 		_update_sprite()
@@ -115,8 +120,20 @@ func _update_sprite() -> void:
 		_show_sheet(_sprite, definition, sheet, definition.frame_count)
 	elif _is_night:
 		_show_sheet(_sprite, definition, definition.night_sprite, 1)
+	elif not definition.growth_sprites.is_empty():
+		_show_sheet(_sprite, definition, definition.growth_sprites[_growth_stage], 1)
 	else:
 		show_on_sprite(_sprite, definition, placed.rotation, _working)
+
+
+## A crop that has no room to go stays on the field, fully grown.
+func _get_growth_stage() -> int:
+	var stages: int = placed.definition.growth_sprites.size()
+	if stages == 0:
+		return 0
+	if _machine.status == MachineState.Status.OUTPUT_FULL:
+		return stages - 1
+	return _machine.progress * stages / _machine.duration
 
 
 func _is_working() -> bool:

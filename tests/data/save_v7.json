@@ -1,0 +1,149 @@
+{
+	"version": 7,
+	"next_id": 6,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "shelter",
+			"x": 67,
+			"y": 64,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 2,
+			"type": "water_collector",
+			"x": 70,
+			"y": 62,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 3,
+			"type": "conveyor",
+			"x": 66,
+			"y": 64,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 4,
+			"type": "campfire",
+			"x": 62,
+			"y": 62,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 5,
+			"type": "storage",
+			"x": 64,
+			"y": 60,
+			"rotation": 0,
+			"free": true
+		}
+	],
+	"machines": [
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+				"water": 10
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 4,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 5,
+			"input": {
+
+			}
+		}
+	],
+	"belts": [
+		{
+			"id": 3,
+			"items": [],
+			"last_feeder": 0
+		}
+	],
+	"second_ticks": 0,
+	"gatherables": [],
+	"player_inventory": {
+		"wood": 24,
+		"food": 5,
+		"water": 3
+	},
+	"progress": {
+		"counts": {
+			"built_shelter": 1,
+			"built_water_collector": 1,
+			"built_conveyor": 1,
+			"built_campfire": 1,
+			"built_storage": 1,
+			"gathered_wood": 30,
+			"made_water": 10,
+			"survived_night": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_campfire",
+			"build_shelter",
+			"build_water_collector",
+			"gather_wood",
+			"survive_night"
+		],
+		"seen_items": [
+			"food",
+			"water",
+			"wood"
+		]
+	},
+	"clock": 7000,
+	"survival": {
+		"health": 36000000,
+		"food": 8000000,
+		"water": 3000000,
+		"warmth": 36000000
+	},
+	"surviving_night": false
+}

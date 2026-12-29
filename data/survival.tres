@@ -22,3 +22,5 @@ sleep_speed = 10
 sleep_need_rate = 0.5
 respawn_needs = 50
 lost_percent = 20
+supply_reach = 8.0
+supply_below = 50

@@ -150,7 +150,13 @@ func _build_factory() -> void:
 	_place(&"smelter", Vector2i(70, 70)).input.add(&"iron_ore", 10)
 	_place(&"campfire", Vector2i(68, 62)).input.add(&"wood", 10)
 	_place(&"water_collector", Vector2i(68, 64)).output.add(&"water", 10)
-	_simulation.place_building(BuildingCatalog.find(&"shelter"), Vector2i(58, 66), 0)
+	var shelter: MachineState = _place(&"shelter", Vector2i(58, 66))
+	shelter.input.add(&"food", 10)
+	shelter.input.add(&"clean_water", 10)
+	_place(&"farm", Vector2i(67, 66)).input.add(&"water", 10)
+	_place(&"farm", Vector2i(70, 66)).output.add(&"food", 10)
+	_place(&"water_purifier", Vector2i(64, 61)).input.add(&"water", 10)
+	_place(&"water_purifier", Vector2i(66, 61))
 
 
 func _place(id: StringName, tile: Vector2i) -> MachineState:
@@ -201,7 +207,8 @@ func _find_cut_off_text(control: Node, area: Rect2, problems: Array[String]) -> 
 			problems.append("text cut off: %s" % (child as Label).text)
 		if child is Button and (child as Button).get_minimum_size().x > (child as Button).size.x + 1.0:
 			problems.append("button too narrow: %s" % (child as Button).text)
-		_find_cut_off_text(child, area, problems)
+		# What a cost row holds must stay on its own button.
+		_find_cut_off_text(child, (child as Button).get_global_rect() if child is Button else area, problems)
 
 
 func _save_screenshot(file_name: String) -> void:

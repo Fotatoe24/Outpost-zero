@@ -1,14 +1,16 @@
 class_name ObjectiveProgress
 extends RefCounted
 ## Counts what the player and the factory have done since the start of the game,
-## and which objectives that completes. Counters never go down, and completed
-## objectives stay completed, so the order doesn't matter.
+## and which objectives that completes. Counters never go down, except those that
+## are set. Completed objectives stay completed, so the order doesn't matter.
 
 signal completed(objective: ObjectiveDefinition)
 ## Everything was replaced by a saved state.
 signal replaced
 
 const SURVIVED_NIGHT := &"survived_night"
+## Game minutes in a row in which the player ate and drank nothing by hand.
+const HANDS_FREE_MINUTES := &"hands_free_minutes"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
 ## Items the player has had at least once.
@@ -71,8 +73,14 @@ func add(counter: StringName, amount: int = 1) -> void:
 			ticks.append(_tick)
 		while _tick - ticks[0] >= MINUTE_TICKS:
 			ticks.pop_front()
-	for objective: ObjectiveDefinition in _complete_reached():
-		completed.emit(objective)
+	_announce_reached()
+
+
+## For counters that can start over.
+func set_count(counter: StringName, amount: int) -> void:
+	if _counts.get(counter, 0) != amount:
+		_counts[counter] = amount
+		_announce_reached()
 
 
 ## The first objective that isn't done, or null after the last one.
@@ -181,6 +189,11 @@ func _read_names(names: Variant, into: Dictionary[StringName, bool]) -> bool:
 			return false
 		into[StringName(id)] = true
 	return true
+
+
+func _announce_reached() -> void:
+	for objective: ObjectiveDefinition in _complete_reached():
+		completed.emit(objective)
 
 
 func _complete_reached() -> Array[ObjectiveDefinition]:

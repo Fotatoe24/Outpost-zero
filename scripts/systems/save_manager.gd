@@ -9,7 +9,8 @@ extends RefCounted
 ## 5: adds gatherables that aren't full, and which buildings were free.
 ## 6: adds objective progress and which inputs came by conveyor.
 ## 7: adds the time and the player's needs.
-const VERSION := 7
+## 8: adds shelter supplies and the time without eating or drinking by hand.
+const VERSION := 8
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -67,6 +68,9 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		contents["clock"] = 0.0
 		contents["surviving_night"] = false
 		contents["survival"] = _get_full_needs()
+	if version < 8:
+		contents["hands_free_ticks"] = 0.0
+		contents["supplied_needs"] = []
 
 
 static func _get_full_needs() -> Dictionary:

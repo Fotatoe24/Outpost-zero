@@ -25,6 +25,8 @@ enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
 ## Sheet shown while working. If empty, the normal sheet is animated instead.
 @export var working_sprite: Texture2D
 @export var working_frame_count: int = 1
+## Shown one after another over a production cycle, if set.
+@export var growth_sprites: Array[Texture2D] = []
 ## Shown at night, if set.
 @export var night_sprite: Texture2D
 ## Tiles lit at night, while working if it is a machine. 0 for no light.
@@ -48,6 +50,9 @@ enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
 @export var gives_warmth: bool = false
 ## The player can sleep beside it, and comes back here after dying.
 @export var is_shelter: bool = false
+## Item ID -> how many it holds for the player, who uses them automatically. It
+## refuses all other items.
+@export var supply_capacity: Dictionary[StringName, int] = {}
 
 @export_group("Belt")
 ## 0 if it is not a belt.
@@ -76,6 +81,11 @@ func is_belt() -> bool:
 	return belt_tiles_per_second > 0.0
 
 
+## Whether it only keeps items.
+func is_storage() -> bool:
+	return storage_capacity > 0 or not supply_capacity.is_empty()
+
+
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
-	return recipe != null or is_drill() or storage_capacity > 0
+	return recipe != null or is_drill() or is_storage()

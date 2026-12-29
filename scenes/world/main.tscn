@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="16"]
 [ext_resource type="Script" path="res://scripts/entities/day_night_view.gd" id="17"]
 [ext_resource type="PackedScene" path="res://scenes/ui/survival_panel.tscn" id="18"]
+[ext_resource type="Script" path="res://scripts/entities/supply_icon_view.gd" id="19"]
 
 [node name="Main" type="Node2D"]
 
@@ -74,6 +75,11 @@ script = ExtResource("12")
 runner = NodePath("../SimulationRunner")
 world_manager = NodePath("../WorldManager")
 
+[node name="SupplyIcons" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player")]
+script = ExtResource("19")
+runner = NodePath("../SimulationRunner")
+player = NodePath("../Entities/Player")
+
 [node name="BuildingPlacer" type="Node2D" parent="." node_paths=PackedStringArray("building_manager", "build_bar", "tile_highlight", "range_outline")]
 script = ExtResource("5")
 building_manager = NodePath("../BuildingManager")
@@ -86,7 +92,7 @@ range_outline = NodePath("../PowerRangeOutline")
 [node name="DayNightView" type="CanvasModulate" parent="." node_paths=PackedStringArray("runner", "always_bright")]
 script = ExtResource("17")
 runner = NodePath("../SimulationRunner")
-always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../BuildingPlacer")]
+always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../SupplyIcons"), NodePath("../BuildingPlacer")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

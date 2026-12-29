@@ -10,6 +10,8 @@ const KEYS: Dictionary[Vector2i, Array] = {
 
 var _time_limit_seconds: int = 1200
 var _failures: int = 0
+## Turned off to leave eating and drinking to the shelter.
+var _eats_by_hand: bool = true
 var _ticks: int = 0
 var _held: Array = []
 var _main: Node
@@ -124,6 +126,8 @@ func _choose(definition: BuildingDefinition) -> void:
 
 ## Eats and drinks when needed, if the player has something.
 func _look_after_player() -> void:
+	if not _eats_by_hand:
+		return
 	var inventory: Inventory = _simulation.player_inventory
 	if _simulation.survival.get_value(Survival.Need.FOOD) < 60.0 and inventory.get_count(&"food") > 0:
 		await _press(KEY_1)

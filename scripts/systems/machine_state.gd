@@ -25,7 +25,7 @@ var duration: int = 0
 
 ## Item ID -> how many of the inputs came by conveyor. Those are used up first.
 var conveyed_input: Dictionary[StringName, int] = {}
-## Whether every input of the last completed cycle came by conveyor.
+## Whether the inputs used last all came by conveyor.
 var was_conveyor_fed: bool = false
 
 ## ID of the belt that last took a product, so that belts take turns.
@@ -54,7 +54,7 @@ func _init(p_building: PlacedBuilding, deposit: DepositDefinition) -> void:
 	building = p_building
 	definition = building.definition
 	if is_storage():
-		input = Inventory.new(definition.storage_capacity)
+		input = Inventory.new(definition.storage_capacity, definition.supply_capacity)
 		output = input
 		return
 	input = Inventory.new(definition.input_capacity)
@@ -72,11 +72,20 @@ func _init(p_building: PlacedBuilding, deposit: DepositDefinition) -> void:
 
 
 func is_storage() -> bool:
-	return definition.storage_capacity > 0
+	return definition.is_storage()
 
 
 func is_generator() -> bool:
 	return definition.power_output_kw > 0
+
+
+## Whether its light and warmth are on. Buildings that only keep items always are.
+func is_running() -> bool:
+	return is_storage() or status == Status.WORKING
+
+
+func uses_inputs_gradually() -> bool:
+	return definition.recipe != null and definition.recipe.uses_inputs_gradually
 
 
 ## Whether it makes items at all. Generators and campfires only burn some.
@@ -93,7 +102,7 @@ func has_products() -> bool:
 func accepts(item_id: StringName) -> bool:
 	if definition.hand_loaded:
 		return false
-	return (is_storage() or consumes.has(item_id)) and input.has_space_for(1)
+	return (is_storage() or consumes.has(item_id)) and input.has_space_for_item(item_id)
 
 
 ## What stops the machine, leaving power aside. WORKING means nothing does.
@@ -106,7 +115,7 @@ func get_readiness() -> Status:
 	if produced > 0 and not output.has_space_for(produced):
 		return Status.IDLE if definition.fills_up else Status.OUTPUT_FULL
 	for item_id: StringName in consumes:
-		if input.get_count(item_id) < consumes[item_id]:
+		if input.get_count(item_id) < (1 if uses_inputs_gradually() else consumes[item_id]):
 			return Status.IDLE if definition.hand_loaded else Status.NO_INPUT
 	return Status.WORKING
 
@@ -142,19 +151,38 @@ func tick() -> bool:
 	stopped_ticks = 0
 	history.record(BUSY, 1)
 	progress += 1
+	if uses_inputs_gradually():
+		_use_inputs_due()
 	if progress < duration:
 		return false
 	progress = 0
 	history.record(CYCLES, 1)
-	was_conveyor_fed = not consumes.is_empty()
-	for item_id: StringName in consumes:
-		var conveyed: int = conveyed_input.get(item_id, 0)
-		was_conveyor_fed = was_conveyor_fed and conveyed >= consumes[item_id]
-		conveyed_input[item_id] = maxi(conveyed - consumes[item_id], 0)
-		input.remove(item_id, consumes[item_id])
+	if not uses_inputs_gradually():
+		_use_inputs(consumes)
 	for item_id: StringName in produces:
 		output.add(item_id, produces[item_id])
 	return true
+
+
+## Uses what is due at this point of the cycle, the last of it at the end.
+func _use_inputs_due() -> void:
+	var due: Dictionary[StringName, int] = {}
+	for item_id: StringName in consumes:
+		var amount: int = consumes[item_id]
+		var used: int = progress * amount / duration - (progress - 1) * amount / duration
+		if used > 0:
+			due[item_id] = used
+	if not due.is_empty():
+		_use_inputs(due)
+
+
+func _use_inputs(amounts: Dictionary[StringName, int]) -> void:
+	was_conveyor_fed = not amounts.is_empty()
+	for item_id: StringName in amounts:
+		var conveyed: int = conveyed_input.get(item_id, 0)
+		was_conveyor_fed = was_conveyor_fed and conveyed >= amounts[item_id]
+		conveyed_input[item_id] = maxi(conveyed - amounts[item_id], 0)
+		input.remove(item_id, amounts[item_id])
 
 
 func copy_from(other: MachineState) -> void:

@@ -3,7 +3,7 @@ extends Control
 ## The player's items, the objective, the simulation speed and whether building
 ## is free.
 
-const ICON_SIZE := 34.0
+const ICON_SIZE := 32.0
 
 @export var runner: SimulationRunner
 @export var overview: FactoryOverview
@@ -23,7 +23,7 @@ func _ready() -> void:
 		_icons[item.id] = ItemIcon.new(item, ICON_SIZE)
 		_items.add_child(_icons[item.id])
 		var count := Label.new()
-		count.custom_minimum_size.x = 42.0
+		count.custom_minimum_size.x = 40.0
 		_items.add_child(count)
 		_counts[item.id] = count
 	runner.simulation.player_inventory.changed.connect(_update_items)

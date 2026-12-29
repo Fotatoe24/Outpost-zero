@@ -13,6 +13,14 @@ static func get_max_cycles(machine: MachineState) -> float:
 	return 60.0 * Simulation.TICKS_PER_SECOND / machine.duration
 
 
+## Cycles per minute in the measured time. Recipes that take longer than that are
+## counted by the time they worked, or else the rate would jump up and down.
+static func get_cycles(machine: MachineState) -> float:
+	if _is_long(machine):
+		return float(machine.history.get_total(MachineState.BUSY)) / machine.duration
+	return machine.history.get_total(MachineState.CYCLES)
+
+
 ## Share of the measured time spent working, from 0 to 1.
 static func get_busy_share(machine: MachineState) -> float:
 	var ticks: int = machine.history.seconds * Simulation.TICKS_PER_SECOND
@@ -24,7 +32,7 @@ static func get_busy_share(machine: MachineState) -> float:
 static func is_stopped(machine: MachineState) -> bool:
 	if machine.stopped_ticks < STOP_DELAY_SECONDS * Simulation.TICKS_PER_SECOND:
 		return false
-	return machine.status != MachineState.Status.NO_INPUT or not machine.history.has_any(MachineState.CYCLES)
+	return machine.status != MachineState.Status.NO_INPUT or not _has_worked(machine)
 
 
 ## Items that some machine can make or use, in display order.
@@ -40,18 +48,18 @@ static func get_machine_items() -> Array[ItemDefinition]:
 
 
 ## Amount of an item all current machines made in the last minute.
-static func get_total_made(simulation: Simulation, item_id: StringName) -> int:
-	var total: int = 0
+static func get_total_made(simulation: Simulation, item_id: StringName) -> float:
+	var total: float = 0.0
 	for machine: MachineState in simulation.machines.values():
-		total += machine.history.get_total(MachineState.CYCLES) * machine.produces.get(item_id, 0)
+		total += get_cycles(machine) * machine.produces.get(item_id, 0)
 	return total
 
 
 ## Amount of an item all current machines used in the last minute.
-static func get_total_used(simulation: Simulation, item_id: StringName) -> int:
-	var total: int = 0
+static func get_total_used(simulation: Simulation, item_id: StringName) -> float:
+	var total: float = 0.0
 	for machine: MachineState in simulation.machines.values():
-		total += machine.history.get_total(MachineState.CYCLES) * machine.consumes.get(item_id, 0)
+		total += get_cycles(machine) * machine.consumes.get(item_id, 0)
 	return total
 
 
@@ -87,6 +95,13 @@ static func explain(simulation: Simulation, machine: MachineState) -> String:
 	return ""
 
 
+## How many minutes a shelter's supplies of an item last while awake.
+static func get_supply_minutes(simulation: Simulation, shelter: MachineState, item: ItemDefinition) -> float:
+	var settings: SurvivalSettings = simulation.survival_settings
+	var seconds: float = item.food / 100.0 * settings.food_seconds + item.water / 100.0 * settings.water_seconds
+	return shelter.input.get_count(item.id) * seconds / 60.0
+
+
 ## Formats a rate without needless decimals.
 static func format_rate(per_minute: float) -> String:
 	return "%s/min" % String.num(per_minute, 1).trim_suffix(".0")
@@ -106,7 +121,7 @@ static func _explain_no_input(machine: MachineState) -> String:
 	var item_id: StringName = _get_scarcest_input(machine)
 	var needed: float = machine.consumes[item_id] * get_max_cycles(machine)
 	var text: String = "Waiting for %s" % _get_item_name(item_id)
-	if not machine.history.is_complete():
+	if _is_long(machine) or not machine.history.is_complete():
 		return "%s: needs %s" % [text, format_rate(needed)]
 	var getting: int = machine.history.get_total(MachineState.get_delivery_key(item_id))
 	if getting >= needed:
@@ -131,7 +146,7 @@ static func _get_scarcest_input(machine: MachineState) -> StringName:
 
 static func _explain_output_full(machine: MachineState) -> String:
 	var item_name: String = _get_item_name(machine.produces.keys()[0])
-	if machine.history.has_any(MachineState.CYCLES):
+	if _has_worked(machine):
 		return "Output full: %s isn't being taken away fast enough" % item_name
 	return "Output full: nothing is taking %s away" % item_name
 
@@ -160,6 +175,16 @@ static func _explain_slow(machine: MachineState) -> String:
 		MachineState.Status.OUTPUT_FULL:
 			return "Slow: output was full for %s" % duration
 	return ""
+
+
+## Whether one cycle takes longer than the time that is measured.
+static func _is_long(machine: MachineState) -> bool:
+	return machine.duration > RateHistory.WINDOW_SECONDS * Simulation.TICKS_PER_SECOND
+
+
+## Whether it completed something in the measured time, or was busy with it.
+static func _has_worked(machine: MachineState) -> bool:
+	return machine.history.has_any(MachineState.BUSY if _is_long(machine) else MachineState.CYCLES)
 
 
 static func _get_item_name(item_id: StringName) -> String:

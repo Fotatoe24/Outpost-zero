@@ -22,3 +22,7 @@ night_sprite = ExtResource("3")
 gives_warmth = true
 is_shelter = true
 light_radius = 4.0
+supply_capacity = Dictionary[StringName, int]({
+&"food": 10,
+&"clean_water": 10
+})

@@ -9,6 +9,8 @@ extends RefCounted
 signal player_died(lost: Dictionary[StringName, int], is_at_shelter: bool)
 ## Shortly before the first night.
 signal night_noticed
+## The player ate or drank something from a shelter.
+signal supply_used(item: ItemDefinition)
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -42,10 +44,16 @@ var _power := PowerSolver.new()
 var _second_ticks: int = 0
 ## IDs of buildings that can keep the player warm.
 var _heaters: Dictionary[int, bool] = {}
+## IDs of buildings that hold supplies for the player.
+var _suppliers: Dictionary[int, bool] = {}
 ## Whether the player has been alive since nightfall.
 var _is_surviving_night: bool = false
 ## After sleeping, the gather key does nothing until it is released.
 var _is_key_spent: bool = false
+## Ticks since the player last ate or drank by hand, or died, and the needs that
+## shelters supplied since then.
+var _hands_free_ticks: int = 0
+var _supplied_needs: Dictionary[Survival.Need, bool] = {}
 
 
 func _init(p_world_data: WorldData) -> void:
@@ -86,6 +94,8 @@ func tick() -> void:
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 	gatherables.tick(buildings, _is_player_on)
 	survival.tick(clock.is_night(), _is_warm(), is_sleeping)
+	_use_supplies()
+	_count_hands_free()
 	if survival.is_dead():
 		_respawn_player()
 	_second_ticks += 1
@@ -167,13 +177,10 @@ func can_consume(need: Survival.Need) -> bool:
 
 ## Eats or drinks one item. Returns what it was, or null if there is none.
 func consume(need: Survival.Need) -> ItemDefinition:
-	for item: ItemDefinition in ItemCatalog.get_all():
-		var amount: float = item.food if need == Survival.Need.FOOD else item.water
-		if amount > 0.0 and player_inventory.remove(item.id, 1) == 1:
-			survival.change(need, amount)
-			survival.change_health_by_item(item.health_change)
-			return item
-	return null
+	var item: ItemDefinition = _consume_from(player_inventory, need)
+	if item != null:
+		_restart_hands_free()
+	return item
 
 
 ## Whether the player can sleep here and now by holding the gather key.
@@ -232,6 +239,12 @@ func to_dictionary() -> Dictionary:
 	saved["clock"] = clock.ticks
 	saved["survival"] = survival.to_dictionary()
 	saved["surviving_night"] = _is_surviving_night
+	saved["hands_free_ticks"] = _hands_free_ticks
+	var supplied: Array[String] = []
+	for need: Survival.Need in Survival.NAMES:
+		if _supplied_needs.has(need):
+			supplied.append(Survival.NAMES[need])
+	saved["supplied_needs"] = supplied
 	return saved
 
 
@@ -252,6 +265,8 @@ func load_dictionary(saved: Dictionary) -> bool:
 	clock.ticks = loaded.clock.ticks
 	survival.copy_from(loaded.survival)
 	_is_surviving_night = loaded._is_surviving_night
+	_hands_free_ticks = loaded._hands_free_ticks
+	_supplied_needs = loaded._supplied_needs
 	is_sleeping = false
 	progress.copy_from(loaded.progress)
 	player_inventory.copy_from(loaded.player_inventory)
@@ -269,7 +284,7 @@ func _read(saved: Dictionary) -> bool:
 	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or saved_ticks >= TICKS_PER_SECOND:
 		return false
 	_second_ticks = int(saved_ticks)
-	if not _read_survival(saved):
+	if not _read_survival(saved) or not _read_hands_free(saved):
 		return false
 	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
 		return false
@@ -287,6 +302,20 @@ func _read_survival(saved: Dictionary) -> bool:
 	clock.ticks = int(saved_clock)
 	_is_surviving_night = is_surviving
 	return survival.read(saved.get("survival"))
+
+
+func _read_hands_free(saved: Dictionary) -> bool:
+	var saved_ticks: Variant = saved.get("hands_free_ticks")
+	var supplied: Variant = saved.get("supplied_needs")
+	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or not supplied is Array:
+		return false
+	_hands_free_ticks = int(saved_ticks)
+	for need_name: Variant in supplied:
+		var need: Variant = Survival.NAMES.find_key(need_name) if need_name is String else null
+		if need == null:
+			return false
+		_supplied_needs[need] = true
+	return true
 
 
 ## For saves from before version 6, which didn't count anything.
@@ -370,11 +399,69 @@ func _update_sleep() -> void:
 
 func _is_warm() -> bool:
 	for id: int in _heaters:
-		if not machines.has(id) or machines[id].status == MachineState.Status.WORKING:
+		if not machines.has(id) or machines[id].is_running():
 			var footprint: Rect2i = buildings.get_by_id(id).get_footprint()
 			if Grid.get_distance(player_position, footprint) <= survival_settings.warmth_reach:
 				return true
 	return false
+
+
+## Uses up one item for a need, the healthiest first. Null if there is none.
+func _consume_from(inventory: Inventory, need: Survival.Need) -> ItemDefinition:
+	var best: ItemDefinition = null
+	for item: ItemDefinition in ItemCatalog.get_all():
+		var amount: float = item.food if need == Survival.Need.FOOD else item.water
+		if amount > 0.0 and inventory.get_count(item.id) > 0:
+			if best == null or item.health_change > best.health_change:
+				best = item
+	if best != null:
+		inventory.remove(best.id, 1)
+		survival.change(need, best.food if need == Survival.Need.FOOD else best.water)
+		survival.change_health_by_item(best.health_change)
+	return best
+
+
+## Eats and drinks from the nearest shelter that has something.
+func _use_supplies() -> void:
+	for need: Survival.Need in [Survival.Need.FOOD, Survival.Need.WATER]:
+		if survival.get_value(need) >= survival_settings.supply_below:
+			continue
+		for shelter: MachineState in _get_supplies_in_reach():
+			var item: ItemDefinition = _consume_from(shelter.input, need)
+			if item != null:
+				_supplied_needs[need] = true
+				supply_used.emit(item)
+				break
+
+
+## Nearest first.
+func _get_supplies_in_reach() -> Array[MachineState]:
+	var shelters: Array[MachineState] = []
+	var distances: Dictionary[MachineState, float] = {}
+	for id: int in _suppliers:
+		var distance: float = Grid.get_distance(player_position, machines[id].building.get_footprint())
+		if distance <= survival_settings.supply_reach:
+			shelters.append(machines[id])
+			distances[machines[id]] = distance
+	shelters.sort_custom(func(a: MachineState, b: MachineState) -> bool: return distances[a] < distances[b])
+	return shelters
+
+
+## A whole day only counts once shelters supplied both food and water in it, so
+## that ignoring all needs for that long isn't enough.
+func _count_hands_free() -> void:
+	_hands_free_ticks += 1
+	var minutes: int = _hands_free_ticks / (60 * TICKS_PER_SECOND)
+	if not _supplied_needs.has(Survival.Need.FOOD) or not _supplied_needs.has(Survival.Need.WATER):
+		var day_minutes: int = roundi((survival_settings.day_seconds + survival_settings.night_seconds) / 60.0)
+		minutes = mini(minutes, day_minutes - 1)
+	progress.set_count(ObjectiveProgress.HANDS_FREE_MINUTES, minutes)
+
+
+func _restart_hands_free() -> void:
+	_hands_free_ticks = 0
+	_supplied_needs.clear()
+	progress.set_count(ObjectiveProgress.HANDS_FREE_MINUTES, 0)
 
 
 ## Buildings and time are not affected.
@@ -386,6 +473,7 @@ func _respawn_player() -> void:
 			lost[item_id] = amount
 			player_inventory.remove(item_id, amount)
 	survival.set_all(survival_settings.respawn_needs)
+	_restart_hands_free()
 	_is_surviving_night = false
 	is_sleeping = false
 	gathering.reset()
@@ -413,6 +501,8 @@ func _on_building_added(building: PlacedBuilding) -> void:
 	belts.invalidate()
 	if building.definition.gives_warmth:
 		_heaters[building.id] = true
+	if not building.definition.supply_capacity.is_empty():
+		_suppliers[building.id] = true
 	if building.definition.is_belt():
 		belts.belts[building.id] = BeltState.new(building)
 	if building.definition.holds_items():
@@ -424,6 +514,7 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	_power.invalidate()
 	belts.invalidate()
 	_heaters.erase(building.id)
+	_suppliers.erase(building.id)
 	machines.erase(building.id)
 	belts.belts.erase(building.id)
 

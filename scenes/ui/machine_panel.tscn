@@ -18,7 +18,7 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -500.0
-offset_top = 80.0
+offset_top = 71.0
 offset_right = -8.0
 grow_horizontal = 0
 
@@ -31,6 +31,7 @@ theme_override_constants/margin_bottom = 8
 
 [node name="Layout" type="VBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
+theme_override_constants/separation = 0
 
 [node name="Header" type="HBoxContainer" parent="Panel/Margin/Layout"]
 layout_mode = 2
@@ -65,6 +66,10 @@ show_percentage = false
 custom_minimum_size = Vector2(0, 15)
 
 [node name="Rate" type="Label" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Supplies" type="Label" parent="Panel/Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 

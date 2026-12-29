@@ -1,18 +1,21 @@
 class_name Inventory
 extends RefCounted
-## Item counts with an optional limit on the total.
+## Item counts with an optional limit, either on the total or for each item.
 
 signal changed
 
 const UNLIMITED := -1
 
 var capacity: int
+## Item ID -> limit. If not empty, no other items are allowed.
+var item_limits: Dictionary[StringName, int] = {}
 
 var _counts: Dictionary[StringName, int] = {}
 
 
-func _init(p_capacity: int = UNLIMITED) -> void:
+func _init(p_capacity: int = UNLIMITED, p_item_limits: Dictionary[StringName, int] = {}) -> void:
 	capacity = p_capacity
+	item_limits = p_item_limits
 
 
 func get_count(item_id: StringName) -> int:
@@ -39,10 +42,19 @@ func has_space_for(amount: int) -> bool:
 	return capacity == UNLIMITED or get_total() + amount <= capacity
 
 
+## Whether one more of this item fits.
+func has_space_for_item(item_id: StringName) -> bool:
+	if not item_limits.is_empty():
+		return get_count(item_id) < item_limits.get(item_id, 0)
+	return has_space_for(1)
+
+
 ## Adds as many as fit and returns how many that was.
 func add(item_id: StringName, amount: int) -> int:
 	var added: int = amount
-	if capacity != UNLIMITED:
+	if not item_limits.is_empty():
+		added = clampi(item_limits.get(item_id, 0) - get_count(item_id), 0, amount)
+	elif capacity != UNLIMITED:
 		added = clampi(capacity - get_total(), 0, amount)
 	if added > 0:
 		_counts[item_id] = get_count(item_id) + added
@@ -95,6 +107,8 @@ func read(saved: Variant) -> bool:
 		if not key is String or ItemCatalog.find(key) == null:
 			return false
 		if not JsonValues.is_whole_number(amount) or amount < 1:
+			return false
+		if not item_limits.is_empty() and not item_limits.has(StringName(key)):
 			return false
 		counts[StringName(key)] = int(amount)
 	_counts = counts

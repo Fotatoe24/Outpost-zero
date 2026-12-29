@@ -34,6 +34,7 @@ var _rows: Array[ItemRow] = []
 @onready var _reason: Label = %Reason
 @onready var _rate: Label = %Rate
 @onready var _busy: Label = %Busy
+@onready var _supplies: Label = %Supplies
 @onready var _power: Label = %Power
 @onready var _network: Label = %Network
 @onready var _scroll: ScrollContainer = %Scroll
@@ -91,6 +92,7 @@ func _open(machine: MachineState) -> void:
 	_network.visible = machine.is_generator()
 	_rate.visible = not machine.is_storage()
 	_busy.visible = not machine.is_storage()
+	_supplies.visible = not definition.supply_capacity.is_empty()
 	if machine.is_generator():
 		_power.text = "Supplies %d kW within %d tiles" % [definition.power_output_kw, definition.power_range]
 		range_outline.show_range(machine.building.get_footprint(), definition.power_range)
@@ -107,7 +109,9 @@ func _create_rows() -> void:
 		row.queue_free()
 	_rows.clear()
 	for item: ItemDefinition in ItemCatalog.get_all():
-		if _machine.is_storage() or _machine.consumes.has(item.id):
+		var limits: Dictionary[StringName, int] = _machine.input.item_limits
+		var is_stored: bool = _machine.is_storage() and (limits.is_empty() or limits.has(item.id))
+		if is_stored or _machine.consumes.has(item.id):
 			_add_row(item, _machine.input, true)
 		if _machine.produces.has(item.id):
 			_add_row(item, _machine.output, false)
@@ -127,7 +131,9 @@ func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool) -> void:
 
 
 func _refresh() -> void:
-	if _machine.is_storage():
+	if not _machine.definition.supply_capacity.is_empty():
+		_refresh_supplies()
+	elif _machine.is_storage():
 		_status.text = "Holding %d / %d items" % [_machine.input.get_total(), _machine.input.capacity]
 		_status.modulate = IDLE_COLOR
 	else:
@@ -154,6 +160,19 @@ func _refresh() -> void:
 		row.refresh()
 
 
+func _refresh_supplies() -> void:
+	var simulation: Simulation = runner.simulation
+	_status.text = "Used automatically within %d tiles" % simulation.survival_settings.supply_reach
+	_status.modulate = IDLE_COLOR
+	var lines: Array[String] = []
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if _machine.input.item_limits.has(item.id):
+			var amount: String = "%d / %d" % [_machine.input.get_count(item.id), _machine.input.item_limits[item.id]]
+			var minutes: float = Diagnostics.get_supply_minutes(simulation, _machine, item)
+			lines.append("%s: %s, lasts %d min" % [item.display_name, amount, int(minutes)])
+	_supplies.text = "\n".join(lines)
+
+
 ## Generators and campfires show what they burn, since they make no items.
 func _refresh_rates() -> void:
 	var history: RateHistory = _machine.history
@@ -163,7 +182,7 @@ func _refresh_rates() -> void:
 		amount += count
 	_rate.text = "%s: %s of %s" % [
 		"%s burned" % ItemCatalog.find(items.keys()[0]).display_name if not _machine.has_output() else "Output",
-		Diagnostics.format_rate(history.get_total(MachineState.CYCLES) * amount),
+		Diagnostics.format_rate(Diagnostics.get_cycles(_machine) * amount),
 		Diagnostics.format_rate(Diagnostics.get_max_cycles(_machine) * amount),
 	]
 	_busy.text = "Busy: %d%%" % roundi(Diagnostics.get_busy_share(_machine) * 100.0)

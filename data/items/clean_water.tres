@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_clean_water.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"clean_water"
+display_name = "Clean water"
+icon = ExtResource("2")
+water = 35.0

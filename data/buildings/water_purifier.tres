@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/water_purifier_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/water_purifier_on.png" id="3"]
+[ext_resource type="Resource" path="res://data/recipes/purify_water.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_purifier"
+display_name = "Water Purifier"
+category = 3
+footprint = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"stone": 10,
+&"scrap": 5,
+&"mechanical_component": 1
+})
+solid = true
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+working_sprite = ExtResource("3")
+working_frame_count = 4
+recipe = ExtResource("4")
+input_capacity = 10
+output_capacity = 10
+power_use_kw = 10

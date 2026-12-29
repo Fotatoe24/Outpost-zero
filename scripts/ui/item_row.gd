@@ -39,7 +39,7 @@ func _ready() -> void:
 func refresh() -> void:
 	_count.text = "%s: %d" % [_item.display_name, _machine_items.get_count(_item.id)]
 	for button: Button in _insert_buttons:
-		button.disabled = _player_items.get_count(_item.id) == 0 or not _machine_items.has_space_for(1)
+		button.disabled = _player_items.get_count(_item.id) == 0 or not _machine_items.has_space_for_item(_item.id)
 	for button: Button in _take_buttons:
 		button.disabled = _machine_items.get_count(_item.id) == 0
 
