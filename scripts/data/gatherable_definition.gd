@@ -13,6 +13,9 @@ extends Resource
 @export var return_seconds: float = 300.0
 ## How common it is, relative to the others.
 @export var share: int = 1
+## For types added later, which have a share of 0: chance per tile that is still
+## free, in tenths of a percent. This leaves the older ones where they were.
+@export var added_chance: int = 0
 ## Variants, chosen per tile.
 @export var sprites: Array[Texture2D] = []
 ## Shown while empty. If not set, nothing is.

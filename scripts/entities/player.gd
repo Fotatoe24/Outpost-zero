@@ -26,6 +26,7 @@ var _camera_offset := Vector2.ZERO
 
 func _ready() -> void:
 	_apply_zoom()
+	runner.simulation.player_died.connect(_on_died)
 
 
 func _physics_process(delta: float) -> void:
@@ -36,6 +37,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	global_position = Grid.clamp_to_map(global_position, MAP_MARGIN)
 	runner.simulation.player_position = Grid.screen_to_grid(global_position)
+	runner.simulation.is_walking = not direction.is_zero_approx()
 	runner.simulation.is_gathering = Input.is_action_pressed("gather")
 	_animate(direction, delta)
 
@@ -95,3 +97,8 @@ func _animate(direction: Vector2, delta: float) -> void:
 	var row: int = roundi(Vector2.DOWN.angle_to(Vector2(absf(direction.x), direction.y)) / -(PI / 4.0))
 	_sprite.frame_coords = Vector2i(column, row)
 	_sprite.flip_h = direction.x < 0.0
+
+
+func _on_died(_lost: Dictionary[StringName, int], _is_at_shelter: bool) -> void:
+	global_position = Grid.grid_to_screen(runner.simulation.player_position)
+	_look_at_offset(Vector2.ZERO)

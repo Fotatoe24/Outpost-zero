@@ -9,6 +9,7 @@
 script = ExtResource("1")
 id = &"generator"
 display_name = "Generator"
+category = 2
 footprint = Vector2i(1, 1)
 cost = Dictionary[StringName, int]({
 &"stone": 10,

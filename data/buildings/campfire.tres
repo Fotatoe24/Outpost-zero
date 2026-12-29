@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/campfire_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/campfire_on.png" id="3"]
+[ext_resource type="Resource" path="res://data/recipes/burn_wood.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"campfire"
+display_name = "Campfire"
+category = 3
+footprint = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"wood": 10,
+&"stone": 5
+})
+solid = true
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+working_sprite = ExtResource("3")
+working_frame_count = 4
+recipe = ExtResource("4")
+input_capacity = 10
+hand_loaded = true
+gives_warmth = true
+light_radius = 5.0

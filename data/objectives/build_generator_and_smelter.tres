@@ -19,6 +19,6 @@ amount = 1
 script = ExtResource("1")
 id = &"build_generator_and_smelter"
 title = "Build a generator and a smelter"
-hint = "Click them below. Place them within 6 tiles."
+hint = "Click Power and Production. Place within 6 tiles."
 goals = Array[ExtResource("2")]([SubResource("1"), SubResource("2")])
 old_save_buildings = Array[StringName]([&"built_generator", &"built_smelter"])

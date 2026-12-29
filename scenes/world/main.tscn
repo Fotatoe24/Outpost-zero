@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://scripts/systems/gatherable_manager.gd" id="14"]
 [ext_resource type="Script" path="res://scripts/entities/gather_target_view.gd" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/ui/controls_panel.tscn" id="16"]
+[ext_resource type="Script" path="res://scripts/entities/day_night_view.gd" id="17"]
+[ext_resource type="PackedScene" path="res://scenes/ui/survival_panel.tscn" id="18"]
 
 [node name="Main" type="Node2D"]
 
@@ -81,6 +83,11 @@ range_outline = NodePath("../PowerRangeOutline")
 
 [node name="Sprite2D" type="Sprite2D" parent="BuildingPlacer"]
 
+[node name="DayNightView" type="CanvasModulate" parent="." node_paths=PackedStringArray("runner", "always_bright")]
+script = ExtResource("17")
+runner = NodePath("../SimulationRunner")
+always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../BuildingPlacer")]
+
 [node name="Interface" type="CanvasLayer" parent="."]
 
 [node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("6")]
@@ -89,6 +96,10 @@ runner = NodePath("../../SimulationRunner")
 [node name="Hud" parent="Interface" node_paths=PackedStringArray("runner", "overview") instance=ExtResource("9")]
 overview = NodePath("../FactoryOverview")
 runner = NodePath("../../SimulationRunner")
+
+[node name="SurvivalPanel" parent="Interface" node_paths=PackedStringArray("runner", "build_bar") instance=ExtResource("18")]
+runner = NodePath("../../SimulationRunner")
+build_bar = NodePath("../BuildBar")
 
 [node name="FactoryOverview" parent="Interface" node_paths=PackedStringArray("runner", "player") instance=ExtResource("13")]
 runner = NodePath("../../SimulationRunner")

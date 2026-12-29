@@ -2,9 +2,13 @@ class_name BuildingDefinition
 extends Resource
 ## Describes one type of building. Instances live in data/buildings.
 
+enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
+
 ## Written to save files, so never change it once released.
 @export var id: StringName
 @export var display_name: String
+## Where it is found in the build bar.
+@export var category: Category = Category.PRODUCTION
 ## Size in tiles.
 @export var footprint := Vector2i.ONE
 ## Solid buildings block the player.
@@ -21,6 +25,10 @@ extends Resource
 ## Sheet shown while working. If empty, the normal sheet is animated instead.
 @export var working_sprite: Texture2D
 @export var working_frame_count: int = 1
+## Shown at night, if set.
+@export var night_sprite: Texture2D
+## Tiles lit at night, while working if it is a machine. 0 for no light.
+@export var light_radius: float = 0.0
 
 @export_group("Production")
 @export var recipe: RecipeDefinition
@@ -32,6 +40,14 @@ extends Resource
 @export var storage_capacity: int = 0
 ## Belts neither load nor empty it, and waiting for input is not a problem.
 @export var hand_loaded: bool = false
+## Being full is normal for it and not a problem.
+@export var fills_up: bool = false
+
+@export_group("Survival")
+## Keeps the player warm, while working if it is a machine.
+@export var gives_warmth: bool = false
+## The player can sleep beside it, and comes back here after dying.
+@export var is_shelter: bool = false
 
 @export_group("Belt")
 ## 0 if it is not a belt.

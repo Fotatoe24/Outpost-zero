@@ -8,6 +8,7 @@ const PATHS: Array[String] = [
 	"res://data/resources/tree.tres",
 	"res://data/resources/rock.tres",
 	"res://data/resources/scrap_pile.tres",
+	"res://data/resources/berry_bush.tres",
 ]
 
 static var _definitions: Array[GatherableDefinition] = []

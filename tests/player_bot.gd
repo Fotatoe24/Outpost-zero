@@ -31,6 +31,7 @@ func _start_game() -> void:
 
 func _gather(item_id: StringName, amount: int) -> void:
 	while _simulation.player_inventory.get_count(item_id) < amount:
+		await _look_after_player()
 		var is_wanted := func(tile: Vector2i) -> bool:
 			for next: Vector2i in Grid.DIRECTIONS:
 				var found: GatherableData.Gatherable = _simulation.gatherables.get_at(tile + next)
@@ -114,9 +115,24 @@ func _hold_keys(keys: Array) -> void:
 	_held = keys.duplicate()
 
 
-func _build(id: StringName, tile: Vector2i) -> void:
+## Clicks a building's category and then the building.
+func _choose(definition: BuildingDefinition) -> void:
 	var bar: BuildBar = _main.get_node("Interface/BuildBar")
-	await _click(bar._buttons[BuildingCatalog.find(id)].get_global_rect().get_center())
+	await _click(bar._category_buttons[definition.category].get_global_rect().get_center())
+	await _click(bar._buttons[definition].get_global_rect().get_center())
+
+
+## Eats and drinks when needed, if the player has something.
+func _look_after_player() -> void:
+	var inventory: Inventory = _simulation.player_inventory
+	if _simulation.survival.get_value(Survival.Need.FOOD) < 60.0 and inventory.get_count(&"food") > 0:
+		await _press(KEY_1)
+	if _simulation.survival.get_value(Survival.Need.WATER) < 60.0 and inventory.get_count(&"water") > 0:
+		await _press(KEY_2)
+
+
+func _build(id: StringName, tile: Vector2i) -> void:
+	await _choose(BuildingCatalog.find(id))
 	await _click_tile(tile)
 	await _press(KEY_ESCAPE)
 
@@ -134,8 +150,7 @@ func _use(tile: Vector2i, row: int, buttons: String) -> void:
 
 ## Holds the mouse button from the first tile through all the others.
 func _drag_conveyors(tiles: Array[Vector2i]) -> void:
-	var bar: BuildBar = _main.get_node("Interface/BuildBar")
-	await _click(bar._buttons[BuildingCatalog.find(&"conveyor")].get_global_rect().get_center())
+	await _choose(BuildingCatalog.find(&"conveyor"))
 	await _move_mouse(root.get_canvas_transform() * Grid.tile_to_screen(tiles[0]))
 	_set_mouse_button(true)
 	await _wait(3)
@@ -202,6 +217,7 @@ func _wait(frames: int) -> void:
 func _wait_until(condition: Callable) -> void:
 	var last_tick: int = _ticks + 180 * 60
 	while not condition.call() and _ticks < last_tick:
+		await _look_after_player()
 		await _wait(1)
 
 
@@ -215,7 +231,7 @@ func _is_in_time() -> bool:
 
 
 func _report(what: String) -> void:
-	print("%4d s  %s" % [_ticks / 60, what])
+	print("%4d s  %s" % [_simulation.clock.ticks / Simulation.TICKS_PER_SECOND, what])
 
 
 func _expect(condition: bool, description: String) -> void:

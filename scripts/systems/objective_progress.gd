@@ -8,6 +8,7 @@ signal completed(objective: ObjectiveDefinition)
 ## Everything was replaced by a saved state.
 signal replaced
 
+const SURVIVED_NIGHT := &"survived_night"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
 ## Items the player has had at least once.

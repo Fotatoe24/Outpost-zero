@@ -9,6 +9,7 @@
 script = ExtResource("1")
 id = &"smelter"
 display_name = "Smelter"
+category = 0
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({
 &"stone": 20,
@@ -23,3 +24,4 @@ recipe = ExtResource("4")
 input_capacity = 10
 output_capacity = 10
 power_use_kw = 30
+light_radius = 3.0

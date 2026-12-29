@@ -12,6 +12,6 @@ amount = 1
 script = ExtResource("1")
 id = &"convey_ingots"
 title = "Deliver ingots to storage by conveyor"
-hint = "Drag conveyors from smelter to storage. R rotates."
+hint = "Click Logistics. Drag from smelter to storage."
 goals = Array[ExtResource("2")]([SubResource("1")])
 old_save_buildings = Array[StringName]([&"built_smelter", &"built_conveyor", &"built_storage"])

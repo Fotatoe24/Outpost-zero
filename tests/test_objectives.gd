@@ -28,6 +28,15 @@ var _actions: Dictionary[StringName, Callable] = {
 		_build(simulation, &"workbench", Vector2i(65, 65)).input.add(&"iron_ingot", 6)
 		_run_ticks(simulation, 310),
 	&"build_iron_drill": func(simulation: Simulation) -> void: _build(simulation, &"drill", Vector2i(57, 61)),
+	&"build_campfire": func(simulation: Simulation) -> void: _build(simulation, &"campfire", Vector2i(65, 65)),
+	&"build_water_collector": func(simulation: Simulation) -> void:
+		_build(simulation, &"water_collector", Vector2i(65, 65)),
+	&"build_shelter": func(simulation: Simulation) -> void: _build(simulation, &"shelter", Vector2i(65, 65)),
+	&"survive_night": func(simulation: Simulation) -> void:
+		while not simulation.clock.is_nightfall():
+			simulation.tick()
+		while simulation.clock.is_night():
+			simulation.tick(),
 	&"convey_ore": func(simulation: Simulation) -> void:
 		_power(simulation)
 		_build(simulation, &"drill", Vector2i(57, 61))
@@ -56,6 +65,11 @@ var _actions: Dictionary[StringName, Callable] = {
 
 
 func _initialize() -> void:
+	# Needs are tested elsewhere and would only get in the way here.
+	var survival: SurvivalSettings = load("res://data/survival.tres")
+	survival.food_seconds = 1e12
+	survival.water_seconds = 1e12
+	survival.warmth_seconds = 1e12
 	_test_each_alone()
 	_test_any_order()
 	_test_limits()
@@ -69,7 +83,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 12 and _actions.size() == 12, "12 objectives, all tested")
+	_expect(all.size() == 16 and _actions.size() == 16, "16 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -98,7 +112,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 12
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 16
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 
@@ -144,7 +158,7 @@ func _test_limits() -> void:
 
 
 func _test_ingots_per_minute() -> void:
-	var objective: ObjectiveDefinition = ObjectiveCatalog.get_all()[11]
+	var objective: ObjectiveDefinition = ObjectiveCatalog.get_all().back()
 	var key: StringName = ObjectiveProgress.get_conveyor_fed_key(&"iron_ingot")
 	for gap: int in [100, 119, 120, 121]:
 		var progress := ObjectiveProgress.new()
@@ -242,6 +256,11 @@ func _test_old_saves() -> void:
 	var version_4: Array[StringName] = version_5.slice(2)
 	_check_old_save("res://tests/data/save_v4.json", version_4)
 
+	# From version 6 on, saves say themselves what is done, whatever the order.
+	var version_6: Array[StringName] = version_5.duplicate()
+	version_6.append(&"convey_ingots")
+	_check_old_save("res://tests/data/save_v6.json", version_6)
+
 	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/save_v4.json"))
 	for version: int in [3, 2, 1]:
 		var contents: Dictionary = original.duplicate(true)
@@ -322,11 +341,13 @@ func _test_interface() -> void:
 	await _wait(170)
 	_expect(panel._title.text.begins_with("Done"), "still there after 2.8 s")
 	await _wait(20)
-	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "Objective 2 of 12", "then the next one")
+	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "Objective 2 of 16", "then the next one")
 	simulation.progress.add(&"gathered_stone", 12)
 	simulation.progress.add(&"gathered_scrap", 4)
 	simulation.progress.add(&"built_workbench")
-	await _wait(200)
+	simulation.progress.add(&"built_campfire")
+	simulation.progress.add(&"built_water_collector")
+	await _wait(3 * 185)
 	_expect(panel._amounts.text == "Stone 12/30, Scrap 4/15", "both amounts, counted before it was shown")
 
 	await _press(KEY_O)
@@ -362,9 +383,9 @@ func _test_interface() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		for goal: ObjectiveGoal in objective.goals:
 			simulation.progress.add(goal.counter, goal.amount)
-	await _wait(12 * 185)
+	await _wait(16 * 185)
 	_expect(panel._title.text == "Your factory runs itself", "after the last one")
-	_write(JSON.parse_string(_to_text(_create())).merged({"version": 6.0}))
+	_write(JSON.parse_string(_to_text(_create())).merged({"version": 7.0}))
 	(main.get_node("BuildingManager") as BuildingManager).save_path = SAVE_PATH
 	await _press(KEY_F9)
 	_expect(panel._title.text == "Gather 20 wood", "loading a new game starts over")

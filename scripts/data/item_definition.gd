@@ -6,3 +6,9 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var icon: Texture2D
+
+@export_group("When eaten or drunk")
+@export var food: float = 0.0
+@export var water: float = 0.0
+## Negative if it is unhealthy.
+@export var health_change: float = 0.0

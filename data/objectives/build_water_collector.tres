@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+counter = &"built_water_collector"
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"build_water_collector"
+title = "Build a Water Collector"
+hint = "Gather scrap with E. Then click Survival below."
+goals = Array[ExtResource("2")]([SubResource("1")])

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SurvivalSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/survival_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_seconds = 420.0
+night_seconds = 180.0
+fade_seconds = 60.0
+night_notice_seconds = 60.0
+food_seconds = 900.0
+water_seconds = 600.0
+warmth_seconds = 120.0
+warmth_recovery_seconds = 60.0
+warmth_reach = 5.0
+health_seconds = 120.0
+health_recovery_seconds = 300.0
+recover_above = 30
+warning_at = 25
+refuse_above = 95
+sleep_speed = 10
+sleep_need_rate = 0.5
+respawn_needs = 50
+lost_percent = 20

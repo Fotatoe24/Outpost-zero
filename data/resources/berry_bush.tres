@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GatherableDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gatherable_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bush_berries.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bush_empty.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"berry_bush"
+display_name = "Berry bush"
+item_id = &"food"
+amount = 3
+seconds_per_item = 0.5
+return_seconds = 300.0
+share = 0
+added_chance = 18
+sprites = Array[Texture2D]([ExtResource("2")])
+empty_sprite = ExtResource("3")

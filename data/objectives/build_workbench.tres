@@ -12,6 +12,6 @@ amount = 1
 script = ExtResource("1")
 id = &"build_workbench"
 title = "Build a Workbench"
-hint = "Click Workbench below, then click a free tile."
+hint = "Click Production, then Workbench, then a free tile."
 goals = Array[ExtResource("2")]([SubResource("1")])
 old_save_buildings = Array[StringName]([&"built_workbench"])

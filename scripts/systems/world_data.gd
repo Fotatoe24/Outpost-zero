@@ -23,6 +23,8 @@ const DEPOSIT_CLEARANCE := 2
 const GATHERABLE_CHANCE := 43
 ## Picked for having plenty of everything near the start.
 const LAYOUT_SEED := 68
+## For types with an added chance.
+const ADDED_SEED := 1008
 
 ## Tile -> index into GatherableCatalog, and sprite variant. Never changes.
 var gatherables: Dictionary[Vector2i, Vector2i] = {}
@@ -91,16 +93,29 @@ func _scatter_gatherables() -> void:
 	var clear_areas: Array[Rect2i] = [Rect2i(START_TILE, Vector2i.ONE).grow(START_CLEARANCE)]
 	for patch: Rect2i in PATCHES:
 		clear_areas.append(patch.grow(DEPOSIT_CLEARANCE))
+	for tile: Vector2i in _find_free_tiles(clear_areas, GATHERABLE_CHANCE, LAYOUT_SEED * 3 + 1):
+		gatherables[tile] = _choose_gatherable(tile)
+	var definitions: Array[GatherableDefinition] = GatherableCatalog.get_all()
+	for index: int in definitions.size():
+		var chance: int = definitions[index].added_chance
+		for tile: Vector2i in _find_free_tiles(clear_areas, chance, ADDED_SEED + index):
+			gatherables[tile] = Vector2i(index, 0)
+
+
+## Random tiles outside the clear areas, away from gatherables and each other.
+func _find_free_tiles(clear_areas: Array[Rect2i], chance: int, salt: int) -> Array[Vector2i]:
+	var found: Dictionary[Vector2i, bool] = {}
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
-		if Grid.hash_tile(tile, LAYOUT_SEED * 3 + 1) % 1000 >= GATHERABLE_CHANCE:
+		if chance == 0 or Grid.hash_tile(tile, salt) % 1000 >= chance:
 			continue
 		if clear_areas.any(func(area: Rect2i) -> bool: return area.has_point(tile)):
 			continue
 		var is_next_to_other: bool = false
 		for neighbor: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, Vector2i.ONE).grow(1)):
-			is_next_to_other = is_next_to_other or gatherables.has(neighbor)
+			is_next_to_other = is_next_to_other or gatherables.has(neighbor) or found.has(neighbor)
 		if not is_next_to_other:
-			gatherables[tile] = _choose_gatherable(tile)
+			found[tile] = true
+	return found.keys()
 
 
 func _choose_gatherable(tile: Vector2i) -> Vector2i:

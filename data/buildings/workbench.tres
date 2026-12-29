@@ -8,6 +8,7 @@
 script = ExtResource("1")
 id = &"workbench"
 display_name = "Workbench"
+category = 0
 footprint = Vector2i(1, 1)
 solid = true
 cost = Dictionary[StringName, int]({

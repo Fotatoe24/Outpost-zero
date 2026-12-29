@@ -17,28 +17,32 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench) and 2 (objectives, clearer UI) are complete.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI) and 3 (day and night, basic survival) are complete.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
-- **Gathering:** trees, rocks and scrap piles (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
-- **Buildings:** drill and smelter (2x2), Workbench, storage, generator and conveyor (1x1). Definitions, including costs, are in `data/buildings`.
+- **Day and night:** 10 minutes of game time, 7 of day from 06:00 and 3 of night from 22:48. Working smelters, lit campfires and shelters give light.
+- **Survival:** health, food, water and warmth, 0 to 100. All balance values are in `data/survival.tres`. Warmth drops only at night, more than 5 tiles from a lit campfire or a shelter. A need at 0 drains health. Death costs 20% of carried items and never harms buildings.
+- **Gathering:** trees, rocks, scrap piles and berry bushes (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
+- **Buildings:** drill and smelter (2x2), Workbench, storage, generator, conveyor, campfire and Water Collector (1x1), shelter (2x2). The build bar sorts them by `category`. Definitions, including costs, are in `data/buildings`.
 - **Costs:** paid from the player's inventory and refunded in full on removal. Buildings placed with free building refund nothing.
 - **Workbench:** 2 iron ingots into 1 Mechanical Component, no power, loaded and emptied by hand only (`hand_loaded`).
+- **Survival buildings:** campfires burn 1 wood per minute and are loaded by hand. Water Collectors make 1 untreated water per 20 seconds without power. The player sleeps beside a shelter at night at 10x speed, and comes back to the newest one after dying.
 - **Production:** drills mine the deposit they stand on, smelters turn iron ore into ingots, generators burn coal. Recipes are in `data/recipes`.
 - **Power:** generators with coal and overlapping ranges form one network. In a shortage, the oldest buildings (lowest IDs) are served first.
 - **Conveyors:** 1 tile per second, 2 items per tile, with corners, side joins and queues. Machines only load belts that point directly away from them.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
-- **Objectives:** 12 steps in `data/objectives`, from gathering wood to 6 ingots per minute from conveyor-delivered ore. Everything counts from the start of the game and in any order, and completed ones stay completed.
+- **Objectives:** 16 steps in `data/objectives`, from gathering wood to 6 ingots per minute from conveyor-delivered ore. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
-Not built yet: survival, research, and everything else in the design document.
+Not built yet: farms, water purifiers (their sprites are ready), research, and everything else in the design document.
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | WASD or arrow keys | Walk (also returns the camera to the player) |
-| E (hold) | Gather from the nearest tree, rock, scrap pile or deposit |
+| E (hold) | Gather from the nearest tree, rock, scrap pile, berry bush or deposit, or sleep beside a shelter at night |
+| 1 / 2 | Eat / drink |
 | Mouse wheel | Zoom |
 | Left click | Place the selected building, or open a nearby building's panel |
 | Left click and drag | Place a line of conveyors |
@@ -55,6 +59,8 @@ Not built yet: survival, research, and everything else in the design document.
 ## Code structure
 
 - `Simulation` owns all game state and advances only through `tick()`, 10 times per game second. `SimulationRunner` calls it.
+- `DayClock` counts the time and `Survival` holds the needs, as whole numbers so that saving never changes them. `Simulation` ticks both.
+- New gatherable types have a `share` of 0 and an `added_chance`. They are scattered after the older ones, which must never move, because saves refer to their tiles.
 - Scenes and UI read the simulation and never keep their own copy of its state. `Diagnostics` holds the rate and explanation logic the UI shows.
 - Place buildings through `Simulation.place_building()`, which checks and takes the cost. `BuildingData.place()` skips both.
 - `ObjectiveProgress` counts events under names such as `gathered_wood`; objectives refer to those names. Move the player's items into machines with `Simulation.insert_items()`, so that they are counted.
@@ -71,11 +77,13 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --fixed-fps 60 --path . -s res://tests/test_first_drill.gd` plays from an empty inventory to a first drill
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_objectives.gd`
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_all_objectives.gd` plays through every objective
+- `godot --headless --path . -s res://tests/test_survival.gd` checks every survival rule and saves
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder
 
 ## Saves
 
-- Versioned JSON at `user://buildings.json`, currently version 6 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor.
+- Versioned JSON at `user://buildings.json`, currently version 7 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

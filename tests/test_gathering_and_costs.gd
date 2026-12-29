@@ -2,6 +2,8 @@ extends SceneTree
 ## Checks gathering, costs, refunds, the Workbench and saves in the simulation,
 ## and that no situation leaves the player without a way on.
 
+## Of the trees, rocks and scrap piles before berry bushes existed.
+const OLDER_LAYOUT_HASH := 3637967428
 const SAVE_PATH := "user://test_gathering_and_costs.json"
 
 var _failures: int = 0
@@ -39,6 +41,14 @@ func _test_layout() -> void:
 				is_clear = false
 		is_clear = is_clear and maxi(distance.x, distance.y) > 6
 	print("      on the map: %s, items within 16 tiles: %s" % [counts, nearby])
+	_expect(nearby.get(&"food", 0) >= 12, "berries near the start")
+	# Saves refer to tiles, so adding new types must never move the older ones.
+	var older: Array[String] = []
+	for tile: Vector2i in _world_data.gatherables:
+		if _world_data.gatherables[tile].x < 3:
+			older.append("%s%s" % [tile, _world_data.gatherables[tile]])
+	older.sort()
+	_expect(older.size() == 624 and hash(older) == OLDER_LAYOUT_HASH, "older ones are where they were (%d)" % hash(older))
 	_expect(is_clear, "start area and deposits are clear")
 	_expect(
 		nearby.get(&"wood", 0) >= 20 and nearby.get(&"stone", 0) >= 35 and nearby.get(&"scrap", 0) >= 15,
@@ -74,7 +84,7 @@ func _test_gathering() -> void:
 		_run_ticks(simulation, 4)
 		_expect(simulation.player_inventory.get_total() == 1, "%s: letting go starts the item over" % definition.id)
 		_run_ticks(simulation, 100)
-		var expected: int = {&"tree": 5, &"rock": 5, &"scrap_pile": 4}[definition.id]
+		var expected: int = {&"tree": 5, &"rock": 5, &"scrap_pile": 4, &"berry_bush": 3}[definition.id]
 		_expect(simulation.player_inventory.get_total() == expected, "%s: gives %d" % [definition.id, expected])
 		var storage: BuildingDefinition = BuildingCatalog.find(&"storage")
 		_expect(not simulation.is_solid(gatherable.tile), "%s: empty one doesn't block walking" % definition.id)
@@ -127,6 +137,9 @@ func _test_costs() -> void:
 		&"smelter": {&"stone": 20, &"scrap": 5},
 		&"conveyor": {&"scrap": 1},
 		&"drill": {&"mechanical_component": 3, &"stone": 5},
+		&"campfire": {&"wood": 10, &"stone": 5},
+		&"water_collector": {&"wood": 10, &"scrap": 5},
+		&"shelter": {&"wood": 40, &"stone": 20, &"scrap": 10},
 	}
 	_expect(BuildingCatalog.get_all().size() == expected.size(), "every building has an expected cost")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():

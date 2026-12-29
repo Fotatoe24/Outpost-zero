@@ -4,6 +4,8 @@ extends StaticBody2D
 ## the footprint, which is also the point used for depth sorting.
 
 const FRAMES_PER_SECOND := 8.0
+const LIGHT_COLOR := Color("ffcf94")
+const LIGHT_TEXTURE_SIDE := 256
 
 var placed: PlacedBuilding
 
@@ -12,6 +14,13 @@ var _machine: MachineState
 var _belt: BeltState
 
 var _belts: BeltSystem
+var _clock: DayClock
+var _is_night: bool = false
+## Null if it never gives light.
+var _light: PointLight2D
+## Shared by all lights.
+static var _light_texture: GradientTexture2D
+
 ## Direction items arrive in if this is a corner belt, or -1.
 var _corner_entry: int = -1
 var _working: bool = false
@@ -21,16 +30,19 @@ var _animation_time: float = 0.0
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
-func setup(building: PlacedBuilding, machine: MachineState, belts: BeltSystem) -> void:
+func setup(building: PlacedBuilding, simulation: Simulation) -> void:
 	placed = building
-	_machine = machine
-	_belts = belts
-	_belt = belts.belts.get(building.id)
+	_machine = simulation.machines.get(building.id)
+	_belts = simulation.belts
+	_belt = _belts.belts.get(building.id)
+	_clock = simulation.clock
 	var definition: BuildingDefinition = building.definition
 	position = Grid.get_footprint_center(building.get_footprint())
 	if _belt != null:
-		_corner_entry = belts.get_corner_entry(building.id)
+		_corner_entry = _belts.get_corner_entry(building.id)
 	_update_sprite()
+	if definition.light_radius > 0.0:
+		_create_light()
 	if definition.solid:
 		var shape := ConvexPolygonShape2D.new()
 		shape.points = Grid.get_footprint_outline(definition.footprint)
@@ -41,6 +53,7 @@ func setup(building: PlacedBuilding, machine: MachineState, belts: BeltSystem) -
 
 ## Only displays the simulation's state, and never changes it.
 func _process(delta: float) -> void:
+	_update_night()
 	var working: bool = _is_working()
 	var corner_entry: int = _belts.get_corner_entry(placed.id) if _belt != null else -1
 	if working != _working or corner_entry != _corner_entry:
@@ -56,6 +69,39 @@ func _process(delta: float) -> void:
 		_sprite.frame = int(time * FRAMES_PER_SECOND) % _sprite.hframes
 
 
+## Lights come on as it gets dark, if the building is not switched off.
+func _update_night() -> void:
+	var darkness: float = _clock.get_darkness() if _light != null or placed.definition.night_sprite != null else 0.0
+	if _light != null:
+		_light.color = Color.WHITE.lerp(LIGHT_COLOR, darkness)
+		_light.visible = darkness > 0.0 and (_machine == null or _is_working())
+	if placed.definition.night_sprite != null and (darkness > 0.5) != _is_night:
+		_is_night = darkness > 0.5
+		_update_sprite()
+
+
+func _create_light() -> void:
+	if _light_texture == null:
+		var gradient := Gradient.new()
+		gradient.set_color(0, Color.WHITE)
+		gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+		_light_texture = GradientTexture2D.new()
+		_light_texture.gradient = gradient
+		_light_texture.fill = GradientTexture2D.FILL_RADIAL
+		_light_texture.fill_from = Vector2(0.5, 0.5)
+		_light_texture.fill_to = Vector2(1.0, 0.5)
+		_light_texture.width = LIGHT_TEXTURE_SIDE
+		_light_texture.height = LIGHT_TEXTURE_SIDE
+	_light = PointLight2D.new()
+	_light.texture = _light_texture
+	# Added up, the lights of many smelters would turn everything white.
+	_light.blend_mode = Light2D.BLEND_MODE_MIX
+	# Half as high as wide, like everything on the ground.
+	var width: float = placed.definition.light_radius * 2.0 * Grid.TILE_SIZE.x
+	_light.scale = Vector2(1.0, 0.5) * width / LIGHT_TEXTURE_SIDE
+	add_child(_light)
+
+
 ## Call after the building's rotation changed.
 func update_rotation() -> void:
 	_corner_entry = _belts.get_corner_entry(placed.id) if _belt != null else -1
@@ -67,6 +113,8 @@ func _update_sprite() -> void:
 	if _corner_entry >= 0:
 		var sheet: Texture2D = definition.corner_sprites[Vector2i(_corner_entry, placed.rotation)]
 		_show_sheet(_sprite, definition, sheet, definition.frame_count)
+	elif _is_night:
+		_show_sheet(_sprite, definition, definition.night_sprite, 1)
 	else:
 		show_on_sprite(_sprite, definition, placed.rotation, _working)
 

@@ -12,6 +12,8 @@ const PATHS: Array[String] = [
 	"res://data/items/iron_ore.tres",
 	"res://data/items/iron_ingot.tres",
 	"res://data/items/mechanical_component.tres",
+	"res://data/items/food.tres",
+	"res://data/items/water.tres",
 ]
 
 static var _definitions: Array[ItemDefinition] = []

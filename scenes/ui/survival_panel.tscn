@@ -1,0 +1,98 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/survival_panel.gd" id="1"]
+
+[node name="SurvivalPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -8.0
+offset_top = 8.0
+offset_right = -8.0
+grow_horizontal = 0
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 2
+
+[node name="Layout" type="HBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Needs" type="GridContainer" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+
+[node name="Clock" type="VBoxContainer" parent="Panel/Margin/Layout"]
+custom_minimum_size = Vector2(66, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Day" type="Label" parent="Panel/Margin/Layout/Clock"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Time" type="Label" parent="Panel/Margin/Layout/Clock"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Death" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_top = -18.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Death"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="Layout" type="VBoxContainer" parent="Death/Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Death/Margin/Layout"]
+modulate = Color(1, 0.45, 0.4, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+text = "You died"
+
+[node name="Lost" type="Label" parent="Death/Margin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(800, 0)
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="DeathTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+one_shot = true
+
+[node name="NoticeTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+one_shot = true

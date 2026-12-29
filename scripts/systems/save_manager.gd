@@ -8,7 +8,8 @@ extends RefCounted
 ## 4: adds the last minute of production history.
 ## 5: adds gatherables that aren't full, and which buildings were free.
 ## 6: adds objective progress and which inputs came by conveyor.
-const VERSION := 6
+## 7: adds the time and the player's needs.
+const VERSION := 7
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -62,3 +63,14 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 6:
 		# Simulation works it out from the buildings and items.
 		contents["progress"] = null
+	if version < 7:
+		contents["clock"] = 0.0
+		contents["surviving_night"] = false
+		contents["survival"] = _get_full_needs()
+
+
+static func _get_full_needs() -> Dictionary:
+	var needs: Dictionary = {}
+	for need: String in Survival.NAMES.values():
+		needs[need] = float(Survival.FULL)
+	return needs

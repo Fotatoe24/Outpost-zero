@@ -11,6 +11,8 @@ const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.OUTPUT_FULL: "Output full",
 	MachineState.Status.NO_DEPOSIT: "No deposit",
 }
+## Longer lists scroll.
+const MAX_ROWS_HEIGHT := 212.0
 const WORKING_COLOR := Color("7be07b")
 const IDLE_COLOR := Color("c8c8c8")
 const PROBLEM_COLOR := Color("ff8a5c")
@@ -34,6 +36,7 @@ var _rows: Array[ItemRow] = []
 @onready var _busy: Label = %Busy
 @onready var _power: Label = %Power
 @onready var _network: Label = %Network
+@onready var _scroll: ScrollContainer = %Scroll
 @onready var _row_parent: VBoxContainer = %Rows
 
 
@@ -108,6 +111,9 @@ func _create_rows() -> void:
 			_add_row(item, _machine.input, true)
 		if _machine.produces.has(item.id):
 			_add_row(item, _machine.output, false)
+	var height: float = _row_parent.get_combined_minimum_size().y
+	_scroll.custom_minimum_size.y = minf(height, MAX_ROWS_HEIGHT)
+	_scroll.scroll_vertical = 0
 
 
 func _add_row(item: ItemDefinition, items: Inventory, can_insert: bool) -> void:
@@ -128,6 +134,8 @@ func _refresh() -> void:
 		_status.text = STATUS_TEXT[_machine.status]
 		if _machine.status == MachineState.Status.IDLE and _machine.definition.hand_loaded:
 			_status.text = "Idle, insert items to start"
+		elif _machine.status == MachineState.Status.IDLE and _machine.definition.fills_up:
+			_status.text = "Full"
 		match _machine.status:
 			MachineState.Status.WORKING:
 				_status.modulate = WORKING_COLOR
@@ -146,15 +154,15 @@ func _refresh() -> void:
 		row.refresh()
 
 
-## Generators show the coal they burn, since they make no items.
+## Generators and campfires show what they burn, since they make no items.
 func _refresh_rates() -> void:
 	var history: RateHistory = _machine.history
-	var items: Dictionary[StringName, int] = _machine.consumes if _machine.is_generator() else _machine.produces
+	var items: Dictionary[StringName, int] = _machine.consumes if not _machine.has_output() else _machine.produces
 	var amount: int = 0
 	for count: int in items.values():
 		amount += count
 	_rate.text = "%s: %s of %s" % [
-		"Coal burned" if _machine.is_generator() else "Output",
+		"%s burned" % ItemCatalog.find(items.keys()[0]).display_name if not _machine.has_output() else "Output",
 		Diagnostics.format_rate(history.get_total(MachineState.CYCLES) * amount),
 		Diagnostics.format_rate(Diagnostics.get_max_cycles(_machine) * amount),
 	]

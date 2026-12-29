@@ -19,10 +19,15 @@ var _pending_ticks: float = 0.0
 
 
 func _physics_process(delta: float) -> void:
-	_pending_ticks += delta * speed * Simulation.TICKS_PER_SECOND
+	_pending_ticks += delta * get_current_speed() * Simulation.TICKS_PER_SECOND
 	while _pending_ticks >= 1.0:
 		_pending_ticks -= 1.0
 		simulation.tick()
+
+
+## Sleeping passes time quickly, but not on top of the fast speed.
+func get_current_speed() -> int:
+	return maxi(speed, simulation.survival_settings.sleep_speed) if simulation.is_sleeping else speed
 
 
 ## How far time is between the last tick and the next one, from 0 to 1.

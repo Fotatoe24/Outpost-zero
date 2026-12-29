@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shelter_day.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shelter_night.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelter"
+display_name = "Shelter"
+category = 3
+footprint = Vector2i(2, 2)
+cost = Dictionary[StringName, int]({
+&"wood": 40,
+&"stone": 20,
+&"scrap": 10
+})
+solid = true
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+night_sprite = ExtResource("3")
+gives_warmth = true
+is_shelter = true
+light_radius = 4.0

@@ -1,0 +1,320 @@
+{
+	"version": 6,
+	"next_id": 9,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "workbench",
+			"x": 65,
+			"y": 65,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 2,
+			"type": "generator",
+			"x": 61,
+			"y": 63,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 3,
+			"type": "smelter",
+			"x": 61,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 4,
+			"type": "drill",
+			"x": 57,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 5,
+			"type": "conveyor",
+			"x": 59,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 6,
+			"type": "conveyor",
+			"x": 60,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 7,
+			"type": "conveyor",
+			"x": 63,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 8,
+			"type": "storage",
+			"x": 64,
+			"y": 61,
+			"rotation": 0,
+			"free": true
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+				"coal": 12
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 3,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 7,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						30,
+						0,
+						2,
+						10,
+						10,
+						0,
+						18
+					],
+					"cycles": [
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						11,
+						1,
+						1,
+						0,
+						18
+					],
+					"delivered_iron_ore": [
+						0,
+						1,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						28
+					],
+					"stop_3": [
+						0,
+						30,
+						10,
+						2,
+						0,
+						10,
+						10,
+						18
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 4,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 5,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						29,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 8,
+			"input": {
+				"iron_ingot": 7
+			}
+		}
+	],
+	"belts": [
+		{
+			"id": 5,
+			"items": [
+				{
+					"type": "iron_ore",
+					"position": 100,
+					"entry": 0
+				}
+			],
+			"last_feeder": 4
+		},
+		{
+			"id": 6,
+			"items": [],
+			"last_feeder": 5
+		},
+		{
+			"id": 7,
+			"items": [],
+			"last_feeder": 3
+		}
+	],
+	"second_ticks": 0,
+	"gatherables": [],
+	"player_inventory": {
+		"wood": 24,
+		"coal": 5
+	},
+	"progress": {
+		"counts": {
+			"built_workbench": 1,
+			"built_generator": 1,
+			"built_smelter": 1,
+			"built_drill": 1,
+			"built_drill_on_iron": 1,
+			"built_conveyor": 3,
+			"built_storage": 1,
+			"gathered_wood": 30,
+			"gathered_stone": 30,
+			"gathered_scrap": 30,
+			"gathered_coal": 30,
+			"made_mechanical_component": 3,
+			"inserted_coal_to_generator": 15,
+			"made_iron_ingot": 7,
+			"conveyed_iron_ingot_to_storage": 7,
+			"made_iron_ore": 3,
+			"conveyed_iron_ore_to_smelter": 2,
+			"conveyor_fed_iron_ingot": 2
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": [
+				500,
+				180
+			]
+		},
+		"done": [
+			"build_generator_and_smelter",
+			"build_iron_drill",
+			"build_workbench",
+			"convey_ingots",
+			"convey_ore",
+			"craft_components",
+			"fuel_generator",
+			"gather_stone_and_scrap",
+			"gather_wood",
+			"smelt_ingots"
+		],
+		"seen_items": [
+			"coal",
+			"wood"
+		]
+	}
+}

@@ -8,11 +8,20 @@ const SECOND_GENERATOR := Vector2i(63, 64)
 const SMELTER := Vector2i(61, 59)
 const WORKBENCH := Vector2i(65, 65)
 const STORAGE := Vector2i(64, 60)
+const CAMPFIRE := Vector2i(62, 62)
+const COLLECTOR := Vector2i(65, 60)
+const SHELTER := Vector2i(67, 64)
+const BESIDE_SHELTER := Vector2i(66, 64)
 const COAL_DRILL := Vector2i(66, 57)
 const IRON_DRILLS: Array[Vector2i] = [Vector2i(58, 61), Vector2i(58, 63), Vector2i(56, 64)]
 
+## The first night comes when it comes, and ore that piled up during it can be
+## enough for the last objective, so these may be done early.
+const MAYBE_EARLY: Array[StringName] = [&"survive_night", &"ingots_per_minute"]
+
 ## IDs in the order they were completed.
 var _completed: Array[StringName] = []
+var _deaths: int = 0
 
 
 func _initialize() -> void:
@@ -27,63 +36,100 @@ func _run() -> void:
 			_completed.append(objective.id)
 			_report("done: %s" % objective.title)
 	)
+	_simulation.player_died.connect(func(_lost: Dictionary, _is_at_shelter: bool) -> void: _deaths += 1)
 	# The panel would cover some of the tiles to click.
 	await _press(KEY_O)
-	await _gather(&"wood", 30)
+	await _gather(&"wood", 45)
 	_check(1)
 	await _build(&"workbench", WORKBENCH)
 	_check(2)
-	await _gather(&"stone", 60)
-	await _gather(&"scrap", 52)
-	_check(3)
+	await _gather(&"stone", 5)
 	await _walk_to(HOME)
+	await _build(&"campfire", CAMPFIRE)
+	_check(3)
+	await _gather(&"scrap", 5)
+	await _walk_to(HOME)
+	await _build(&"water_collector", COLLECTOR)
+	_check(4)
+	await _gather(&"stone", 80)
+	await _gather(&"scrap", 64)
+	_check(5)
+	await _gather(&"wood", 65)
+	await _gather(&"food", 6)
+	await _go_home()
 	await _build(&"generator", GENERATOR)
 	await _build(&"smelter", SMELTER)
-	_check(4)
+	_check(6)
 	await _mine(&"coal", 24)
-	await _walk_to(HOME)
+	await _go_home()
 	await _use(GENERATOR, 0, "_insert_buttons")
-	_check(5)
+	_check(7)
+	# Ten wood keep the campfire going until after the night.
+	await _use(CAMPFIRE, 0, "_insert_buttons")
 	# 12 components, so 24 ingots, in batches that fit the smelter.
 	for batch: int in [10, 10, 4]:
 		await _mine(&"iron_ore", batch)
-		await _walk_to(HOME)
+		await _go_home()
 		await _use(SMELTER, 0, "_insert_buttons")
 		await _wait_until(func() -> bool: return _machine(SMELTER).output.get_total() == batch)
 		await _use(SMELTER, 1, "_take_buttons")
-		if _completed.size() < 7:
-			_check(6)
+		if not _completed.has(&"craft_components"):
+			_check(8)
 		await _use(WORKBENCH, 0, "_insert_buttons")
 		await _wait_until(func() -> bool: return _machine(WORKBENCH).input.get_total() == 0)
 		await _use(WORKBENCH, 1, "_take_buttons")
-		_check(7)
+		_check(9)
 
 	await _build(&"drill", IRON_DRILLS[0])
-	_check(8)
+	_check(10)
+	await _build(&"shelter", SHELTER)
+	_check(11)
+	await _walk_to(BESIDE_SHELTER)
+	await _press(KEY_T)
+	await _wait_until(_simulation.clock.is_night)
+	await _press(KEY_T)
+	var started: int = _ticks
+	var day: int = _simulation.clock.get_day()
+	_set_key(KEY_E, true)
+	await _wait_until(func() -> bool: return not _simulation.clock.is_night())
+	_set_key(KEY_E, false)
+	var slept_seconds: float = (_ticks - started) / 60.0
+	_expect(_simulation.clock.get_day() == day + 1 and slept_seconds < 25.0, "slept until morning in %.0f s" % slept_seconds)
+	_check(12)
+	# The generator burned most of its coal in the meantime.
+	await _mine(&"coal", 20)
+	await _go_home()
+	await _use(GENERATOR, 0, "_insert_buttons")
 	await _drag_conveyors([Vector2i(60, 61), Vector2i(61, 61), Vector2i(61, 60)])
-	await _wait_until_done(9)
-	_check(9)
+	await _wait_until_done(13)
+	_check(13)
 	await _build(&"storage", STORAGE)
 	await _drag_conveyors([Vector2i(63, 60), STORAGE])
-	await _wait_until_done(10)
-	_check(10)
+	await _wait_until_done(14)
+	_check(14)
 	await _build(&"drill", COAL_DRILL)
 	await _drag_conveyors([Vector2i(66, 59), Vector2i(66, 62), GENERATOR])
-	await _wait_until_done(11)
-	_check(11)
+	await _wait_until_done(15)
+	_check(15)
+	await _go_home()
 	await _build(&"generator", SECOND_GENERATOR)
 	await _use(SECOND_GENERATOR, 0, "_insert_buttons")
 	await _build(&"drill", IRON_DRILLS[1])
 	await _build(&"drill", IRON_DRILLS[2])
 	await _drag_conveyors([Vector2i(57, 66), Vector2i(57, 67), Vector2i(61, 67), Vector2i(61, 61)])
 	await _drag_conveyors([Vector2i(60, 63), Vector2i(61, 63)])
-	await _wait_until_done(12)
-	_check(12)
+	await _wait_until_done(16)
+	_check(16)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		expected.append(objective.id)
-	_expect(_completed == expected, "all objectives completed, in order")
+	_expect(_completed.size() == expected.size(), "all objectives completed")
+	for id: StringName in MAYBE_EARLY:
+		expected.erase(id)
+		_completed.erase(id)
+	_expect(_completed == expected, "in order, apart from %s" % [MAYBE_EARLY])
+	_expect(_deaths == 0, "without dying")
 	await _press(KEY_O)
 	await _wait(400)
 	var panel: ObjectivePanel = _main.get_node("Interface/Hud/%ObjectivePanel")
@@ -97,9 +143,31 @@ func _run() -> void:
 	quit(_failures)
 
 
+## Also fetches water from the collector.
+func _go_home() -> void:
+	await _walk_to(HOME)
+	if _simulation.player_inventory.get_count(&"water") < 3 and _machine(COLLECTOR).output.get_total() > 0:
+		await _use(COLLECTOR, 0, "_take_buttons")
+	await _look_after_player()
+
+
+## Waits for all of the first `count` objectives.
 func _wait_until_done(count: int) -> void:
-	await _wait_until(func() -> bool: return _completed.size() >= count)
+	var expected: Array[StringName] = _get_first_ids(count)
+	await _wait_until(func() -> bool: return expected.all(_completed.has))
 
 
 func _check(count: int) -> void:
-	_expect(_completed.size() == count, "%d done, not more: %s" % [count, _completed.size()])
+	var expected: Array[StringName] = _get_first_ids(count)
+	for id: StringName in MAYBE_EARLY:
+		if _completed.has(id) and not expected.has(id):
+			expected.append(id)
+	var is_same: bool = _completed.size() == expected.size() and expected.all(_completed.has)
+	_expect(is_same, "first %d done, and no others: %s" % [count, _completed.size()])
+
+
+func _get_first_ids(count: int) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all().slice(0, count):
+		ids.append(objective.id)
+	return ids

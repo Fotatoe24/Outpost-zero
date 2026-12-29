@@ -79,6 +79,11 @@ func is_generator() -> bool:
 	return definition.power_output_kw > 0
 
 
+## Whether it makes items at all. Generators and campfires only burn some.
+func has_output() -> bool:
+	return consumes.is_empty() or not produces.is_empty()
+
+
 ## Whether it makes items that belts can carry away.
 func has_products() -> bool:
 	return not is_storage() and not definition.hand_loaded and not produces.is_empty()
@@ -99,7 +104,7 @@ func get_readiness() -> Status:
 	for amount: int in produces.values():
 		produced += amount
 	if produced > 0 and not output.has_space_for(produced):
-		return Status.OUTPUT_FULL
+		return Status.IDLE if definition.fills_up else Status.OUTPUT_FULL
 	for item_id: StringName in consumes:
 		if input.get_count(item_id) < consumes[item_id]:
 			return Status.IDLE if definition.hand_loaded else Status.NO_INPUT

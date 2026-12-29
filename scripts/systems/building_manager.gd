@@ -79,23 +79,9 @@ func _move_player_to_free_tile() -> void:
 	var standing_on: Vector2i = Grid.screen_to_tile(player.global_position)
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(standing_on, Vector2i.ONE).grow(1)):
 		if runner.simulation.is_solid(tile) and player.overlaps_footprint(Rect2i(tile, Vector2i.ONE)):
-			player.global_position = _find_free_position(player.global_position)
+			var from: Vector2 = Grid.screen_to_grid(player.global_position)
+			player.global_position = Grid.tile_to_screen(runner.simulation.find_free_tile(from))
 			return
-
-
-## Center of the nearest tile without anything solid.
-func _find_free_position(from: Vector2) -> Vector2:
-	var best: Vector2 = from
-	var best_distance: float = INF
-	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
-		var center: Vector2 = Grid.tile_to_screen(tile)
-		var distance: float = from.distance_squared_to(center)
-		if distance >= best_distance:
-			continue
-		if not runner.simulation.is_solid(tile):
-			best = center
-			best_distance = distance
-	return best
 
 
 func _show(building: PlacedBuilding) -> void:
@@ -104,7 +90,7 @@ func _show(building: PlacedBuilding) -> void:
 	var parent: Node2D = solid_parent if building.definition.solid else floor_parent
 	parent.add_child(view)
 	var simulation: Simulation = runner.simulation
-	view.setup(building, simulation.machines.get(building.id), simulation.belts)
+	view.setup(building, simulation)
 	_views[building.id] = view
 
 

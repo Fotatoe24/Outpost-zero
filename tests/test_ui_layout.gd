@@ -38,6 +38,8 @@ func _run() -> void:
 	_build_factory()
 	for index: int in 700:
 		_simulation.tick()
+	# The longest warning, below which the build bar shows a message too.
+	_simulation.survival.change(Survival.Need.WATER, -100.0)
 	(_main.get_node("Interface/BuildBar") as BuildBar)._status_timer.paused = true
 	(_main.get_node("Interface/BuildBar") as BuildBar).show_missing({&"mechanical_component": 3, &"stone": 5})
 	for size: Vector2i in SIZES:
@@ -83,6 +85,8 @@ func _check_size(size: Vector2i) -> void:
 			await _wait(3)
 			await _save_screenshot("%d_objectives" % size.x)
 	_panel.close()
+	await _check_categories(size)
+	await _check_survival(size)
 	var controls: ControlsPanel = _main.get_node("Interface/ControlsPanel")
 	controls.show()
 	await _wait(3)
@@ -90,6 +94,47 @@ func _check_size(size: Vector2i) -> void:
 	_expect(root.get_visible_rect().encloses(list), "%s: controls list fits: %s" % [size, list])
 	await _save_screenshot("%d_controls" % size.x)
 	controls.hide()
+
+
+func _check_categories(size: Vector2i) -> void:
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	var width: float = (bar.get_node("Layout/Panel") as Control).size.x
+	var shown: int = 0
+	for category: BuildingDefinition.Category in BuildBar.CATEGORY_NAMES:
+		bar.show_category(category)
+		await _check("%s: category %s" % [size, BuildBar.CATEGORY_NAMES[category]])
+		_expect((bar.get_node("Layout/Panel") as Control).size.x == width, "%s: the bar keeps its size" % size)
+		for button: Button in bar._buttons.values():
+			shown += int(button.is_visible_in_tree())
+		await _save_screenshot("%d_category_%d" % [size.x, category])
+	_expect(shown == BuildingCatalog.get_all().size(), "%s: every building is in one category" % size)
+
+
+## Warnings, the night, and the message after dying.
+func _check_survival(size: Vector2i) -> void:
+	var survival := Survival.new(_simulation.survival_settings)
+	survival.copy_from(_simulation.survival)
+	for need: Survival.Need in [Survival.Need.FOOD, Survival.Need.WATER, Survival.Need.WARMTH, Survival.Need.HEALTH]:
+		for value: float in [20.0, 0.0]:
+			if need == Survival.Need.HEALTH and value == 0.0:
+				continue
+			_simulation.survival.set_all(100)
+			_simulation.survival.change(need, value - 100.0)
+			await _check("%s: %s at %d" % [size, Survival.NAMES[need], value])
+	_simulation.survival.set_all(100)
+	for time: int in [3900, 5000]:
+		_simulation.clock.ticks = time
+		await _check("%s: at %s" % [size, _simulation.clock.get_time_text()])
+		await _save_screenshot("%d_at_%d" % [size.x, time])
+	_simulation.clock.ticks = 700
+	var lost: Dictionary[StringName, int] = {}
+	for item: ItemDefinition in ItemCatalog.get_all():
+		lost[item.id] = 1999
+	_simulation.player_died.emit(lost, false)
+	await _check("%s: message after dying" % size)
+	await _save_screenshot("%d_death" % size.x)
+	(_main.get_node("Interface/SurvivalPanel") as SurvivalPanel)._death.hide()
+	_simulation.survival.copy_from(survival)
 
 
 ## One machine of each kind, working and stopped for different reasons.
@@ -103,6 +148,9 @@ func _build_factory() -> void:
 	_place(&"drill", Vector2i(57, 63))
 	_place(&"drill", Vector2i(65, 55))
 	_place(&"smelter", Vector2i(70, 70)).input.add(&"iron_ore", 10)
+	_place(&"campfire", Vector2i(68, 62)).input.add(&"wood", 10)
+	_place(&"water_collector", Vector2i(68, 64)).output.add(&"water", 10)
+	_simulation.place_building(BuildingCatalog.find(&"shelter"), Vector2i(58, 66), 0)
 
 
 func _place(id: StringName, tile: Vector2i) -> MachineState:
@@ -119,13 +167,16 @@ func _check(situation: String) -> void:
 		"overview": _main.get_node("Interface/FactoryOverview/Panel"),
 		"build bar": _main.get_node("Interface/BuildBar/Layout/Panel"),
 		"status message": _main.get_node("Interface/BuildBar/%Status"),
+		"warning": _main.get_node("Interface/BuildBar/%Warning"),
+		"needs": _main.get_node("Interface/SurvivalPanel/Panel"),
+		"death message": _main.get_node("Interface/SurvivalPanel/%Death"),
 	}
 	var problems: Array[String] = []
 	var rects: Dictionary[String, Rect2] = {}
 	for area: String in areas:
 		if areas[area].is_visible_in_tree():
 			var rect: Rect2 = areas[area].get_global_rect()
-			if area == "status message":
+			if area in ["status message", "warning"]:
 				# Only its text counts, which is centered in a wider label.
 				var width: float = (areas[area] as Label).get_theme_font("font").get_string_size(
 					(areas[area] as Label).text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20
