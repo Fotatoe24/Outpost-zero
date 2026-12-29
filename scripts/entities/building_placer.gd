@@ -1,7 +1,7 @@
 class_name BuildingPlacer
 extends Node2D
 ## Build mode: shows a preview on the grid, and places, rotates and removes
-## buildings.
+## buildings. Holding the button and dragging places a line of conveyors.
 
 const VALID_COLOR := Color(0.4, 1.0, 0.4)
 const INVALID_COLOR := Color(1.0, 0.35, 0.35)
@@ -18,6 +18,12 @@ var _definition: BuildingDefinition
 var _rotation: int = 0
 var _color: Color = VALID_COLOR
 
+var _is_dragging: bool = false
+## Tile the drag has reached.
+var _drag_tile: Vector2i
+## Tile -> ID of each conveyor placed in this drag.
+var _dragged: Dictionary[Vector2i, int] = {}
+
 @onready var _sprite: Sprite2D = $Sprite2D
 
 
@@ -28,6 +34,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _is_dragging:
+		_continue_drag()
 	if _definition != null:
 		_update_preview()
 
@@ -56,6 +64,7 @@ func get_mouse_tile() -> Vector2i:
 
 func _select(definition: BuildingDefinition) -> void:
 	_definition = definition
+	_is_dragging = false
 	build_bar.show_selection(definition)
 	tile_highlight.enabled = definition == null
 	range_outline.hide()
@@ -91,15 +100,56 @@ func _update_preview() -> void:
 
 func _place() -> void:
 	var tile: Vector2i = get_mouse_tile()
-	if building_manager.can_place(_definition, tile):
-		building_manager.data.place(_definition, tile, _get_rotation())
+	if _definition.is_belt():
+		_is_dragging = true
+		_drag_tile = tile
+		_dragged.clear()
+	_place_at(tile)
+
+
+func _place_at(tile: Vector2i) -> void:
+	if not building_manager.can_place(_definition, tile):
+		return
+	var building: PlacedBuilding = building_manager.data.place(_definition, tile, _get_rotation())
+	if _is_dragging:
+		_dragged[tile] = building.id
+
+
+## Follows the mouse one tile at a time, so fast movement leaves no gaps.
+func _continue_drag() -> void:
+	if not Input.is_action_pressed("place_building"):
+		_is_dragging = false
+		return
+	if _is_mouse_over_interface():
+		return
+	var mouse_tile: Vector2i = get_mouse_tile()
+	while _drag_tile != mouse_tile:
+		var distance: Vector2i = mouse_tile - _drag_tile
+		var step := Vector2i(signi(distance.x), 0)
+		if absi(distance.y) > absi(distance.x):
+			step = Vector2i(0, signi(distance.y))
+		_drag_step(step)
+
+
+## Turns the last conveyor towards the next tile, then places one there. Going
+## back over conveyors from this drag changes nothing.
+func _drag_step(step: Vector2i) -> void:
+	var next_tile: Vector2i = _drag_tile + step
+	if not _dragged.has(next_tile):
+		_rotation = Grid.DIRECTIONS.find(step)
+		Building.show_on_sprite(_sprite, _definition, _get_rotation())
+		if _dragged.has(_drag_tile):
+			building_manager.data.rotate(_dragged[_drag_tile], _rotation)
+		_place_at(next_tile)
+	_drag_tile = next_tile
 
 
 func _remove_under_mouse() -> void:
 	if _is_mouse_over_interface():
 		return
-	var building: PlacedBuilding = building_manager.data.get_at(get_mouse_tile())
+	var building: PlacedBuilding = building_manager.get_building_at_point(get_global_mouse_position())
 	if building != null:
+		_dragged.erase(building.tile)
 		building_manager.runner.simulation.remove_building(building.id)
 
 

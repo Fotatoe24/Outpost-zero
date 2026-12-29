@@ -21,6 +21,11 @@ func _physics_process(delta: float) -> void:
 		simulation.tick()
 
 
+## How far time is between the last tick and the next one, from 0 to 1.
+func get_tick_fraction() -> float:
+	return _pending_ticks
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_speed"):
 		speed = NORMAL_SPEED if speed == FAST_SPEED else FAST_SPEED

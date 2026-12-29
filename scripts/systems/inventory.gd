@@ -26,6 +26,11 @@ func get_total() -> int:
 	return total
 
 
+## The inventory must not be empty.
+func get_first_item() -> StringName:
+	return _counts.keys()[0]
+
+
 func has_space_for(amount: int) -> bool:
 	return capacity == UNLIMITED or get_total() + amount <= capacity
 

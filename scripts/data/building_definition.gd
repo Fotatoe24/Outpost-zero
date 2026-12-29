@@ -29,6 +29,11 @@ extends Resource
 ## Items of any kind it can hold. Only for storage buildings.
 @export var storage_capacity: int = 0
 
+@export_group("Belt")
+## 0 if it is not a belt.
+@export var belt_tiles_per_second: float = 0.0
+@export var belt_items_per_tile: int = 0
+
 @export_group("Power")
 @export var power_use_kw: int = 0
 @export var power_output_kw: int = 0
@@ -42,6 +47,10 @@ func get_rotation_count() -> int:
 
 func is_drill() -> bool:
 	return mining_seconds > 0.0
+
+
+func is_belt() -> bool:
+	return belt_tiles_per_second > 0.0
 
 
 ## Whether it needs a MachineState.

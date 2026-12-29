@@ -15,6 +15,9 @@ var progress: int = 0
 ## Ticks per cycle, or 0 for storage buildings.
 var duration: int = 0
 
+## ID of the belt that last took a product, so that belts take turns.
+var last_output: int = 0
+
 ## Item ID -> amount per cycle.
 var consumes: Dictionary[StringName, int] = {}
 var produces: Dictionary[StringName, int] = {}
@@ -50,6 +53,16 @@ func is_generator() -> bool:
 	return definition.power_output_kw > 0
 
 
+## Whether it makes items that belts can carry away.
+func has_products() -> bool:
+	return not is_storage() and not produces.is_empty()
+
+
+## Whether a belt can deliver one of this item now.
+func accepts(item_id: StringName) -> bool:
+	return (is_storage() or consumes.has(item_id)) and input.has_space_for(1)
+
+
 ## What stops the machine, leaving power aside. WORKING means nothing does.
 func get_readiness() -> Status:
 	if definition.is_drill() and produces.is_empty():
@@ -79,6 +92,7 @@ func advance() -> void:
 
 func copy_from(other: MachineState) -> void:
 	progress = other.progress
+	last_output = other.last_output
 	input.copy_from(other.input)
 	if not is_storage():
 		output.copy_from(other.output)
@@ -89,6 +103,7 @@ func to_dictionary() -> Dictionary:
 	if not is_storage():
 		saved["output"] = output.to_dictionary()
 		saved["progress"] = progress
+		saved["last_output"] = last_output
 	return saved
 
 
@@ -101,6 +116,11 @@ func read(saved: Dictionary) -> bool:
 	var saved_progress: Variant = saved.get("progress")
 	if not JsonValues.is_whole_number(saved_progress) or saved_progress < 0:
 		return false
+	# Missing in saves from before version 3.
+	var saved_output: Variant = saved.get("last_output", 0.0)
+	if not JsonValues.is_whole_number(saved_output):
+		return false
+	last_output = int(saved_output)
 	# Clamped, so making a machine faster never breaks saves.
 	progress = mini(int(saved_progress), duration - 1)
 	return output.read(saved.get("output"))

@@ -11,6 +11,9 @@ const HALF_TILE := Vector2(32.0, 16.0)
 const CHUNK_SIZE := 32
 const MAP_CHUNKS := Vector2i(4, 4)
 const MAP_SIZE := MAP_CHUNKS * CHUNK_SIZE
+## Tile steps in building rotation order, clockwise on screen: down-right,
+## down-left, up-left, up-right.
+const DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 
 
 ## Screen position of a fractional grid position. Whole numbers are tile

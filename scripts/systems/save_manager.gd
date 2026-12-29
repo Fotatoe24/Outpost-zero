@@ -4,7 +4,8 @@ extends RefCounted
 
 ## Increase when the format changes, and convert older versions in _upgrade.
 ## 1: buildings only. 2: adds machine contents and the player's inventory.
-const VERSION := 2
+## 3: adds items on belts.
+const VERSION := 3
 
 
 static func save_game(simulation: Simulation, path: String) -> Error:
@@ -50,3 +51,5 @@ static func _upgrade(contents: Dictionary, version: int, settings: PlayerSetting
 			items[String(item_id)] = float(settings.starting_items[item_id])
 		contents["machines"] = []
 		contents["player_inventory"] = items
+	if version < 3:
+		contents["belts"] = []

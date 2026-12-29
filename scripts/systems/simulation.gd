@@ -1,6 +1,6 @@
 class_name Simulation
 extends RefCounted
-## The whole factory: terrain, buildings, machines and the player's items.
+## The whole factory: terrain, buildings, machines, belts and the player's items.
 ## Advances only through tick(), and knows nothing about scenes or chunks.
 
 const TICKS_PER_SECOND := 10
@@ -9,6 +9,7 @@ var world_data: WorldData
 var buildings := BuildingData.new()
 ## Building ID -> state, in ID order. Conveyors have none.
 var machines: Dictionary[int, MachineState] = {}
+var belts := BeltSystem.new(buildings, machines)
 var player_inventory := Inventory.new()
 var player_settings: PlayerSettings = load("res://data/player.tres")
 
@@ -19,6 +20,7 @@ func _init(p_world_data: WorldData) -> void:
 	world_data = p_world_data
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
+	buildings.building_rotated.connect(_on_building_rotated)
 	for item_id: StringName in player_settings.starting_items:
 		player_inventory.add(item_id, player_settings.starting_items[item_id])
 
@@ -39,6 +41,7 @@ func tick() -> void:
 	for machine: MachineState in machines.values():
 		if machine.status == MachineState.Status.WORKING:
 			machine.advance()
+	belts.tick()
 
 
 ## Drills must stand entirely on one type of deposit.
@@ -53,6 +56,8 @@ func remove_building(id: int) -> void:
 	if machines.has(id):
 		machines[id].input.move_all_to(player_inventory)
 		machines[id].output.move_all_to(player_inventory)
+	if belts.belts.has(id):
+		belts.belts[id].move_all_to(player_inventory)
 	buildings.remove(id)
 
 
@@ -67,6 +72,10 @@ func to_dictionary() -> Dictionary:
 	for machine: MachineState in machines.values():
 		entries.append(machine.to_dictionary())
 	saved["machines"] = entries
+	var belt_entries: Array[Dictionary] = []
+	for belt: BeltState in belts.belts.values():
+		belt_entries.append(belt.to_dictionary())
+	saved["belts"] = belt_entries
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	return saved
 
@@ -80,25 +89,41 @@ func load_dictionary(saved: Dictionary) -> bool:
 	buildings.replace_with(loaded.buildings)
 	for id: int in machines:
 		machines[id].copy_from(loaded.machines[id])
+	for id: int in belts.belts:
+		belts.belts[id].copy_from(loaded.belts.belts[id])
 	player_inventory.copy_from(loaded.player_inventory)
 	return true
 
 
-## Machines without a saved entry stay empty.
+## Machines and belts without a saved entry stay empty.
 func _read(saved: Dictionary) -> bool:
-	if not buildings.load_dictionary(saved) or not saved.get("machines") is Array:
+	if not buildings.load_dictionary(saved):
 		return false
-	for entry: Variant in saved["machines"]:
+	if not _read_states(saved.get("machines"), machines) or not _read_states(saved.get("belts"), belts.belts):
+		return false
+	return player_inventory.read(saved.get("player_inventory"))
+
+
+## `states` maps building IDs to MachineStates or BeltStates.
+func _read_states(entries: Variant, states: Dictionary) -> bool:
+	if not entries is Array:
+		return false
+	var seen: Dictionary[int, bool] = {}
+	for entry: Variant in entries:
 		if not entry is Dictionary or not JsonValues.is_whole_number(entry.get("id")):
 			return false
 		var id := int(entry["id"])
-		if not machines.has(id) or not machines[id].read(entry):
+		if seen.has(id) or not states.has(id) or not states[id].read(entry):
 			return false
-	return player_inventory.read(saved.get("player_inventory"))
+		seen[id] = true
+	return true
 
 
 func _on_building_added(building: PlacedBuilding) -> void:
 	_power.invalidate()
+	belts.invalidate()
+	if building.definition.is_belt():
+		belts.belts[building.id] = BeltState.new(building)
 	if building.definition.holds_items():
 		var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
 		machines[building.id] = MachineState.new(building, deposit)
@@ -106,4 +131,10 @@ func _on_building_added(building: PlacedBuilding) -> void:
 
 func _on_building_removed(building: PlacedBuilding) -> void:
 	_power.invalidate()
+	belts.invalidate()
 	machines.erase(building.id)
+	belts.belts.erase(building.id)
+
+
+func _on_building_rotated(_building: PlacedBuilding) -> void:
+	belts.invalidate()

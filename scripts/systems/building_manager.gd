@@ -25,6 +25,7 @@ var _views: Dictionary[int, Building] = {}
 func _ready() -> void:
 	data.building_added.connect(_on_building_added)
 	data.building_removed.connect(_on_building_removed)
+	data.building_rotated.connect(_on_building_rotated)
 	world_manager.chunk_loaded.connect(_on_chunk_loaded)
 	world_manager.chunk_unloaded.connect(_on_chunk_unloaded)
 
@@ -101,7 +102,8 @@ func _show(building: PlacedBuilding) -> void:
 	view.name = "Building_%d" % building.id
 	var parent: Node2D = solid_parent if building.definition.solid else floor_parent
 	parent.add_child(view)
-	view.setup(building, runner.simulation.machines.get(building.id))
+	var simulation: Simulation = runner.simulation
+	view.setup(building, simulation.machines.get(building.id), simulation.belts.belts.get(building.id))
 	_views[building.id] = view
 
 
@@ -121,6 +123,11 @@ func _on_building_added(building: PlacedBuilding) -> void:
 
 func _on_building_removed(building: PlacedBuilding) -> void:
 	_hide(building)
+
+
+func _on_building_rotated(building: PlacedBuilding) -> void:
+	if _views.has(building.id):
+		_views[building.id].update_rotation()
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:

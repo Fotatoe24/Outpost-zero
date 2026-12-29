@@ -7,8 +7,9 @@ const FRAMES_PER_SECOND := 8.0
 
 var placed: PlacedBuilding
 
-## Null for buildings that hold no items.
+## At most one of these is set.
 var _machine: MachineState
+var _belt: BeltState
 var _working: bool = false
 var _animation_time: float = 0.0
 
@@ -16,10 +17,10 @@ var _animation_time: float = 0.0
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
-func setup(building: PlacedBuilding, machine: MachineState) -> void:
+func setup(building: PlacedBuilding, machine: MachineState, belt: BeltState) -> void:
 	placed = building
 	_machine = machine
-	set_process(machine != null)
+	_belt = belt
 	var definition: BuildingDefinition = building.definition
 	position = Grid.get_footprint_center(building.get_footprint())
 	show_on_sprite(_sprite, definition, building.rotation)
@@ -33,7 +34,7 @@ func setup(building: PlacedBuilding, machine: MachineState) -> void:
 
 ## Only displays the simulation's state, and never changes it.
 func _process(delta: float) -> void:
-	var working: bool = _machine.status == MachineState.Status.WORKING
+	var working: bool = _is_working()
 	if working != _working:
 		_working = working
 		_animation_time = 0.0
@@ -41,6 +42,17 @@ func _process(delta: float) -> void:
 	if working:
 		_animation_time += delta
 		_sprite.frame = int(_animation_time * FRAMES_PER_SECOND) % _sprite.hframes
+
+
+## Call after the building's rotation changed.
+func update_rotation() -> void:
+	show_on_sprite(_sprite, placed.definition, placed.rotation, _working)
+
+
+func _is_working() -> bool:
+	if _belt != null:
+		return _belt.is_moving()
+	return _machine != null and _machine.status == MachineState.Status.WORKING
 
 
 ## Whether a visible (not transparent) part of the sprite covers a point.

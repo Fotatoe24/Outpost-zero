@@ -5,6 +5,7 @@ extends RefCounted
 
 signal building_added(building: PlacedBuilding)
 signal building_removed(building: PlacedBuilding)
+signal building_rotated(building: PlacedBuilding)
 
 ## IDs are never reused, even after a building is removed.
 var _next_id: int = 1
@@ -45,6 +46,11 @@ func remove(id: int) -> void:
 	for covered: Vector2i in Grid.get_footprint_tiles(building.get_footprint()):
 		_occupied.erase(covered)
 	building_removed.emit(building)
+
+
+func rotate(id: int, rotation: int) -> void:
+	_buildings[id].rotation = rotation
+	building_rotated.emit(_buildings[id])
 
 
 func to_dictionary() -> Dictionary:

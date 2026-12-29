@@ -14,3 +14,5 @@ footprint = Vector2i(1, 1)
 sprites = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
 frame_count = 4
 solid = false
+belt_tiles_per_second = 1.0
+belt_items_per_tile = 2

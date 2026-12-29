@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/entities/power_range_outline.gd" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/machine_panel.tscn" id="10"]
+[ext_resource type="Script" path="res://scripts/entities/belt_item_view.gd" id="11"]
 
 [node name="Main" type="Node2D"]
 
@@ -31,6 +32,11 @@ floor_parent = NodePath("Floor")
 
 [node name="Floor" type="Node2D" parent="BuildingManager"]
 y_sort_enabled = true
+
+[node name="BeltItems" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
+script = ExtResource("11")
+runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
 
 [node name="TileHighlight" type="Node2D" parent="."]
 script = ExtResource("2")
