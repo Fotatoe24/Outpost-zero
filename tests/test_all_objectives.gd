@@ -16,6 +16,10 @@ const BESIDE_SHELTER := Vector2i(66, 64)
 const SUPPLY_COLLECTOR := Vector2i(70, 62)
 const PURIFIER := Vector2i(68, 62)
 const FARM := Vector2i(66, 67)
+## Beside six trees.
+const WOODCUTTER := Vector2i(55, 72)
+const FUEL_WORKBENCH := Vector2i(58, 72)
+const FUEL_GENERATOR := Vector2i(60, 72)
 const COAL_DRILL := Vector2i(66, 57)
 const IRON_DRILLS: Array[Vector2i] = [Vector2i(58, 61), Vector2i(58, 63), Vector2i(56, 64)]
 
@@ -34,7 +38,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_time_limit_seconds = 3000
+	_time_limit_seconds = 4000
 	await _start_game()
 	_simulation.progress.completed.connect(
 		func(objective: ObjectiveDefinition) -> void:
@@ -71,8 +75,8 @@ func _run() -> void:
 	_check(7)
 	# Ten wood keep the campfire going until after the night.
 	await _use(CAMPFIRE, 0, "_insert_buttons")
-	# 13 components, so 26 ingots, in batches that fit the smelter.
-	for batch: int in [10, 10, 6]:
+	# 18 components, so 36 ingots, in batches that fit the smelter.
+	for batch: int in [10, 10, 10, 6]:
 		await _mine(&"iron_ore", batch)
 		await _go_home()
 		await _use(SMELTER, 0, "_insert_buttons")
@@ -144,10 +148,37 @@ func _run() -> void:
 	await _press(KEY_T)
 	await _wait_until_done(19)
 	await _wait_until_done(20)
-	_check(20)
-	await _wait_until_done(21)
 	await _press(KEY_T)
+	_check(20)
+	_eats_by_hand = true
+	await _gather(&"wood", 20)
+	await _gather(&"stone", 20)
+	await _gather(&"scrap", 40)
+	if _simulation.player_inventory.get_count(&"coal") < 3:
+		await _mine(&"coal", 3)
+	await _walk_to(FUEL_WORKBENCH + Vector2i(0, 2))
+	await _build(&"woodcutter", WOODCUTTER)
 	_check(21)
+	# It shares the base's power, which is short, and would be served last.
+	await _change_setting(WOODCUTTER, "High")
+	await _build(&"workbench", FUEL_WORKBENCH)
+	await _change_setting(FUEL_WORKBENCH, "Upgrade")
+	_check(22)
+	await _change_setting(FUEL_WORKBENCH, "Fuel")
+	await _build(&"generator", FUEL_GENERATOR)
+	await _drag_conveyors([Vector2i(57, 72), FUEL_WORKBENCH])
+	await _drag_conveyors([Vector2i(59, 72), FUEL_GENERATOR])
+	# To get it going. The coal is burned first.
+	for index: int in 3:
+		await _use(FUEL_GENERATOR, 0, "_insert_buttons", 0)
+	await _wait_until_done(23)
+	_check(23)
+	await _walk_to(BESIDE_SHELTER)
+	_eats_by_hand = false
+	await _press(KEY_T)
+	await _wait_until_done(24)
+	await _press(KEY_T)
+	_check(24)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():

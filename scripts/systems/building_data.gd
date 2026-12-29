@@ -6,6 +6,7 @@ extends RefCounted
 signal building_added(building: PlacedBuilding)
 signal building_removed(building: PlacedBuilding)
 signal building_rotated(building: PlacedBuilding)
+signal building_upgraded(building: PlacedBuilding)
 
 ## IDs are never reused, even after a building is removed.
 var _next_id: int = 1
@@ -60,6 +61,12 @@ func rotate(id: int, rotation: int) -> void:
 	building_rotated.emit(_buildings[id])
 
 
+## Adds the next upgrade, which must exist. Costs are up to Simulation.
+func upgrade(id: int, is_free: bool) -> void:
+	_buildings[id].upgrades.append(is_free)
+	building_upgraded.emit(_buildings[id])
+
+
 func to_dictionary() -> Dictionary:
 	var entries: Array[Dictionary] = []
 	for building: PlacedBuilding in get_all():
@@ -70,6 +77,7 @@ func to_dictionary() -> Dictionary:
 			"y": building.tile.y,
 			"rotation": building.rotation,
 			"free": building.is_free,
+			"upgrades": building.upgrades,
 		})
 	return {"next_id": _next_id, "buildings": entries}
 
@@ -130,5 +138,14 @@ func _read_building(entry: Dictionary) -> bool:
 		return false
 	if rotation < 0 or rotation >= definition.get_rotation_count():
 		return false
-	_add(PlacedBuilding.new(id, definition, tile, rotation, is_free))
+	# Missing in saves from before version 9.
+	var upgrades: Variant = entry.get("upgrades", [])
+	if not upgrades is Array or upgrades.size() > definition.upgrades.size():
+		return false
+	var building := PlacedBuilding.new(id, definition, tile, rotation, is_free)
+	for is_upgrade_free: Variant in upgrades:
+		if not is_upgrade_free is bool:
+			return false
+		building.upgrades.append(is_upgrade_free)
+	_add(building)
 	return true

@@ -17,22 +17,24 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival) and 4 (automated food and water) are complete.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water) and 5 (Woodcutter, Fuel, upgrades, machine settings) are complete.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
 - **Day and night:** 10 minutes of game time, 7 of day from 06:00 and 3 of night from 22:48. Working smelters, lit campfires and shelters give light.
 - **Survival:** health, food, water and warmth, 0 to 100. All balance values are in `data/survival.tres`. Warmth drops only at night, more than 5 tiles from a lit campfire or a shelter. A need at 0 drains health. Death costs 20% of carried items and never harms buildings.
 - **Gathering:** trees, rocks, scrap piles and berry bushes (`data/resources`) in the same layout every game, never touching each other so they can't trap the player. Empty ones return after 5 minutes of game time, unless the player or a building is on the tile. Deposits can be mined by hand and never run out.
-- **Buildings:** drill and smelter (2x2), Workbench, storage, generator, conveyor, campfire, Water Collector and Water Purifier (1x1), shelter and farm (2x2). The build bar sorts them by `category`. Definitions, including costs, are in `data/buildings`.
+- **Buildings:** drill, smelter and Woodcutter (2x2), Workbench, storage, generator, conveyor, campfire, Water Collector and Water Purifier (1x1), shelter and farm (2x2). The build bar sorts them by `category`. Definitions, including costs, are in `data/buildings`.
 - **Costs:** paid from the player's inventory and refunded in full on removal. Buildings placed with free building refund nothing.
-- **Workbench:** 2 iron ingots into 1 Mechanical Component, no power, loaded and emptied by hand only (`hand_loaded`).
+- **Workbench:** no power. Makes 1 Mechanical Component from 2 iron ingots or 1 Fuel from 2 wood, chosen in its settings. Loaded and emptied by hand only (`hand_loaded`), until its upgrade connects conveyors.
+- **Woodcutter:** cuts real trees within 6 tiles, up to 4 wood per minute with 5 or more trees. 4 wood make 2 Fuel, which is what one generator burns per minute.
+- **Machine settings:** on or off, power priority (machines that use power) and output limit (machines that make items). Storage and shelters have none. Machines that are off or at their limit are not a problem and show no icon.
 - **Survival buildings:** campfires burn 1 wood per minute and are loaded by hand. Water Collectors make 1 untreated water per 20 seconds without power. The player sleeps beside a shelter at night at 10x speed, and comes back to the newest one after dying.
 - **Food and water:** farms turn 2 untreated water into 2 food in 4 minutes without power, using 1 water per 2 minutes and pausing without it. Water Purifiers make clean water, which costs no health. Shelters hold 10 food and 10 clean water, which the player uses automatically within 8 tiles when below 50.
-- **Production:** drills mine the deposit they stand on, smelters turn iron ore into ingots, generators burn coal. Recipes are in `data/recipes`.
-- **Power:** generators with coal and overlapping ranges form one network. In a shortage, the oldest buildings (lowest IDs) are served first.
+- **Production:** drills mine the deposit they stand on, smelters turn iron ore into ingots, generators burn coal or Fuel, coal first. Recipes are in `data/recipes`.
+- **Power:** running generators with overlapping ranges form one network. In a shortage, high priority is served first, then the oldest buildings (lowest IDs). Water Purifiers start on High.
 - **Conveyors:** 1 tile per second, 2 items per tile, with corners, side joins and queues. Machines only load belts that point directly away from them.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
-- **Objectives:** 21 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
+- **Objectives:** 24 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
 Not built yet: research, and everything else in the design document.
@@ -61,6 +63,10 @@ Not built yet: research, and everything else in the design document.
 
 - `Simulation` owns all game state and advances only through `tick()`, 10 times per game second. `SimulationRunner` calls it.
 - `DayClock` counts the time and `Survival` holds the needs, as whole numbers so that saving never changes them. `Simulation` ticks both.
+- Upgrades are `UpgradeDefinition`s in `data/upgrades`, listed in `BuildingDefinition.upgrades`. `PlacedBuilding.upgrades` holds the ones bought. Buy them through `Simulation.upgrade_building()`, and ask `is_hand_loaded()` and `get_sprites()` on the placed building instead of its definition.
+- Machines with `other_recipes` count cycles per recipe. `MachineState.recipe` is the one in use. Change it through `Simulation.set_recipe()`, which returns the inputs.
+- `GatherArea` holds the trees around a Woodcutter, also for the preview while placing.
+- `MachineState.Status` is saved as numbers, so only add new ones at the end.
 - Recipes longer than the measured minute get their rates from the time worked (`Diagnostics.get_cycles`), not from completed cycles.
 - `BuildingDefinition.supply_capacity` makes a building hold supplies with a limit per item. Buildings that only keep items have a `MachineState` but no status, so use `is_running()` for light and warmth.
 - New gatherable types have a `share` of 0 and an `added_chance`. They are scattered after the older ones, which must never move, because saves refer to their tiles.
@@ -82,12 +88,13 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_all_objectives.gd` plays through every objective
 - `godot --headless --path . -s res://tests/test_survival.gd` checks every survival rule and saves
 - `godot --headless --path . -s res://tests/test_food_and_water.gd` includes a supply chain that runs for three days
+- `godot --headless --path . -s res://tests/test_woodcutter_and_settings.gd` includes Woodcutter > Workbench > generator for an hour
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder
 
 ## Saves
 
-- Versioned JSON at `user://buildings.json`, currently version 8 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand.
+- Versioned JSON at `user://buildings.json`, currently version 9 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

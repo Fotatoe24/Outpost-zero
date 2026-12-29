@@ -1,0 +1,139 @@
+class_name MachineSettings
+extends VBoxContainer
+## The settings tab of the machine panel: on or off, power priority, output limit,
+## recipe and upgrade. Only shows what matters for the machine.
+
+const SELECTED_COLOR := Color("ffd84a")
+const MISSING_COLOR := Color("ff8a5c")
+const NAME_WIDTH := 130.0
+const PRIORITY_TEXT: Dictionary[BuildingDefinition.Priority, String] = {
+	BuildingDefinition.Priority.HIGH: "High",
+	BuildingDefinition.Priority.NORMAL: "Normal",
+	BuildingDefinition.Priority.LOW: "Low",
+}
+
+var _simulation: Simulation
+var _machine: MachineState
+## Button -> function that says whether it is the current choice.
+var _choices: Dictionary[Button, Callable] = {}
+## Null if the machine has no output to limit.
+var _limit: Label
+## Null if there is nothing to upgrade.
+var _upgrade: Button
+var _upgrade_cost: Label
+
+
+func setup(simulation: Simulation, machine: MachineState) -> void:
+	_simulation = simulation
+	_machine = machine
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	_choices.clear()
+	_limit = null
+	_upgrade = null
+	var definition: BuildingDefinition = machine.definition
+	var row: HBoxContainer = _add_row("Machine")
+	_add_choice(row, "On", func() -> void: machine.is_on = true, func() -> bool: return machine.is_on)
+	_add_choice(row, "Off", func() -> void: machine.is_on = false, func() -> bool: return not machine.is_on)
+	if definition.power_use_kw > 0:
+		row = _add_row("Power priority")
+		for priority: BuildingDefinition.Priority in PRIORITY_TEXT:
+			_add_choice(
+				row, PRIORITY_TEXT[priority],
+				func() -> void: machine.priority = priority,
+				func() -> bool: return machine.priority == priority
+			)
+	if definition.output_capacity > 0:
+		row = _add_row("Output limit")
+		_add_button(row, "-").pressed.connect(_change_limit.bind(-1))
+		_limit = Label.new()
+		_limit.custom_minimum_size.x = 90.0
+		_limit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(_limit)
+		_add_button(row, "+").pressed.connect(_change_limit.bind(1))
+	if machine.has_recipe_choice():
+		row = _add_row("Makes")
+		for recipe: RecipeDefinition in definition.get_recipes():
+			_add_choice(
+				row, ItemCatalog.find(recipe.outputs.keys()[0]).display_name,
+				func() -> void: simulation.set_recipe(machine, recipe),
+				func() -> bool: return machine.recipe == recipe
+			)
+	if not definition.upgrades.is_empty():
+		_add_upgrade()
+	refresh()
+
+
+## Shows the current settings, whoever changed them.
+func refresh() -> void:
+	for button: Button in _choices:
+		button.set_pressed_no_signal(_choices[button].call())
+	if _limit != null:
+		_limit.text = "No limit" if _machine.output_limit == MachineState.NO_LIMIT else str(_machine.output_limit)
+	if _upgrade != null:
+		var is_affordable: bool = _simulation.get_missing_items(_machine.building.get_next_upgrade().cost).is_empty()
+		_upgrade.disabled = not is_affordable
+		_upgrade_cost.modulate = Color.WHITE if is_affordable else MISSING_COLOR
+
+
+## Counts from 1 to the capacity, with no limit after that and before 1.
+func _change_limit(step: int) -> void:
+	_machine.output_limit = posmod(_machine.output_limit + step, _machine.definition.output_capacity + 1)
+	refresh()
+
+
+func _add_upgrade() -> void:
+	var upgrade: UpgradeDefinition = _machine.building.get_next_upgrade()
+	var row: HBoxContainer = _add_row("Upgrade")
+	var description := Label.new()
+	description.text = upgrade.description if upgrade != null else "Done"
+	row.add_child(description)
+	if upgrade == null:
+		return
+	row = _add_row("")
+	_upgrade = _add_button(row, "Upgrade")
+	_upgrade.pressed.connect(_buy_upgrade)
+	_upgrade_cost = Label.new()
+	var parts: Array[String] = []
+	for item_id: StringName in upgrade.cost:
+		parts.append("%d %s" % [upgrade.cost[item_id], ItemCatalog.find(item_id).display_name.to_lower()])
+	_upgrade_cost.text = ", ".join(parts)
+	row.add_child(_upgrade_cost)
+
+
+func _buy_upgrade() -> void:
+	if _simulation.upgrade_building(_machine.building.id):
+		setup(_simulation, _machine)
+
+
+func _add_row(setting_name: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = setting_name
+	label.custom_minimum_size.x = NAME_WIDTH
+	row.add_child(label)
+	add_child(row)
+	return row
+
+
+func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: Callable) -> void:
+	var button: Button = _add_button(row, text)
+	button.toggle_mode = true
+	button.add_theme_color_override("font_pressed_color", SELECTED_COLOR)
+	button.add_theme_color_override("font_hover_pressed_color", SELECTED_COLOR)
+	button.pressed.connect(
+		func() -> void:
+			choose.call()
+			refresh()
+	)
+	_choices[button] = is_chosen
+
+
+func _add_button(row: HBoxContainer, text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size.x = 47.0
+	button.focus_mode = Control.FOCUS_NONE
+	row.add_child(button)
+	return button

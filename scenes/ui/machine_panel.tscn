@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/machine_panel.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/machine_settings.gd" id="2"]
 
 [node name="MachinePanel" type="Control"]
 layout_mode = 3
@@ -42,22 +43,45 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 25
 
+[node name="StatusButton" type="Button" parent="Panel/Margin/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+theme_override_colors/font_pressed_color = Color(1, 0.847, 0.29, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.847, 0.29, 1)
+text = "Status"
+
+[node name="SettingsButton" type="Button" parent="Panel/Margin/Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+toggle_mode = true
+theme_override_colors/font_pressed_color = Color(1, 0.847, 0.29, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.847, 0.29, 1)
+text = "Settings"
+
 [node name="Close" type="Button" parent="Panel/Margin/Layout/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Close"
 
-[node name="Status" type="Label" parent="Panel/Margin/Layout"]
+[node name="StatusTab" type="VBoxContainer" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Status" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Reason" type="Label" parent="Panel/Margin/Layout"]
+[node name="Reason" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="Progress" type="ProgressBar" parent="Panel/Margin/Layout"]
+[node name="Progress" type="ProgressBar" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 max_value = 1.0
@@ -65,32 +89,42 @@ step = 0.001
 show_percentage = false
 custom_minimum_size = Vector2(0, 15)
 
-[node name="Rate" type="Label" parent="Panel/Margin/Layout"]
+[node name="Rate" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Supplies" type="Label" parent="Panel/Margin/Layout"]
+[node name="Supplies" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Busy" type="Label" parent="Panel/Margin/Layout"]
+[node name="Busy" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Power" type="Label" parent="Panel/Margin/Layout"]
+[node name="Power" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Network" type="Label" parent="Panel/Margin/Layout"]
+[node name="Network" type="Label" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/Layout"]
+[node name="Trees" type="Label" parent="Panel/Margin/Layout/StatusTab"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Panel/Margin/Layout/StatusTab"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Rows" type="VBoxContainer" parent="Panel/Margin/Layout/Scroll"]
+[node name="Rows" type="VBoxContainer" parent="Panel/Margin/Layout/StatusTab/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="SettingsTab" type="VBoxContainer" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("2")

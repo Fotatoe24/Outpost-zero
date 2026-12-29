@@ -25,3 +25,4 @@ recipe = ExtResource("4")
 input_capacity = 10
 output_capacity = 10
 power_use_kw = 10
+default_priority = 0

@@ -1,0 +1,316 @@
+{
+	"version": 8,
+	"next_id": 9,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "generator",
+			"x": 63,
+			"y": 62,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 2,
+			"type": "workbench",
+			"x": 65,
+			"y": 65,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 3,
+			"type": "shelter",
+			"x": 67,
+			"y": 64,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 4,
+			"type": "water_purifier",
+			"x": 68,
+			"y": 62,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 5,
+			"type": "conveyor",
+			"x": 68,
+			"y": 63,
+			"rotation": 1,
+			"free": true
+		},
+		{
+			"id": 6,
+			"type": "campfire",
+			"x": 62,
+			"y": 64,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 7,
+			"type": "storage",
+			"x": 61,
+			"y": 62,
+			"rotation": 0,
+			"free": true
+		},
+		{
+			"id": 8,
+			"type": "conveyor",
+			"x": 62,
+			"y": 62,
+			"rotation": 0,
+			"free": true
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 11
+			},
+			"output": {
+
+			},
+			"progress": 150,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 45,
+				"series": {
+					"busy": [
+						0,
+						15,
+						10,
+						45
+					],
+					"cycles": [
+						0,
+						44,
+						1,
+						1,
+						0,
+						15
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+				"iron_ingot": 12
+			},
+			"output": {
+				"mechanical_component": 4
+			},
+			"progress": 50,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ingot": 0
+			},
+			"history": {
+				"seconds": 45,
+				"series": {
+					"busy": [
+						0,
+						15,
+						10,
+						45
+					],
+					"cycles": [
+						0,
+						24,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						5
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 3,
+			"input": {
+				"clean_water": 4
+			}
+		},
+		{
+			"id": 4,
+			"input": {
+				"water": 6
+			},
+			"output": {
+
+			},
+			"progress": 50,
+			"last_output": 5,
+			"conveyed_input": {
+				"water": 0
+			},
+			"history": {
+				"seconds": 45,
+				"series": {
+					"busy": [
+						0,
+						15,
+						10,
+						45
+					],
+					"cycles": [
+						0,
+						24,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						5
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 6,
+			"input": {
+				"wood": 4
+			},
+			"output": {
+
+			},
+			"progress": 450,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 45,
+				"series": {
+					"busy": [
+						0,
+						15,
+						10,
+						45
+					]
+				},
+				"current": {
+
+				}
+			}
+		},
+		{
+			"id": 7,
+			"input": {
+
+			}
+		}
+	],
+	"belts": [
+		{
+			"id": 5,
+			"items": [],
+			"last_feeder": 4
+		},
+		{
+			"id": 8,
+			"items": [],
+			"last_feeder": 0
+		}
+	],
+	"second_ticks": 0,
+	"gatherables": [],
+	"player_inventory": {
+		"wood": 24,
+		"scrap": 10
+	},
+	"progress": {
+		"counts": {
+			"built_generator": 1,
+			"built_workbench": 1,
+			"built_shelter": 1,
+			"built_water_purifier": 1,
+			"built_conveyor": 2,
+			"built_campfire": 1,
+			"built_storage": 1,
+			"made_mechanical_component": 4,
+			"made_clean_water": 4,
+			"conveyed_clean_water_to_shelter": 4
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_campfire",
+			"build_farm",
+			"build_generator_and_smelter",
+			"build_iron_drill",
+			"build_shelter",
+			"build_water_collector",
+			"build_water_purifier",
+			"build_workbench",
+			"convey_clean_water",
+			"convey_coal",
+			"convey_food",
+			"convey_ingots",
+			"convey_ore",
+			"craft_components",
+			"fuel_generator",
+			"gather_stone_and_scrap",
+			"gather_wood",
+			"hands_free_day",
+			"ingots_per_minute",
+			"smelt_ingots",
+			"survive_night"
+		],
+		"seen_items": [
+			"scrap",
+			"wood"
+		]
+	},
+	"clock": 450,
+	"survival": {
+		"health": 36000000,
+		"food": 34200000,
+		"water": 33300000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 450,
+	"supplied_needs": []
+}

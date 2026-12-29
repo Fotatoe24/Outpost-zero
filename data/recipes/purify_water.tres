@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+id = &"purify_water"
 inputs = Dictionary[StringName, int]({
 &"water": 1
 })

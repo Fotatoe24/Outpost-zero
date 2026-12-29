@@ -67,7 +67,7 @@ func _refresh_power(networks: Array[PowerSolver.Network]) -> void:
 		if network.needed_kw > network.capacity_kw:
 			line += ", needs %d kW" % network.needed_kw
 		lines.append(line)
-	_power.text = "\n".join(lines) if not lines.is_empty() else "No generator has coal"
+	_power.text = "\n".join(lines) if not lines.is_empty() else "No generator is ready to run"
 
 
 func _refresh_stopped(simulation: Simulation) -> void:

@@ -2,6 +2,8 @@ class_name RecipeDefinition
 extends Resource
 ## What a machine consumes and produces per cycle. Instances live in data/recipes.
 
+## Written to save files, so never change it once released.
+@export var id: StringName
 ## Item ID -> amount.
 @export var inputs: Dictionary[StringName, int] = {}
 @export var outputs: Dictionary[StringName, int] = {}

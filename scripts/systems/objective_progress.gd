@@ -57,6 +57,15 @@ static func get_built_key(building_id: StringName) -> StringName:
 	return StringName("built_%s" % building_id)
 
 
+static func get_upgraded_key(building_id: StringName) -> StringName:
+	return StringName("upgraded_%s" % building_id)
+
+
+## For items that came by conveyor and were burned in a generator.
+static func get_burned_key(item_id: StringName) -> StringName:
+	return StringName("burned_conveyed_%s" % item_id)
+
+
 static func get_built_on_key(building_id: StringName, deposit_id: StringName) -> StringName:
 	return StringName("built_%s_on_%s" % [building_id, deposit_id])
 

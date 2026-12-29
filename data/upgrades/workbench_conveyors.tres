@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/workbench_upgraded.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+description = "Conveyors can load and empty it."
+cost = Dictionary[StringName, int]({
+&"mechanical_component": 3,
+&"scrap": 10
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+connects_conveyors = true

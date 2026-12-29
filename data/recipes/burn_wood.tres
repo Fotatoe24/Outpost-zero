@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+id = &"burn_wood"
 inputs = Dictionary[StringName, int]({
 &"wood": 1
 })

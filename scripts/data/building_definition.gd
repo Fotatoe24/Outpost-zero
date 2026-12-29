@@ -3,6 +3,8 @@ extends Resource
 ## Describes one type of building. Instances live in data/buildings.
 
 enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
+## Who gets power first in a shortage.
+enum Priority { HIGH, NORMAL, LOW }
 
 ## Written to save files, so never change it once released.
 @export var id: StringName
@@ -15,6 +17,8 @@ enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
 @export var solid: bool = true
 ## Item ID -> amount. Given back in full when it is removed.
 @export var cost: Dictionary[StringName, int] = {}
+## In the order in which they have to be bought.
+@export var upgrades: Array[UpgradeDefinition] = []
 
 @export_group("Sprites")
 ## One sprite sheet, or four if the building rotates. Rotations go clockwise:
@@ -34,8 +38,18 @@ enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
 
 @export_group("Production")
 @export var recipe: RecipeDefinition
+## Further recipes, one of which the player can choose instead.
+@export var other_recipes: Array[RecipeDefinition] = []
+## Nothing to choose: it uses the first recipe that it has the inputs for.
+@export var uses_any_recipe: bool = false
 ## Seconds to mine one item from the deposit below. 0 if it doesn't mine.
 @export var mining_seconds: float = 0.0
+## ID of the gatherables it empties, such as trees. Empty if it doesn't.
+@export var gathers: StringName
+## Seconds to gather one item.
+@export var gather_seconds: float = 0.0
+## Tiles in every direction from the footprint.
+@export var gather_range: int = 0
 @export var input_capacity: int = 0
 @export var output_capacity: int = 0
 ## Items of any kind it can hold. Only for storage buildings.
@@ -67,6 +81,7 @@ enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
 @export var power_output_kw: int = 0
 ## Tiles powered in every direction from the footprint.
 @export var power_range: int = 0
+@export var default_priority: Priority = Priority.NORMAL
 
 
 func get_rotation_count() -> int:
@@ -75,6 +90,24 @@ func get_rotation_count() -> int:
 
 func is_drill() -> bool:
 	return mining_seconds > 0.0
+
+
+func is_gatherer() -> bool:
+	return gather_seconds > 0.0
+
+
+## The normal recipe first. Empty if it has none.
+func get_recipes() -> Array[RecipeDefinition]:
+	var recipes: Array[RecipeDefinition] = []
+	if recipe != null:
+		recipes.append(recipe)
+	recipes.append_array(other_recipes)
+	return recipes
+
+
+## Tiles it powers or gathers from in every direction. 0 for most buildings.
+func get_range() -> int:
+	return maxi(power_range, gather_range)
 
 
 func is_belt() -> bool:
@@ -88,4 +121,4 @@ func is_storage() -> bool:
 
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
-	return recipe != null or is_drill() or is_storage()
+	return recipe != null or is_drill() or is_gatherer() or is_storage()

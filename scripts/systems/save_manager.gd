@@ -10,7 +10,9 @@ extends RefCounted
 ## 6: adds objective progress and which inputs came by conveyor.
 ## 7: adds the time and the player's needs.
 ## 8: adds shelter supplies and the time without eating or drinking by hand.
-const VERSION := 8
+## 9: adds upgrades, machine settings and chosen recipes. Missing ones get their
+## defaults where they are read.
+const VERSION := 9
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 

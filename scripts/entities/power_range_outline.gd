@@ -1,15 +1,15 @@
 class_name PowerRangeOutline
 extends Node2D
-## Shows the area a generator powers.
+## Shows the area a generator powers or a Woodcutter cuts trees in.
 
 const COLOR := Color("5ec8ff")
 
-## Powered area in tiles.
+## In tiles.
 var _size: Vector2i
 
 
-func show_range(footprint: Rect2i, power_range: int) -> void:
-	var area: Rect2i = footprint.grow(power_range)
+func show_range(footprint: Rect2i, building_range: int) -> void:
+	var area: Rect2i = footprint.grow(building_range)
 	position = Grid.get_footprint_center(area)
 	_size = area.size
 	show()

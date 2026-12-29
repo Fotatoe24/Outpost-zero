@@ -6,6 +6,7 @@ extends Node2D
 const VALID_COLOR := Color(0.4, 1.0, 0.4)
 const INVALID_COLOR := Color(1.0, 0.35, 0.35)
 const SPRITE_ALPHA := 0.65
+const TEXT_SIZE := 18
 
 @export var building_manager: BuildingManager
 @export var build_bar: BuildBar
@@ -17,6 +18,8 @@ var _definition: BuildingDefinition
 ## Kept between selections, so conveyors keep their direction.
 var _rotation: int = 0
 var _color: Color = VALID_COLOR
+## Shown below the preview.
+var _lines: Array[String] = []
 
 var _is_dragging: bool = false
 ## Tile the drag has reached.
@@ -89,15 +92,27 @@ func _update_preview() -> void:
 	var footprint := Rect2i(tile, _definition.footprint)
 	visible = not _is_mouse_over_interface()
 	position = Grid.get_footprint_center(footprint)
-	if _definition.power_range > 0 and visible:
-		range_outline.show_range(footprint, _definition.power_range)
+	if _definition.get_range() > 0 and visible:
+		range_outline.show_range(footprint, _definition.get_range())
 	else:
 		range_outline.hide()
-	var is_affordable: bool = building_manager.runner.simulation.get_missing_items(_definition).is_empty()
+	var simulation: Simulation = building_manager.runner.simulation
+	var is_affordable: bool = simulation.get_missing_items(_definition.cost).is_empty()
+	_lines = _describe_gather_area(simulation.get_gather_area(_definition, footprint))
 	var is_valid: bool = is_affordable and building_manager.can_place(_definition, tile)
 	_color = VALID_COLOR if is_valid else INVALID_COLOR
 	_sprite.modulate = Color(_color, SPRITE_ALPHA)
 	queue_redraw()
+
+
+func _describe_gather_area(area: GatherArea) -> Array[String]:
+	if area == null:
+		return []
+	var count: int = area.get_count()
+	var gatherable_name: String = area.definition.display_name.to_lower() + ("" if count == 1 else "s")
+	var item_name: String = ItemCatalog.find(area.definition.item_id).display_name.to_lower()
+	var per_minute: String = String.num(Diagnostics.get_gather_rate(_definition, area.definition, count), 1)
+	return ["%d %s in range" % [count, gatherable_name], "about %s %s/min" % [per_minute.trim_suffix(".0"), item_name]]
 
 
 func _place() -> void:
@@ -115,7 +130,7 @@ func _place_at(tile: Vector2i) -> void:
 	var simulation: Simulation = building_manager.runner.simulation
 	var building: PlacedBuilding = simulation.place_building(_definition, tile, _get_rotation())
 	if building == null:
-		build_bar.show_missing(simulation.get_missing_items(_definition))
+		build_bar.show_missing(simulation.get_missing_items(_definition.cost))
 		return
 	if _is_dragging:
 		_dragged[tile] = building.id
@@ -166,3 +181,9 @@ func _draw() -> void:
 	draw_colored_polygon(outline, Color(_color, 0.3))
 	outline.append(outline[0])
 	draw_polyline(outline, _color, 2.0)
+	var font: Font = ThemeDB.fallback_font
+	for index: int in _lines.size():
+		var width: float = font.get_string_size(_lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+		var start := Vector2(-width / 2.0, outline[2].y + (index + 1) * (TEXT_SIZE + 4))
+		draw_string_outline(font, start, _lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, 6, Color.BLACK)
+		draw_string(font, start, _lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE)

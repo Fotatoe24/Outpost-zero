@@ -75,6 +75,11 @@ func _check_size(size: Vector2i) -> void:
 		_panel._open(_simulation.machines[id])
 		var machine_name: String = "%s %d" % [_simulation.machines[id].definition.id, id]
 		await _check("%s: %s panel with objectives" % [size, machine_name])
+		if not _simulation.machines[id].is_storage():
+			_panel._show_tab(true)
+			await _check("%s: %s settings" % [size, machine_name])
+			await _save_screenshot("%d_settings_%s" % [size.x, machine_name])
+			_panel._show_tab(false)
 		_overview.show()
 		_overview._refresh()
 		await _check("%s: %s panel with overview" % [size, machine_name])
@@ -157,6 +162,11 @@ func _build_factory() -> void:
 	_place(&"farm", Vector2i(70, 66)).output.add(&"food", 10)
 	_place(&"water_purifier", Vector2i(64, 61)).input.add(&"water", 10)
 	_place(&"water_purifier", Vector2i(66, 61))
+	_place(&"woodcutter", Vector2i(58, 69))
+	var workbench: MachineState = _place(&"workbench", Vector2i(64, 69))
+	_simulation.upgrade_building(workbench.building.id)
+	workbench.output.add(&"mechanical_component", 2)
+	_simulation.set_recipe(workbench, workbench.definition.other_recipes[0])
 
 
 func _place(id: StringName, tile: Vector2i) -> MachineState:

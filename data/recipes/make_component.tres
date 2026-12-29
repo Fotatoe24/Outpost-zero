@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+id = &"make_component"
 inputs = Dictionary[StringName, int]({
 &"iron_ingot": 2
 })

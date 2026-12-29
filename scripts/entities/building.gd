@@ -107,8 +107,8 @@ func _create_light() -> void:
 	add_child(_light)
 
 
-## Call after the building's rotation changed.
-func update_rotation() -> void:
+## Call after the building was rotated or upgraded.
+func update_look() -> void:
 	_corner_entry = _belts.get_corner_entry(placed.id) if _belt != null else -1
 	_update_sprite()
 
@@ -122,6 +122,8 @@ func _update_sprite() -> void:
 		_show_sheet(_sprite, definition, definition.night_sprite, 1)
 	elif not definition.growth_sprites.is_empty():
 		_show_sheet(_sprite, definition, definition.growth_sprites[_growth_stage], 1)
+	elif not placed.upgrades.is_empty() and not (_working and definition.working_sprite != null):
+		_show_sheet(_sprite, definition, placed.get_sprites()[placed.rotation], definition.frame_count)
 	else:
 		show_on_sprite(_sprite, definition, placed.rotation, _working)
 

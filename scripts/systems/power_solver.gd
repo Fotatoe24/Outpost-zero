@@ -3,7 +3,8 @@ extends RefCounted
 ## Decides which generators run and which machines get power.
 ##
 ## Fueled generators with overlapping ranges form one network. In each network
-## the oldest buildings (lowest IDs) are served first. A machine that needs more
+## those with the highest priority are served first, and among them the oldest
+## buildings (lowest IDs). A machine that needs more
 ## than what is left stops, but a later one may still fit.
 
 
@@ -37,7 +38,7 @@ func solve(generators: Array[MachineState], consumers: Array[MachineState]) -> v
 		network.used_kw = 0
 		network.needed_kw = 0
 
-	for consumer: MachineState in consumers:
+	for consumer: MachineState in _sort_by_priority(consumers):
 		consumer.status = MachineState.Status.NO_POWER
 		var needed: int = consumer.definition.power_use_kw
 		var reachable: Array = _get_reachable_networks(consumer)
@@ -57,6 +58,16 @@ func solve(generators: Array[MachineState], consumers: Array[MachineState]) -> v
 			var needed: bool = remaining > 0
 			generator.status = MachineState.Status.WORKING if needed else MachineState.Status.IDLE
 			remaining -= generator.definition.power_output_kw
+
+
+## Keeps the order of machines with the same priority.
+func _sort_by_priority(consumers: Array[MachineState]) -> Array[MachineState]:
+	var sorted: Array[MachineState] = []
+	for priority: BuildingDefinition.Priority in MachineState.PRIORITY_NAMES:
+		for consumer: MachineState in consumers:
+			if consumer.priority == priority:
+				sorted.append(consumer)
+	return sorted
 
 
 ## The network a generator belonged to in the last tick, or null without fuel.

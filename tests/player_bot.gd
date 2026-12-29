@@ -141,14 +141,29 @@ func _build(id: StringName, tile: Vector2i) -> void:
 	await _press(KEY_ESCAPE)
 
 
-## Opens a machine's panel and presses the "all" button in one of its rows.
-func _use(tile: Vector2i, row: int, buttons: String) -> void:
+## Opens a machine's panel and presses a button in one of its rows: the "one"
+## button (0) or the "all" button (1).
+func _use(tile: Vector2i, row: int, buttons: String, index: int = 1) -> void:
 	await _click_tile(tile)
 	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
 	_expect(panel.visible, "panel of %s opens" % _machine(tile).definition.id)
 	await _wait(2)
-	var button: Button = panel._rows[row].get(buttons)[1]
+	var button: Button = panel._rows[row].get(buttons)[index]
 	await _click(button.get_global_rect().get_center())
+	await _press(KEY_ESCAPE)
+
+
+## Opens a machine's settings and presses the button with this text.
+func _change_setting(tile: Vector2i, text: String) -> void:
+	await _click_tile(tile)
+	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
+	_expect(panel.visible, "panel of %s opens for its settings" % _machine(tile).definition.id)
+	await _click(panel._settings_button.get_global_rect().get_center())
+	await _wait(2)
+	for button: Button in panel._settings_tab.find_children("*", "Button", true, false):
+		if button.text == text:
+			await _click(button.get_global_rect().get_center())
+			break
 	await _press(KEY_ESCAPE)
 
 

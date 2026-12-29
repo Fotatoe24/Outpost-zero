@@ -13,11 +13,13 @@ static func get_max_cycles(machine: MachineState) -> float:
 	return 60.0 * Simulation.TICKS_PER_SECOND / machine.duration
 
 
-## Cycles per minute in the measured time. Recipes that take longer than that are
+## Cycles per minute of the current recipe in the measured time. Recipes that take longer than that are
 ## counted by the time they worked, or else the rate would jump up and down.
 static func get_cycles(machine: MachineState) -> float:
 	if _is_long(machine):
 		return float(machine.history.get_total(MachineState.BUSY)) / machine.duration
+	if not machine.definition.other_recipes.is_empty():
+		return machine.history.get_total(MachineState.get_recipe_key(machine.recipe))
 	return machine.history.get_total(MachineState.CYCLES)
 
 
@@ -32,7 +34,8 @@ static func get_busy_share(machine: MachineState) -> float:
 static func is_stopped(machine: MachineState) -> bool:
 	if machine.stopped_ticks < STOP_DELAY_SECONDS * Simulation.TICKS_PER_SECOND:
 		return false
-	return machine.status != MachineState.Status.NO_INPUT or not _has_worked(machine)
+	var is_waiting: bool = machine.status in [MachineState.Status.NO_INPUT, MachineState.Status.NOTHING_TO_GATHER]
+	return not is_waiting or not _has_worked(machine)
 
 
 ## Items that some machine can make or use, in display order.
@@ -41,9 +44,9 @@ static func get_machine_items() -> Array[ItemDefinition]:
 	for deposit: DepositDefinition in DepositCatalog.get_all():
 		ids.append(deposit.item_id)
 	for building: BuildingDefinition in BuildingCatalog.get_all():
-		if building.recipe != null:
-			ids.append_array(building.recipe.inputs.keys())
-			ids.append_array(building.recipe.outputs.keys())
+		for recipe: RecipeDefinition in building.get_recipes():
+			ids.append_array(recipe.inputs.keys())
+			ids.append_array(recipe.outputs.keys())
 	return ItemCatalog.get_all().filter(func(item: ItemDefinition) -> bool: return ids.has(item.id))
 
 
@@ -51,7 +54,7 @@ static func get_machine_items() -> Array[ItemDefinition]:
 static func get_total_made(simulation: Simulation, item_id: StringName) -> float:
 	var total: float = 0.0
 	for machine: MachineState in simulation.machines.values():
-		total += get_cycles(machine) * machine.produces.get(item_id, 0)
+		total += _get_rate(machine, item_id, true)
 	return total
 
 
@@ -59,8 +62,15 @@ static func get_total_made(simulation: Simulation, item_id: StringName) -> float
 static func get_total_used(simulation: Simulation, item_id: StringName) -> float:
 	var total: float = 0.0
 	for machine: MachineState in simulation.machines.values():
-		total += get_cycles(machine) * machine.consumes.get(item_id, 0)
+		total += _get_rate(machine, item_id, false)
 	return total
+
+
+## How much a building could gather per minute in the long run with this many
+## trees. They take turns, so while one grows back the others are cut.
+static func get_gather_rate(building: BuildingDefinition, gatherable: GatherableDefinition, count: int) -> float:
+	var round_seconds: float = gatherable.return_seconds + gatherable.amount * building.gather_seconds
+	return minf(60.0 / building.gather_seconds, 60.0 * count * gatherable.amount / round_seconds)
 
 
 ## Seconds measured by the machine that has been measured longest.
@@ -90,6 +100,8 @@ static func explain(simulation: Simulation, machine: MachineState) -> String:
 			return _explain_no_input(machine)
 		MachineState.Status.OUTPUT_FULL:
 			return _explain_output_full(machine)
+		MachineState.Status.NOTHING_TO_GATHER:
+			return _explain_nothing_to_gather(machine)
 		MachineState.Status.WORKING:
 			return _explain_slow(machine)
 	return ""
@@ -113,17 +125,24 @@ static func _explain_no_power(simulation: Simulation, machine: MachineState) -> 
 		return "No power: network needs %d kW, has %d kW" % [network.needed_kw, network.capacity_kw]
 	for other: MachineState in simulation.machines.values():
 		if other.is_generator() and PowerSolver.get_range(other).intersects(machine.building.get_footprint()):
-			return "No power: the generator in range has no coal"
+			return "No power: the generator in range %s" % ("has no coal or fuel" if other.is_on else "is off")
 	return "No power: no generator in range"
 
 
 static func _explain_no_input(machine: MachineState) -> String:
 	var item_id: StringName = _get_scarcest_input(machine)
 	var needed: float = machine.consumes[item_id] * get_max_cycles(machine)
-	var text: String = "Waiting for %s" % _get_item_name(item_id)
+	var inputs: Array[StringName] = [item_id]
+	if machine.definition.uses_any_recipe:
+		inputs.clear()
+		for recipe: RecipeDefinition in machine.definition.get_recipes():
+			inputs.append_array(recipe.inputs.keys())
+	var text: String = "Waiting for %s" % " or ".join(inputs.map(_get_item_name))
 	if _is_long(machine) or not machine.history.is_complete():
 		return "%s: needs %s" % [text, format_rate(needed)]
-	var getting: int = machine.history.get_total(MachineState.get_delivery_key(item_id))
+	var getting: int = 0
+	for input_id: StringName in inputs:
+		getting += machine.history.get_total(MachineState.get_delivery_key(input_id))
 	if getting >= needed:
 		return text
 	return "%s: getting %s, needs %s" % [text, format_rate(getting) if getting > 0 else "none", format_rate(needed)]
@@ -151,6 +170,14 @@ static func _explain_output_full(machine: MachineState) -> String:
 	return "Output full: nothing is taking %s away" % item_name
 
 
+static func _explain_nothing_to_gather(machine: MachineState) -> String:
+	var text: String = "No %ss in range" % machine.gather_area.definition.display_name.to_lower()
+	var ticks: int = machine.gather_area.get_return_ticks()
+	if ticks < 0:
+		return text
+	return "%s: the next one returns in %d s" % [text, ceili(float(ticks) / Simulation.TICKS_PER_SECOND)]
+
+
 ## Names what stopped a working machine most in the measured time.
 static func _explain_slow(machine: MachineState) -> String:
 	if get_busy_share(machine) >= SLOW_BELOW:
@@ -174,7 +201,20 @@ static func _explain_slow(machine: MachineState) -> String:
 			return "Slow: had no power for %s" % duration
 		MachineState.Status.OUTPUT_FULL:
 			return "Slow: output was full for %s" % duration
+		MachineState.Status.NOTHING_TO_GATHER:
+			return "Slow: all %ss were cut for %s" % [machine.gather_area.definition.display_name.to_lower(), duration]
 	return ""
+
+
+## Amount of an item made or used per minute, over all its recipes.
+static func _get_rate(machine: MachineState, item_id: StringName, is_made: bool) -> float:
+	if machine.definition.other_recipes.is_empty():
+		return get_cycles(machine) * (machine.produces if is_made else machine.consumes).get(item_id, 0)
+	var total: float = 0.0
+	for recipe: RecipeDefinition in machine.definition.get_recipes():
+		var amount: int = (recipe.outputs if is_made else recipe.inputs).get(item_id, 0)
+		total += amount * machine.history.get_total(MachineState.get_recipe_key(recipe))
+	return total
 
 
 ## Whether one cycle takes longer than the time that is measured.

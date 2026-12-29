@@ -141,6 +141,7 @@ func _test_costs() -> void:
 		&"water_collector": {&"wood": 10, &"scrap": 5},
 		&"shelter": {&"wood": 40, &"stone": 20, &"scrap": 10},
 		&"farm": {&"wood": 20, &"stone": 10},
+		&"woodcutter": {&"stone": 10, &"scrap": 10, &"mechanical_component": 2},
 		&"water_purifier": {&"stone": 10, &"scrap": 5, &"mechanical_component": 1},
 	}
 	_expect(BuildingCatalog.get_all().size() == expected.size(), "every building has an expected cost")

@@ -25,7 +25,8 @@ var _views: Dictionary[int, Building] = {}
 func _ready() -> void:
 	data.building_added.connect(_on_building_added)
 	data.building_removed.connect(_on_building_removed)
-	data.building_rotated.connect(_on_building_rotated)
+	data.building_rotated.connect(_on_building_changed)
+	data.building_upgraded.connect(_on_building_changed)
 	world_manager.chunk_loaded.connect(_on_chunk_loaded)
 	world_manager.chunk_unloaded.connect(_on_chunk_unloaded)
 
@@ -112,9 +113,9 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	_hide(building)
 
 
-func _on_building_rotated(building: PlacedBuilding) -> void:
+func _on_building_changed(building: PlacedBuilding) -> void:
 	if _views.has(building.id):
-		_views[building.id].update_rotation()
+		_views[building.id].update_look()
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:

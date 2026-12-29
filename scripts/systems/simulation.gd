@@ -62,7 +62,8 @@ func _init(p_world_data: WorldData) -> void:
 	gathering = Gathering.new(gatherables, world_data, buildings, player_inventory)
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
-	buildings.building_rotated.connect(_on_building_rotated)
+	buildings.building_rotated.connect(_on_building_changed)
+	buildings.building_upgraded.connect(_on_building_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
@@ -117,12 +118,12 @@ func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	return not definition.is_drill() or world_data.get_deposit_under(Rect2i(tile, definition.footprint)) != null
 
 
-## Item ID -> amount the player still needs for a building.
-func get_missing_items(definition: BuildingDefinition) -> Dictionary[StringName, int]:
+## Item ID -> amount the player still needs to pay a cost.
+func get_missing_items(cost: Dictionary[StringName, int]) -> Dictionary[StringName, int]:
 	var missing: Dictionary[StringName, int] = {}
 	if not free_building:
-		for item_id: StringName in definition.cost:
-			var amount: int = definition.cost[item_id] - player_inventory.get_count(item_id)
+		for item_id: StringName in cost:
+			var amount: int = cost[item_id] - player_inventory.get_count(item_id)
 			if amount > 0:
 				missing[item_id] = amount
 	return missing
@@ -131,14 +132,37 @@ func get_missing_items(definition: BuildingDefinition) -> Dictionary[StringName,
 ## Pays for and places a building. Returns null, and takes nothing, if it doesn't
 ## fit or the player can't afford it.
 func place_building(definition: BuildingDefinition, tile: Vector2i, rotation: int) -> PlacedBuilding:
-	if not can_place(definition, tile) or not get_missing_items(definition).is_empty():
+	if not can_place(definition, tile) or not get_missing_items(definition.cost).is_empty():
 		return null
-	if not free_building:
-		for item_id: StringName in definition.cost:
-			player_inventory.remove(item_id, definition.cost[item_id])
+	_pay(definition.cost)
 	var building: PlacedBuilding = buildings.place(definition, tile, rotation, free_building)
 	_count_built(building)
 	return building
+
+
+## Pays for and adds a building's next upgrade. Returns false, and takes nothing,
+## if there is none or the player can't afford it.
+func upgrade_building(id: int) -> bool:
+	var building: PlacedBuilding = buildings.get_by_id(id)
+	var upgrade: UpgradeDefinition = building.get_next_upgrade()
+	if upgrade == null or not get_missing_items(upgrade.cost).is_empty():
+		return false
+	_pay(upgrade.cost)
+	buildings.upgrade(id, free_building)
+	progress.add(ObjectiveProgress.get_upgraded_key(building.definition.id))
+	return true
+
+
+## Changes what a machine makes. The player gets its inputs.
+func set_recipe(machine: MachineState, recipe: RecipeDefinition) -> void:
+	if recipe != machine.recipe:
+		machine.input.move_all_to(player_inventory)
+		machine.set_recipe(recipe)
+
+
+## What a building gathers from, or would if it stood there. Null for others.
+func get_gather_area(definition: BuildingDefinition, footprint: Rect2i) -> GatherArea:
+	return GatherArea.new(gatherables, buildings, definition, footprint) if definition.is_gatherer() else null
 
 
 ## Moves up to `amount` items from the player into a machine.
@@ -156,12 +180,13 @@ func is_solid(tile: Vector2i) -> bool:
 	return gatherables.is_blocked(tile) or (building != null and building.definition.solid)
 
 
-## Removes a building. The player gets its contents, and its cost if it was paid.
+## Removes a building. The player gets its contents, and what was paid for it and
+## its upgrades.
 func remove_building(id: int) -> void:
 	var building: PlacedBuilding = buildings.get_by_id(id)
-	if not building.is_free:
-		for item_id: StringName in building.definition.cost:
-			player_inventory.add(item_id, building.definition.cost[item_id])
+	var refund: Dictionary[StringName, int] = building.get_refund()
+	for item_id: StringName in refund:
+		player_inventory.add(item_id, refund[item_id])
 	if machines.has(id):
 		machines[id].input.move_all_to(player_inventory)
 		machines[id].output.move_all_to(player_inventory)
@@ -338,13 +363,21 @@ func _estimate_progress() -> void:
 			)
 			var is_product: bool = BuildingCatalog.get_all().any(
 				func(definition: BuildingDefinition) -> bool:
-					return definition.recipe != null and definition.recipe.outputs.has(item.id)
+					return definition.get_recipes().any(
+						func(recipe: RecipeDefinition) -> bool: return recipe.outputs.has(item.id)
+					)
 			)
 			if is_gatherable:
 				progress.add(ObjectiveProgress.get_gathered_key(item.id), held)
 			if is_product:
 				progress.add(ObjectiveProgress.get_made_key(item.id), held)
 	progress.complete_from_buildings()
+
+
+func _pay(cost: Dictionary[StringName, int]) -> void:
+	if not free_building:
+		for item_id: StringName in cost:
+			player_inventory.remove(item_id, cost[item_id])
 
 
 func _count_built(building: PlacedBuilding) -> void:
@@ -356,6 +389,9 @@ func _count_built(building: PlacedBuilding) -> void:
 
 ## Call when a machine has completed a cycle.
 func _count_products(machine: MachineState) -> void:
+	if machine.is_generator() and machine.was_conveyor_fed:
+		for item_id: StringName in machine.consumes:
+			progress.add(ObjectiveProgress.get_burned_key(item_id), machine.consumes[item_id])
 	for item_id: StringName in machine.produces:
 		progress.add(ObjectiveProgress.get_made_key(item_id), machine.produces[item_id])
 		if machine.was_conveyor_fed:
@@ -507,7 +543,8 @@ func _on_building_added(building: PlacedBuilding) -> void:
 		belts.belts[building.id] = BeltState.new(building)
 	if building.definition.holds_items():
 		var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
-		machines[building.id] = MachineState.new(building, deposit)
+		var gather_area: GatherArea = get_gather_area(building.definition, building.get_footprint())
+		machines[building.id] = MachineState.new(building, deposit, gather_area)
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:
@@ -528,5 +565,5 @@ func _on_player_inventory_changed() -> void:
 		progress.seen_items[item_id] = true
 
 
-func _on_building_rotated(_building: PlacedBuilding) -> void:
+func _on_building_changed(_building: PlacedBuilding) -> void:
 	belts.invalidate()

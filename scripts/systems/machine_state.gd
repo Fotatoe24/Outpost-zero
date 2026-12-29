@@ -2,15 +2,27 @@ class_name MachineState
 extends RefCounted
 ## Contents, progress and status of one building that holds items.
 
-enum Status { IDLE, WORKING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_DEPOSIT }
+## Saved as numbers, so only add new ones at the end.
+enum Status {
+	IDLE, WORKING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_DEPOSIT, NOTHING_TO_GATHER, SWITCHED_OFF, LIMIT_REACHED
+}
 
 ## Statuses that mean something is wrong.
 const PROBLEMS: Array[Status] = [
-	Status.NO_POWER, Status.NO_INPUT, Status.OUTPUT_FULL, Status.NO_DEPOSIT
+	Status.NO_POWER, Status.NO_INPUT, Status.OUTPUT_FULL, Status.NO_DEPOSIT, Status.NOTHING_TO_GATHER
 ]
 ## History keys: ticks spent working, and completed cycles.
 const BUSY := &"busy"
 const CYCLES := &"cycles"
+## For `output_limit`.
+const NO_LIMIT := 0
+
+## Used in save files.
+const PRIORITY_NAMES: Dictionary[BuildingDefinition.Priority, String] = {
+	BuildingDefinition.Priority.HIGH: "high",
+	BuildingDefinition.Priority.NORMAL: "normal",
+	BuildingDefinition.Priority.LOW: "low",
+}
 
 var building: PlacedBuilding
 var definition: BuildingDefinition
@@ -22,6 +34,17 @@ var status: Status = Status.IDLE
 var progress: int = 0
 ## Ticks per cycle, or 0 for storage buildings.
 var duration: int = 0
+
+## What the player set in the machine's panel.
+var is_on: bool = true
+var priority: BuildingDefinition.Priority
+## Stops while it holds this many products.
+var output_limit: int = NO_LIMIT
+## The recipe in use. Null for machines without one.
+var recipe: RecipeDefinition
+
+## What it gathers from, or null.
+var gather_area: GatherArea
 
 ## Item ID -> how many of the inputs came by conveyor. Those are used up first.
 var conveyed_input: Dictionary[StringName, int] = {}
@@ -46,29 +69,43 @@ static var _stop_keys: Dictionary[Status, StringName] = {
 	Status.NO_INPUT: get_stop_key(Status.NO_INPUT),
 	Status.OUTPUT_FULL: get_stop_key(Status.OUTPUT_FULL),
 	Status.NO_DEPOSIT: get_stop_key(Status.NO_DEPOSIT),
+	Status.NOTHING_TO_GATHER: get_stop_key(Status.NOTHING_TO_GATHER),
 }
 
 
 ## `deposit` is what lies under the building, or null.
-func _init(p_building: PlacedBuilding, deposit: DepositDefinition) -> void:
+func _init(p_building: PlacedBuilding, deposit: DepositDefinition, p_gather_area: GatherArea = null) -> void:
 	building = p_building
 	definition = building.definition
+	priority = definition.default_priority
+	gather_area = p_gather_area
 	if is_storage():
 		input = Inventory.new(definition.storage_capacity, definition.supply_capacity)
 		output = input
 		return
 	input = Inventory.new(definition.input_capacity)
 	output = Inventory.new(definition.output_capacity)
-	var seconds: float
 	if definition.is_drill():
-		seconds = definition.mining_seconds
+		duration = _get_duration(definition.mining_seconds)
 		if deposit != null:
 			produces[deposit.item_id] = 1
+	elif definition.is_gatherer():
+		duration = _get_duration(definition.gather_seconds)
+		produces[gather_area.definition.item_id] = 1
 	else:
-		seconds = definition.recipe.seconds
-		consumes = definition.recipe.inputs
-		produces = definition.recipe.outputs
-	duration = maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
+		_use_recipe(definition.recipe)
+
+
+## Starts over with another recipe. The inputs must have been taken out.
+func set_recipe(new_recipe: RecipeDefinition) -> void:
+	_use_recipe(new_recipe)
+	progress = 0
+	conveyed_input.clear()
+
+
+## Whether the player can choose what it makes.
+func has_recipe_choice() -> bool:
+	return not definition.other_recipes.is_empty() and not definition.uses_any_recipe
 
 
 func is_storage() -> bool:
@@ -85,7 +122,7 @@ func is_running() -> bool:
 
 
 func uses_inputs_gradually() -> bool:
-	return definition.recipe != null and definition.recipe.uses_inputs_gradually
+	return recipe != null and recipe.uses_inputs_gradually
 
 
 ## Whether it makes items at all. Generators and campfires only burn some.
@@ -95,34 +132,56 @@ func has_output() -> bool:
 
 ## Whether it makes items that belts can carry away.
 func has_products() -> bool:
-	return not is_storage() and not definition.hand_loaded and not produces.is_empty()
+	return not is_storage() and not building.is_hand_loaded() and not produces.is_empty()
 
 
 ## Whether a belt can deliver one of this item now.
 func accepts(item_id: StringName) -> bool:
-	if definition.hand_loaded:
+	if building.is_hand_loaded():
 		return false
-	return (is_storage() or consumes.has(item_id)) and input.has_space_for_item(item_id)
+	return (is_storage() or can_use(item_id)) and input.has_space_for_item(item_id)
+
+
+## Whether an item is an input of the recipe, or of any if it uses them all.
+func can_use(item_id: StringName) -> bool:
+	if definition.uses_any_recipe:
+		return definition.get_recipes().any(
+			func(candidate: RecipeDefinition) -> bool: return candidate.inputs.has(item_id)
+		)
+	return consumes.has(item_id)
 
 
 ## What stops the machine, leaving power aside. WORKING means nothing does.
 func get_readiness() -> Status:
+	if not is_on:
+		return Status.SWITCHED_OFF
+	if definition.uses_any_recipe:
+		_find_recipe()
 	if definition.is_drill() and produces.is_empty():
 		return Status.NO_DEPOSIT
+	if output_limit != NO_LIMIT and output.get_total() >= output_limit:
+		return Status.LIMIT_REACHED
 	var produced: int = 0
 	for amount: int in produces.values():
 		produced += amount
 	if produced > 0 and not output.has_space_for(produced):
 		return Status.IDLE if definition.fills_up else Status.OUTPUT_FULL
+	if gather_area != null and gather_area.find_next() == null:
+		return Status.NOTHING_TO_GATHER
 	for item_id: StringName in consumes:
 		if input.get_count(item_id) < (1 if uses_inputs_gradually() else consumes[item_id]):
-			return Status.IDLE if definition.hand_loaded else Status.NO_INPUT
+			return Status.IDLE if building.is_hand_loaded() else Status.NO_INPUT
 	return Status.WORKING
 
 
 ## History key for ticks lost to a problem.
 static func get_stop_key(problem: Status) -> StringName:
 	return StringName("stop_%d" % problem)
+
+
+## History key for completed cycles of one recipe, for machines with several.
+static func get_recipe_key(used: RecipeDefinition) -> StringName:
+	return StringName("cycles_%s" % used.id)
 
 
 ## History key for items delivered by belts.
@@ -141,8 +200,11 @@ func add_from_belt(item_id: StringName) -> void:
 ## Advances one tick if working, and records what happened. Items are exchanged
 ## when a cycle completes. Returns whether one did.
 func tick() -> bool:
+	if status == Status.WORKING and gather_area != null and gather_area.find_next() == null:
+		# Another machine took the last item in this very tick.
+		status = Status.NOTHING_TO_GATHER
 	if status != Status.WORKING:
-		if status == Status.IDLE:
+		if not PROBLEMS.has(status):
 			stopped_ticks = 0
 		else:
 			stopped_ticks += 1
@@ -157,11 +219,38 @@ func tick() -> bool:
 		return false
 	progress = 0
 	history.record(CYCLES, 1)
+	if not definition.other_recipes.is_empty():
+		history.record(get_recipe_key(recipe), 1)
+	if gather_area != null:
+		gather_area.take()
 	if not uses_inputs_gradually():
 		_use_inputs(consumes)
 	for item_id: StringName in produces:
 		output.add(item_id, produces[item_id])
 	return true
+
+
+func _use_recipe(new_recipe: RecipeDefinition) -> void:
+	recipe = new_recipe
+	consumes = recipe.inputs
+	produces = recipe.outputs
+	duration = _get_duration(recipe.seconds)
+	progress = mini(progress, duration - 1)
+
+
+## Takes the first recipe that has its inputs, or else keeps the current one.
+func _find_recipe() -> void:
+	for candidate: RecipeDefinition in definition.get_recipes():
+		if candidate.inputs.keys().all(
+			func(item_id: StringName) -> bool: return input.get_count(item_id) >= candidate.inputs[item_id]
+		):
+			if candidate != recipe:
+				_use_recipe(candidate)
+			return
+
+
+func _get_duration(seconds: float) -> int:
+	return maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
 
 
 ## Uses what is due at this point of the cycle, the last of it at the end.
@@ -186,6 +275,11 @@ func _use_inputs(amounts: Dictionary[StringName, int]) -> void:
 
 
 func copy_from(other: MachineState) -> void:
+	is_on = other.is_on
+	priority = other.priority
+	output_limit = other.output_limit
+	if other.recipe != null:
+		_use_recipe(other.recipe)
 	progress = other.progress
 	last_output = other.last_output
 	conveyed_input = other.conveyed_input
@@ -206,6 +300,11 @@ func to_dictionary() -> Dictionary:
 			conveyed[String(item_id)] = conveyed_input[item_id]
 		saved["conveyed_input"] = conveyed
 		saved["history"] = history.to_dictionary()
+		saved["is_on"] = is_on
+		saved["priority"] = PRIORITY_NAMES[priority]
+		saved["output_limit"] = output_limit
+		if not definition.other_recipes.is_empty():
+			saved["recipe"] = String(recipe.id)
 	return saved
 
 
@@ -235,6 +334,33 @@ func read(saved: Dictionary) -> bool:
 	# Missing in saves from before version 4.
 	if saved.has("history") and not history.read(saved["history"]):
 		return false
+	if not _read_settings(saved):
+		return false
 	# Clamped, so making a machine faster never breaks saves.
 	progress = mini(int(saved_progress), duration - 1)
 	return output.read(saved.get("output"))
+
+
+## Everything here is missing in saves from before version 9.
+func _read_settings(saved: Dictionary) -> bool:
+	var saved_is_on: Variant = saved.get("is_on", true)
+	var saved_priority: Variant = PRIORITY_NAMES.find_key(saved.get("priority", PRIORITY_NAMES[priority]))
+	var saved_limit: Variant = saved.get("output_limit", 0.0)
+	if not saved_is_on is bool or saved_priority == null:
+		return false
+	if not JsonValues.is_whole_number(saved_limit) or saved_limit < 0:
+		return false
+	is_on = saved_is_on
+	priority = saved_priority
+	output_limit = mini(int(saved_limit), definition.output_capacity)
+	if definition.other_recipes.is_empty():
+		return true
+	if not saved.has("recipe"):
+		# There was only one recipe then, so all cycles were of that one.
+		history.copy_series(CYCLES, get_recipe_key(recipe))
+		return true
+	for candidate: RecipeDefinition in definition.get_recipes():
+		if saved["recipe"] is String and candidate.id == StringName(saved["recipe"]):
+			_use_recipe(candidate)
+			return true
+	return false

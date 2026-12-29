@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"burn_fuel"
+inputs = Dictionary[StringName, int]({
+&"fuel": 1
+})
+seconds = 30.0

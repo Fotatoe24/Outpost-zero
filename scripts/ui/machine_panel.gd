@@ -10,6 +10,9 @@ const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.NO_INPUT: "No input",
 	MachineState.Status.OUTPUT_FULL: "Output full",
 	MachineState.Status.NO_DEPOSIT: "No deposit",
+	MachineState.Status.NOTHING_TO_GATHER: "Nothing to cut",
+	MachineState.Status.SWITCHED_OFF: "Off",
+	MachineState.Status.LIMIT_REACHED: "Limit reached",
 }
 ## Longer lists scroll.
 const MAX_ROWS_HEIGHT := 212.0
@@ -27,6 +30,8 @@ const PROBLEM_COLOR := Color("ff8a5c")
 ## Null while closed.
 var _machine: MachineState
 var _rows: Array[ItemRow] = []
+## The recipe the rows are for.
+var _shown_recipe: RecipeDefinition
 
 @onready var _title: Label = %Title
 @onready var _status: Label = %Status
@@ -37,12 +42,19 @@ var _rows: Array[ItemRow] = []
 @onready var _supplies: Label = %Supplies
 @onready var _power: Label = %Power
 @onready var _network: Label = %Network
+@onready var _trees: Label = %Trees
+@onready var _status_tab: Control = %StatusTab
+@onready var _settings_tab: MachineSettings = %SettingsTab
+@onready var _status_button: Button = %StatusButton
+@onready var _settings_button: Button = %SettingsButton
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _row_parent: VBoxContainer = %Rows
 
 
 func _ready() -> void:
 	(%Close as Button).pressed.connect(close)
+	_status_button.pressed.connect(_show_tab.bind(false))
+	_settings_button.pressed.connect(_show_tab.bind(true))
 	runner.simulation.buildings.building_removed.connect(_on_building_removed)
 	hide()
 
@@ -95,15 +107,32 @@ func _open(machine: MachineState) -> void:
 	_supplies.visible = not definition.supply_capacity.is_empty()
 	if machine.is_generator():
 		_power.text = "Supplies %d kW within %d tiles" % [definition.power_output_kw, definition.power_range]
-		range_outline.show_range(machine.building.get_footprint(), definition.power_range)
 	else:
 		_power.text = "Uses %d kW" % definition.power_use_kw
+	range_outline.hide()
+	if definition.get_range() > 0:
+		range_outline.show_range(machine.building.get_footprint(), definition.get_range())
+	_trees.visible = machine.gather_area != null
+	_status_button.visible = not machine.is_storage()
+	_settings_button.visible = not machine.is_storage()
+	if not machine.is_storage():
+		_settings_tab.setup(runner.simulation, machine)
+	_show_tab(false)
 	_create_rows()
 	_refresh()
 	show()
 
 
+func _show_tab(is_settings: bool) -> void:
+	_status_tab.visible = not is_settings
+	_settings_tab.visible = is_settings
+	_status_button.set_pressed_no_signal(not is_settings)
+	_settings_button.set_pressed_no_signal(is_settings)
+
+
+## Products of an earlier recipe that are still inside get a row too.
 func _create_rows() -> void:
+	_shown_recipe = _machine.recipe
 	for row: ItemRow in _rows:
 		_row_parent.remove_child(row)
 		row.queue_free()
@@ -111,9 +140,9 @@ func _create_rows() -> void:
 	for item: ItemDefinition in ItemCatalog.get_all():
 		var limits: Dictionary[StringName, int] = _machine.input.item_limits
 		var is_stored: bool = _machine.is_storage() and (limits.is_empty() or limits.has(item.id))
-		if is_stored or _machine.consumes.has(item.id):
+		if is_stored or _machine.can_use(item.id):
 			_add_row(item, _machine.input, true)
-		if _machine.produces.has(item.id):
+		if not _machine.is_storage() and (_machine.produces.has(item.id) or _machine.output.get_count(item.id) > 0):
 			_add_row(item, _machine.output, false)
 	var height: float = _row_parent.get_combined_minimum_size().y
 	_scroll.custom_minimum_size.y = minf(height, MAX_ROWS_HEIGHT)
@@ -138,19 +167,27 @@ func _refresh() -> void:
 		_status.modulate = IDLE_COLOR
 	else:
 		_status.text = STATUS_TEXT[_machine.status]
-		if _machine.status == MachineState.Status.IDLE and _machine.definition.hand_loaded:
+		if _machine.status == MachineState.Status.IDLE and _machine.building.is_hand_loaded():
 			_status.text = "Idle, insert items to start"
 		elif _machine.status == MachineState.Status.IDLE and _machine.definition.fills_up:
 			_status.text = "Full"
 		match _machine.status:
 			MachineState.Status.WORKING:
 				_status.modulate = WORKING_COLOR
-			MachineState.Status.IDLE:
+			MachineState.Status.IDLE, MachineState.Status.SWITCHED_OFF, MachineState.Status.LIMIT_REACHED:
 				_status.modulate = IDLE_COLOR
 			_:
 				_status.modulate = PROBLEM_COLOR
 		_progress.value = float(_machine.progress) / _machine.duration
 		_refresh_rates()
+		_settings_tab.refresh()
+	if _machine.gather_area != null:
+		_trees.text = "%ss in range: %d, cut down: %d" % [
+			_machine.gather_area.definition.display_name,
+			_machine.gather_area.get_count(), _machine.gather_area.get_empty_count()
+		]
+	if _machine.recipe != _shown_recipe and not _machine.definition.uses_any_recipe:
+		_create_rows()
 	var reason: String = Diagnostics.explain(runner.simulation, _machine)
 	_reason.text = reason
 	_reason.visible = not reason.is_empty()
@@ -190,7 +227,7 @@ func _refresh_rates() -> void:
 		_busy.text += " (measuring, %d of %d s)" % [history.seconds, RateHistory.WINDOW_SECONDS]
 
 
-## Totals for all fueled generators sharing power with this one.
+## Totals for all running generators sharing power with this one.
 func _refresh_network() -> void:
 	var network: PowerSolver.Network = runner.simulation.get_power_network(_machine)
 	var made: int = network.capacity_kw if network != null else 0

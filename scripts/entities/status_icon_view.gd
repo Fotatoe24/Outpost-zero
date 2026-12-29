@@ -5,6 +5,7 @@ extends Node2D
 const ICONS: Dictionary[MachineState.Status, Texture2D] = {
 	MachineState.Status.NO_POWER: preload("res://assets/sprites/status_no_power.png"),
 	MachineState.Status.NO_INPUT: preload("res://assets/sprites/status_no_input.png"),
+	MachineState.Status.NOTHING_TO_GATHER: preload("res://assets/sprites/status_no_input.png"),
 	MachineState.Status.OUTPUT_FULL: preload("res://assets/sprites/status_output_full.png"),
 }
 

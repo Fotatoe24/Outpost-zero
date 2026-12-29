@@ -87,7 +87,7 @@ func show_missing(missing: Dictionary[StringName, int]) -> void:
 
 func _update_costs() -> void:
 	for definition: BuildingDefinition in _cost_labels:
-		var missing: Dictionary[StringName, int] = runner.simulation.get_missing_items(definition)
+		var missing: Dictionary[StringName, int] = runner.simulation.get_missing_items(definition.cost)
 		for item_id: StringName in _cost_labels[definition]:
 			_cost_labels[definition][item_id].modulate = MISSING_COLOR if missing.has(item_id) else Color.WHITE
 

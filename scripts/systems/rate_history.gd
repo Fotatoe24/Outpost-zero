@@ -32,6 +32,15 @@ func has_any(key: StringName) -> bool:
 	return get_total(key) > 0 or _current.has(key)
 
 
+## Gives a new key the same history as another one.
+func copy_series(from: StringName, to: StringName) -> void:
+	if _series.has(from):
+		_series[to] = _series[from].duplicate()
+		_totals[to] = _totals[from]
+	if _current.has(from):
+		_current[to] = _current[from]
+
+
 func is_complete() -> bool:
 	return seconds == WINDOW_SECONDS
 

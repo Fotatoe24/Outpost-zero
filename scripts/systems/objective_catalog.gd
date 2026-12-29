@@ -25,6 +25,9 @@ const PATHS: Array[String] = [
 	"res://data/objectives/build_water_purifier.tres",
 	"res://data/objectives/convey_food.tres",
 	"res://data/objectives/convey_clean_water.tres",
+	"res://data/objectives/build_woodcutter.tres",
+	"res://data/objectives/upgrade_workbench.tres",
+	"res://data/objectives/convey_fuel.tres",
 	"res://data/objectives/hands_free_day.tres",
 ]
 
