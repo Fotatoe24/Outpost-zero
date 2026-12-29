@@ -138,7 +138,7 @@ func _look_after_player() -> void:
 func _build(id: StringName, tile: Vector2i) -> void:
 	await _choose(BuildingCatalog.find(id))
 	await _click_tile(tile)
-	await _press(KEY_ESCAPE)
+	await _cancel()
 
 
 ## Opens a machine's panel and presses a button in one of its rows: the "one"
@@ -150,7 +150,7 @@ func _use(tile: Vector2i, row: int, buttons: String, index: int = 1) -> void:
 	await _wait(2)
 	var button: Button = panel._rows[row].get(buttons)[index]
 	await _click(button.get_global_rect().get_center())
-	await _press(KEY_ESCAPE)
+	await _cancel()
 
 
 ## Opens a machine's settings and presses the button with this text.
@@ -164,7 +164,7 @@ func _change_setting(tile: Vector2i, text: String) -> void:
 		if button.text == text:
 			await _click(button.get_global_rect().get_center())
 			break
-	await _press(KEY_ESCAPE)
+	await _cancel()
 
 
 ## Holds the mouse button from the first tile through all the others.
@@ -176,7 +176,7 @@ func _drag_conveyors(tiles: Array[Vector2i]) -> void:
 	for tile: Vector2i in tiles:
 		await _move_mouse(root.get_canvas_transform() * Grid.tile_to_screen(tile))
 	_set_mouse_button(false)
-	await _press(KEY_ESCAPE)
+	await _cancel()
 
 
 func _machine(tile: Vector2i) -> MachineState:
@@ -209,6 +209,13 @@ func _set_mouse_button(is_pressed: bool) -> void:
 	event.position = root.get_final_transform() * root.get_mouse_position()
 	event.global_position = event.position
 	Input.parse_input_event(event)
+
+
+## Closes whatever is open. With nothing open, Esc would pause the game.
+func _cancel() -> void:
+	var menu: PauseMenu = _main.get_node("Interface/PauseMenu")
+	if menu.placer.is_active() or menu.panels.any(func(panel: Control) -> bool: return panel.visible):
+		await _press(KEY_ESCAPE)
 
 
 func _press(key: Key) -> void:

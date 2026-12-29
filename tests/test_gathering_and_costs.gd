@@ -344,13 +344,12 @@ func _test_in_game() -> void:
 	var simulation: Simulation = runner.simulation
 	var player: Player = main.get_node("Entities/Player")
 	var manager: BuildingManager = main.get_node("BuildingManager")
-	manager.save_path = SAVE_PATH
 	await _wait(3)
 
-	runner.allows_free_building = false
+	runner.allows_testing = false
 	await _press(KEY_F2)
 	_expect(not simulation.free_building, "F2 does nothing in a release build")
-	runner.allows_free_building = OS.is_debug_build()
+	runner.allows_testing = OS.is_debug_build()
 	await _press(KEY_F2)
 	var label: Label = main.get_node("Interface/Hud")._free_building
 	_expect(simulation.free_building and label.visible, "F2 turns free building on in a debug build")
@@ -383,8 +382,8 @@ func _test_in_game() -> void:
 	_expect(rock.is_empty(), "it doesn't return on top of the player")
 
 	# Loading a save in which a rock stands where the player is.
-	_write_new_game()
-	manager.load_game()
+	_write_new_game(rock.tile)
+	manager.load_game(SAVE_PATH)
 	_expect(not rock.is_empty() and not player.overlaps_footprint(Rect2i(rock.tile, Vector2i.ONE)), "loading moves the player off a rock")
 
 	# Boxed in by buildings on all sides, with nothing in the inventory.
@@ -411,8 +410,10 @@ func _test_in_game() -> void:
 	DirAccess.remove_absolute(SAVE_PATH)
 
 
-func _write_new_game() -> void:
-	SaveManager.save_game(_create(), SAVE_PATH)
+func _write_new_game(player_tile: Vector2i = WorldData.START_TILE) -> void:
+	var simulation := _create()
+	simulation.player_position = Vector2(player_tile) + Vector2(0.5, 0.5)
+	SaveManager.save_game(simulation, SAVE_PATH)
 
 
 func _is_on(player: Player, tile: Vector2i) -> bool:

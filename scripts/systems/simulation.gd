@@ -11,6 +11,9 @@ signal player_died(lost: Dictionary[StringName, int], is_at_shelter: bool)
 signal night_noticed
 ## The player ate or drank something from a shelter.
 signal supply_used(item: ItemDefinition)
+## The player ate or drank something, from the inventory or a shelter.
+signal item_consumed(item: ItemDefinition)
+signal item_gathered(item_id: StringName)
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -31,6 +34,8 @@ var survival_settings: SurvivalSettings = load("res://data/survival.tres")
 var clock := DayClock.new(survival_settings)
 var survival := Survival.new(survival_settings)
 
+## Real seconds played, however fast time passes in the game.
+var playtime: float = 0.0
 ## Set by the player: grid position, whether the player walks, and whether the
 ## gather key is held.
 var player_position: Vector2 = Vector2(WorldData.START_TILE) + Vector2(0.5, 0.5)
@@ -106,6 +111,7 @@ func tick() -> void:
 	var gathered: StringName = gathering.tick(player_position, player_settings.gather_reach, is_gathering and not _is_key_spent)
 	if gathered != &"":
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
+		item_gathered.emit(gathered)
 	gatherables.tick(buildings, _is_player_on)
 	survival.tick(clock.is_night(), _is_warm(), is_sleeping)
 	_use_supplies()
@@ -345,6 +351,8 @@ func to_dictionary() -> Dictionary:
 		if _supplied_needs.has(need):
 			supplied.append(Survival.NAMES[need])
 	saved["supplied_needs"] = supplied
+	saved["playtime"] = int(playtime)
+	saved["player_position"] = [player_position.x, player_position.y]
 	return saved
 
 
@@ -374,6 +382,10 @@ func load_dictionary(saved: Dictionary) -> bool:
 	is_sleeping = false
 	progress.copy_from(loaded.progress)
 	player_inventory.copy_from(loaded.player_inventory)
+	playtime = loaded.playtime
+	# Older saves don't say, so the player stays.
+	if saved["player_position"] != null:
+		player_position = loaded.player_position
 	return true
 
 
@@ -393,7 +405,7 @@ func _read(saved: Dictionary) -> bool:
 	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or saved_ticks >= TICKS_PER_SECOND:
 		return false
 	_second_ticks = int(saved_ticks)
-	if not _read_survival(saved) or not _read_hands_free(saved):
+	if not _read_survival(saved) or not _read_hands_free(saved) or not _read_session(saved):
 		return false
 	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
 		return false
@@ -414,6 +426,22 @@ func _read_survival(saved: Dictionary) -> bool:
 	clock.ticks = int(saved_clock)
 	_is_surviving_night = is_surviving
 	return survival.read(saved.get("survival"))
+
+
+func _read_session(saved: Dictionary) -> bool:
+	var saved_playtime: Variant = saved.get("playtime")
+	if not JsonValues.is_whole_number(saved_playtime) or saved_playtime < 0 or not saved.has("player_position"):
+		return false
+	playtime = saved_playtime
+	var saved_position: Variant = saved["player_position"]
+	if saved_position == null:
+		return true
+	if not saved_position is Array or saved_position.size() != 2:
+		return false
+	if not saved_position[0] is float or not saved_position[1] is float:
+		return false
+	player_position = Vector2(saved_position[0], saved_position[1])
+	return Grid.is_tile_in_map(Vector2i(player_position.floor()))
 
 
 func _read_hands_free(saved: Dictionary) -> bool:
@@ -570,6 +598,7 @@ func _consume_from(inventory: Inventory, need: Survival.Need) -> ItemDefinition:
 		inventory.remove(best.id, 1)
 		survival.change(need, best.food if need == Survival.Need.FOOD else best.water)
 		survival.change_health_by_item(best.health_change)
+		item_consumed.emit(best)
 	return best
 
 

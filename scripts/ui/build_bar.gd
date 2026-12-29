@@ -4,6 +4,8 @@ extends Control
 ## short status message above them.
 
 signal building_selected(definition: BuildingDefinition)
+## The player tried something that isn't possible.
+signal refused
 
 const STATUS_SECONDS := 3.0
 const ICON_WIDTH := 64
@@ -91,8 +93,14 @@ func show_status(message: String) -> void:
 	_status_timer.start(STATUS_SECONDS)
 
 
+## A status message for something that isn't possible.
+func show_error(message: String) -> void:
+	show_status(message)
+	refused.emit()
+
+
 func show_missing(missing: Dictionary[StringName, int]) -> void:
-	show_status("Missing: %s" % Diagnostics.describe_items(missing))
+	show_error("Missing: %s" % Diagnostics.describe_items(missing))
 
 
 func _update_costs() -> void:

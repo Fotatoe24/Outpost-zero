@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_definition.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/build_remove.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"build_remove"
+stream = ExtResource("2")
+volume_db = -4.0
+pitch_variation = 0.06
+min_gap = 0.05
+max_polyphony = 4

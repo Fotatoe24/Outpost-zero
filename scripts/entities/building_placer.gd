@@ -3,6 +3,9 @@ extends Node2D
 ## Build mode: shows a preview on the grid, and places, rotates and removes
 ## buildings. Holding the button and dragging places a line of conveyors.
 
+signal placed
+signal removed
+
 const VALID_COLOR := Color(0.4, 1.0, 0.4)
 const INVALID_COLOR := Color(1.0, 0.35, 0.35)
 const SPRITE_ALPHA := 0.65
@@ -34,7 +37,6 @@ var _dragged: Dictionary[Vector2i, int] = {}
 
 func _ready() -> void:
 	build_bar.building_selected.connect(_select)
-	building_manager.status_changed.connect(build_bar.show_status)
 	hide()
 
 
@@ -92,9 +94,9 @@ func _is_allowed(definition: BuildingDefinition) -> bool:
 	var simulation: Simulation = building_manager.runner.simulation
 	var lock: TechnologyDefinition = simulation.get_building_lock(definition)
 	if lock != null:
-		build_bar.show_status("Needs %s. Press Y for research." % lock.display_name)
+		build_bar.show_error("Needs %s. Press Y for research." % lock.display_name)
 	elif simulation.is_at_max_count(definition):
-		build_bar.show_status("Only %d %s allowed" % [definition.max_count, definition.display_name])
+		build_bar.show_error("Only %d %s allowed" % [definition.max_count, definition.display_name])
 	return lock == null and not simulation.is_at_max_count(definition)
 
 
@@ -143,6 +145,11 @@ func _describe_gather_area(area: GatherArea) -> Array[String]:
 
 func _place() -> void:
 	var tile: Vector2i = get_mouse_tile()
+	# A line of conveyors may start on one that is already there.
+	var building: PlacedBuilding = building_manager.data.get_at(tile)
+	var is_line_start: bool = _definition.is_belt() and building != null and building.definition.is_belt()
+	if not building_manager.can_place(_definition, tile) and not is_line_start:
+		build_bar.refused.emit()
 	if _definition.is_belt():
 		_is_dragging = true
 		_drag_tile = tile
@@ -159,6 +166,7 @@ func _place_at(tile: Vector2i) -> void:
 		if _is_allowed(_definition):
 			build_bar.show_missing(simulation.get_missing_items(_definition.cost))
 		return
+	placed.emit()
 	if _is_dragging:
 		_dragged[tile] = building.id
 
@@ -199,6 +207,7 @@ func _remove_under_mouse() -> void:
 	if building != null:
 		_dragged.erase(building.tile)
 		building_manager.runner.simulation.remove_building(building.id)
+		removed.emit()
 
 
 func _draw() -> void:

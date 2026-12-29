@@ -38,6 +38,10 @@ enum Priority { HIGH, NORMAL, LOW }
 ## Tiles lit at night, while working if it is a machine. 0 for no light.
 @export var light_radius: float = 0.0
 
+@export_group("Sound")
+## Heard while it works, if set.
+@export var loop_sound: AudioStream
+
 @export_group("Production")
 @export var recipe: RecipeDefinition
 ## Further recipes, one of which the player can choose instead.

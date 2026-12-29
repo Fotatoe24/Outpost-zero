@@ -23,7 +23,7 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound.
 
 - **World:** 128x128 tiles in 32x32 chunks, loaded around the player and the camera. Dirt ground with one iron and one coal deposit patch.
 - **Day and night:** 10 minutes of game time, 7 of day from 06:00 and 3 of night from 22:48. Working smelters, lit campfires and shelters give light.
@@ -47,6 +47,8 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Storage:** holds 100 items, a Warehouse 500.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
 - **Objectives:** 27 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand and then Autonomous Industry. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
+- **Menus:** the game starts in the main menu. Esc closes what is open, and otherwise pauses. 3 save slots, and an autosave every 5 minutes, when the window closes and when leaving to the main menu (`data/saves.tres`). Overwriting a slot, loading over a running game and replacing the autosave with a new game are confirmed first.
+- **Sound:** effects are in `data/sounds`, named after their file in `assets/audio`. Machines with a `loop_sound` are heard while they work, the nearest 4 at once. Day and night ambience blend with the light (`data/audio.tres`). Volumes and fullscreen are kept in `user://settings.cfg`.
 - **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
 
 Not built yet: everything else in the design document.
@@ -64,13 +66,14 @@ Not built yet: everything else in the design document.
 | R | Rotate conveyors |
 | X | Remove the building under the mouse, and take its items and cost |
 | Right click or Esc | Leave build mode, close panels |
+| Esc | Pause, if nothing is open |
 | Tab | Factory overview |
 | Y | Research |
-| T | Toggle 10x speed, for testing |
+| T | Toggle 10x speed, for testing (debug builds only) |
 | O | Hide or show the objectives |
 | F1 | List of all controls |
 | F2 | Toggle free building, for testing (debug builds only). Also ignores research locks, and research needs no items |
-| F6 / F9 | Save / load |
+| F6 / F9 | Open the list of saves to save / load |
 
 ## Code structure
 
@@ -85,6 +88,10 @@ Not built yet: everything else in the design document.
 - `SplitterState` holds the items of a splitter, and `BeltSystem` moves them. Every item is moved by one append and one removal in the same step.
 - `PowerSolver` finds the networks and decides which sources run. Ask `are_joined()` whether two power buildings share one.
 - Load research before machines, because their speed depends on it. A Research Station's progress always comes from the research.
+- `MainMenu` loads a save into the game scene before showing it, and turns on the `Autosaver`. Started directly, `main.tscn` never autosaves, so tests can't touch the player's saves. Tests that save must set `SaveSlots.folder` and `GameSettings.path`.
+- `PauseMenu` must stay the last node of the interface, so that it gets Esc while what Esc closes is still open. Add new panels to its `panels`.
+- `GameSounds` connects events to sounds. Refuse the player's actions through `BuildBar.show_error()`, which also plays a sound. `ClickSound` finds every button by itself.
+- There are no autoloads, because test scripts can't refer to them.
 - `GatherArea` holds the trees around a Woodcutter, also for the preview while placing.
 - `MachineState.Status` is saved as numbers, so only add new ones at the end.
 - Recipes longer than the measured minute get their rates from the time worked (`Diagnostics.get_cycles`), not from completed cycles.
@@ -112,12 +119,15 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_research.gd` checks costs, locks, effects, upgrades, saves and the research screen
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_full_research.gd` plays from an empty inventory until everything is researched, and reports the game time
 - `godot --headless --path . -s res://tests/test_tier_3.gd` checks splitters (every item counted in every tick), poles, solar panels, batteries, the Warehouse, faster machines and saves
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_menus.gd` checks save slots, the import, autosaves, settings and both menus
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_audio.gd` checks which sound each action plays, machine loops and ambience
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder
 
 ## Saves
 
-- Versioned JSON at `user://buildings.json`, currently version 11 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge.
+- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 12 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position.
+- `buildings.json`, from before there were slots, is moved into slot 1 once, and a copy stays as `buildings_imported.json`.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

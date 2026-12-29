@@ -432,8 +432,8 @@ func _test_interface() -> void:
 	await _wait(27 * 185)
 	_expect(panel._title.text == "Your factory runs itself", "after the last one")
 	_write(JSON.parse_string(_to_text(_create())).merged({"version": 9.0}))
-	(main.get_node("BuildingManager") as BuildingManager).save_path = SAVE_PATH
-	await _press(KEY_F9)
+	(main.get_node("BuildingManager") as BuildingManager).load_game(SAVE_PATH)
+	await _wait(2)
 	_expect(panel._title.text == "Gather 20 wood", "loading a new game starts over")
 	_expect(not hud._items_panel.visible, "with an empty top bar")
 	DirAccess.remove_absolute(SAVE_PATH)

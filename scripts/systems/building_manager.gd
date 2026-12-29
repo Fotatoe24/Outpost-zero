@@ -1,8 +1,6 @@
 class_name BuildingManager
 extends Node2D
-## Shows the buildings in loaded chunks, and handles the save and load keys.
-
-signal status_changed(message: String)
+## Shows the buildings in loaded chunks.
 
 const BUILDING_SCENE: PackedScene = preload("res://scenes/buildings/building.tscn")
 
@@ -17,7 +15,6 @@ const BUILDING_SCENE: PackedScene = preload("res://scenes/buildings/building.tsc
 var data: BuildingData:
 	get:
 		return runner.simulation.buildings
-var save_path: String = "user://buildings.json"
 
 var _views: Dictionary[int, Building] = {}
 
@@ -29,13 +26,9 @@ func _ready() -> void:
 	data.building_upgraded.connect(_on_building_changed)
 	world_manager.chunk_loaded.connect(_on_chunk_loaded)
 	world_manager.chunk_unloaded.connect(_on_chunk_unloaded)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("save_game"):
-		save_game()
-	elif event.is_action_pressed("load_game"):
-		load_game()
+	# The first chunks were loaded before this was ready, and views only work once
+	# their parents are ready too.
+	owner.ready.connect(_show_loaded_chunks)
 
 
 ## Whether a building fits, leaving its cost aside. A solid one can't be placed
@@ -56,32 +49,23 @@ func get_building_at_point(point: Vector2) -> PlacedBuilding:
 	return front.placed if front != null else data.get_at(Grid.screen_to_tile(point))
 
 
-func save_game() -> void:
-	var error: Error = SaveManager.save_game(runner.simulation, save_path)
+## On any error, the running game is left unchanged.
+func load_game(path: String) -> Error:
+	var error: Error = SaveManager.load_game(runner.simulation, path)
 	if error == OK:
-		status_changed.emit("Saved %d buildings" % data.get_all().size())
-	else:
-		status_changed.emit("Save failed: %s" % error_string(error))
+		place_player()
+	return error
 
 
-func load_game() -> void:
-	var error: Error = SaveManager.load_game(runner.simulation, save_path)
-	match error:
-		OK:
-			_move_player_to_free_tile()
-			status_changed.emit("Loaded %d buildings" % data.get_all().size())
-		ERR_FILE_NOT_FOUND:
-			status_changed.emit("No save file yet")
-		_:
-			status_changed.emit("Load failed: %s" % error_string(error))
-
-
-func _move_player_to_free_tile() -> void:
+## Puts the player where the simulation says, or beside it if something solid is
+## there.
+func place_player() -> void:
+	player.move_to(runner.simulation.player_position)
 	var standing_on: Vector2i = Grid.screen_to_tile(player.global_position)
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(standing_on, Vector2i.ONE).grow(1)):
 		if runner.simulation.is_solid(tile) and player.overlaps_footprint(Rect2i(tile, Vector2i.ONE)):
-			var from: Vector2 = Grid.screen_to_grid(player.global_position)
-			player.global_position = Grid.tile_to_screen(runner.simulation.find_free_tile(from))
+			var free: Vector2i = runner.simulation.find_free_tile(runner.simulation.player_position)
+			player.move_to(Vector2(free) + Vector2(0.5, 0.5))
 			return
 
 
@@ -102,6 +86,11 @@ func _hide(building: PlacedBuilding) -> void:
 		# Removed from the tree now, so its name and collision are free at once.
 		view.get_parent().remove_child(view)
 		view.queue_free()
+
+
+func _show_loaded_chunks() -> void:
+	for chunk: Vector2i in world_manager.get_loaded_chunks():
+		_on_chunk_loaded(chunk)
 
 
 func _on_building_added(building: PlacedBuilding) -> void:

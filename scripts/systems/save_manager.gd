@@ -13,7 +13,8 @@ extends RefCounted
 ## 9: adds upgrades, machine settings and chosen recipes. Missing ones get their
 ## defaults where they are read.
 ## 10: adds research. 11: adds splitters and the charge of batteries.
-const VERSION := 11
+## 12: adds the playtime and where the player is.
+const VERSION := 12
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -36,6 +37,31 @@ static func save_game(simulation: Simulation, path: String) -> Error:
 
 ## On any error, `simulation` is left unchanged.
 static func load_game(simulation: Simulation, path: String) -> Error:
+	var contents: Dictionary = {}
+	var error: Error = _read(path, contents)
+	if error != OK:
+		return error
+	return OK if simulation.load_dictionary(contents) else ERR_FILE_CORRUPT
+
+
+## What the menus show about a save, without loading all of it.
+static func read_summary(path: String) -> SaveSlots.Summary:
+	var summary := SaveSlots.Summary.new()
+	var contents: Dictionary = {}
+	if _read(path, contents) != OK:
+		return summary
+	if not JsonValues.is_whole_number(contents.get("clock")) or not JsonValues.is_whole_number(contents.get("playtime")):
+		return summary
+	var clock := DayClock.new(load("res://data/survival.tres"))
+	clock.ticks = int(contents["clock"])
+	summary.day = clock.get_day()
+	summary.playtime = contents["playtime"]
+	summary.is_readable = true
+	return summary
+
+
+## Fills `contents` with what is in a file, converted to the current version.
+static func _read(path: String, contents: Dictionary) -> Error:
 	if not FileAccess.file_exists(path):
 		return ERR_FILE_NOT_FOUND
 	var file := FileAccess.open(path, FileAccess.READ)
@@ -44,14 +70,14 @@ static func load_game(simulation: Simulation, path: String) -> Error:
 	var json := JSON.new()
 	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
 		return ERR_FILE_CORRUPT
-	var contents: Dictionary = json.data
+	contents.merge(json.data)
 	var version: Variant = contents.get("version")
 	if not JsonValues.is_whole_number(version):
 		return ERR_FILE_CORRUPT
 	if version < 1 or version > VERSION:
 		return ERR_FILE_UNRECOGNIZED
 	_upgrade(contents, int(version))
-	return OK if simulation.load_dictionary(contents) else ERR_FILE_CORRUPT
+	return OK
 
 
 static func _upgrade(contents: Dictionary, version: int) -> void:
@@ -79,6 +105,11 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		contents["research"] = null
 	if version < 11:
 		contents["splitters"] = []
+	if version < 12:
+		# Not exact, because time can pass faster than normal.
+		var ticks: Variant = contents.get("clock")
+		contents["playtime"] = floorf(ticks / Simulation.TICKS_PER_SECOND) if ticks is float else 0.0
+		contents["player_position"] = null
 
 
 static func _get_full_needs() -> Dictionary:

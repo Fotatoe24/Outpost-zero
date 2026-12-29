@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/smelter_off.png" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/recipes/smelt_iron.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="u1"]
 [ext_resource type="Resource" path="res://data/upgrades/improved_smelter.tres" id="u2"]
+[ext_resource type="AudioStream" path="res://assets/audio/loop_smelter.wav" id="loop"]
 
 [resource]
 script = ExtResource("1")
@@ -28,3 +29,4 @@ output_capacity = 10
 power_use_kw = 30
 light_radius = 3.0
 upgrades = Array[ExtResource("u1")]([ExtResource("u2")])
+loop_sound = ExtResource("loop")

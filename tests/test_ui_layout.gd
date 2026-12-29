@@ -6,6 +6,8 @@ extends SceneTree
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080)]
 
+const SAVE_FOLDER := "user://test_ui_layout"
+
 var _failures: int = 0
 var _main: Node
 var _simulation: Simulation
@@ -102,6 +104,56 @@ func _check_size(size: Vector2i) -> void:
 	_expect(root.get_visible_rect().encloses(list), "%s: controls list fits: %s" % [size, list])
 	await _save_screenshot("%d_controls" % size.x)
 	controls.hide()
+	await _check_menus(size)
+
+
+## The pause menu with everything it can open, and the main menu on top.
+func _check_menus(size: Vector2i) -> void:
+	SaveSlots.folder = SAVE_FOLDER
+	GameSettings.path = SAVE_FOLDER.path_join("settings.cfg")
+	DirAccess.make_dir_absolute(SAVE_FOLDER)
+	for slot: int in [0, 1, 3]:
+		_simulation.playtime = 360000.0
+		SaveManager.save_game(_simulation, SaveSlots.get_file_path(slot))
+	var main_menu: Control = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+	var pause_menu: PauseMenu = _main.get_node("Interface/PauseMenu")
+	for menu: Control in [pause_menu, main_menu]:
+		if menu == pause_menu:
+			pause_menu.pause()
+		else:
+			root.add_child(main_menu)
+		var slots: SaveSlotsPanel = menu.get_node("%SaveSlotsPanel")
+		var settings: SettingsPanel = menu.get_node("%SettingsPanel")
+		var confirm: ConfirmPanel = menu.get_node("%ConfirmPanel")
+		var menu_panel: String = "Menu" if menu == pause_menu else "Layout"
+		await _check_menu(size, menu, menu_panel)
+		for is_saving: bool in [true, false]:
+			slots.open(is_saving)
+			slots.refresh("Load failed: Unrecognized file format")
+			await _check_menu(size, slots, "Panel")
+		confirm.ask("The new game will replace the autosave (Day 100, 100 h 0 min).\nSaves in slots are kept.", "Start new game", func() -> void: pass)
+		await _check_menu(size, confirm, "Panel")
+		confirm.hide()
+		slots.hide()
+		settings.open()
+		await _check_menu(size, settings, "Panel")
+	pause_menu.resume()
+	root.remove_child(main_menu)
+	main_menu.free()
+	for file_name: String in DirAccess.get_files_at(SAVE_FOLDER):
+		DirAccess.remove_absolute(SAVE_FOLDER.path_join(file_name))
+	DirAccess.remove_absolute(SAVE_FOLDER)
+
+
+func _check_menu(size: Vector2i, menu: Control, panel_name: String) -> void:
+	await _wait(3)
+	var problems: Array[String] = []
+	var panel: Control = menu.get_node(panel_name)
+	if not root.get_visible_rect().encloses(panel.get_global_rect()):
+		problems.append("leaves the screen: %s" % panel.get_global_rect())
+	_find_cut_off_text(panel, panel.get_global_rect(), problems)
+	_expect(problems.is_empty(), "%s: %s %s" % [size, menu.name, problems if not problems.is_empty() else ""])
+	await _save_screenshot("%d_menu_%s" % [size.x, menu.name])
 
 
 ## Every state a technology can have, with all costs partly delivered.

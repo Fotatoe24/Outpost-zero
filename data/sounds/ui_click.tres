@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/sound_definition.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_click.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"ui_click"
+stream = ExtResource("2")
+volume_db = -6.0
+pitch_variation = 0.04
+min_gap = 0.03
+max_polyphony = 2

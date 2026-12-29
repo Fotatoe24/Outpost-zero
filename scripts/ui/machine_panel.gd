@@ -97,7 +97,7 @@ func _open_under_mouse() -> void:
 	if building == null or not building.definition.holds_items():
 		return
 	if not _is_in_reach(building):
-		build_bar.show_status("Too far away")
+		build_bar.show_error("Too far away")
 		return
 	_open(runner.simulation.machines[building.id])
 

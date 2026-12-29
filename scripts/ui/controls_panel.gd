@@ -11,15 +11,19 @@ const CONTROLS: Array[Array] = [
 	["R", "Rotate conveyors"],
 	["X", "Remove the building under the mouse"],
 	["Right click or Esc", "Stop building, close panels"],
+	["Esc", "Pause, if nothing is open"],
 	["Mouse wheel", "Zoom"],
 	["Tab", "Factory overview"],
 	["Y", "Research"],
 	["O", "Hide or show the objectives"],
-	["T", "Switch 10x speed on or off"],
 	["F6 / F9", "Save / load"],
 	["F1", "Hide or show this list"],
 ]
-const FREE_BUILDING: Array[String] = ["F2", "Switch free building on or off"]
+## Only in debug builds.
+const TESTING_CONTROLS: Array[Array] = [
+	["T", "Switch 10x speed on or off"],
+	["F2", "Switch free building on or off"],
+]
 
 @export var runner: SimulationRunner
 
@@ -29,8 +33,9 @@ const FREE_BUILDING: Array[String] = ["F2", "Switch free building on or off"]
 func _ready() -> void:
 	for control: Array in CONTROLS:
 		_add_control(control[0], control[1])
-	if runner.allows_free_building:
-		_add_control(FREE_BUILDING[0], FREE_BUILDING[1])
+	if runner.allows_testing:
+		for control: Array in TESTING_CONTROLS:
+			_add_control(control[0], control[1])
 	hide()
 
 

@@ -3,6 +3,9 @@ extends Control
 ## The player's needs, the time of day, warnings, and the message after dying.
 ## 1 eats and 2 drinks.
 
+## A new warning is shown.
+signal warned
+
 const ICONS: Dictionary[Survival.Need, Texture2D] = {
 	Survival.Need.HEALTH: preload("res://assets/sprites/icon_health.png"),
 	Survival.Need.FOOD: preload("res://assets/sprites/item_food.png"),
@@ -33,6 +36,8 @@ const BLINKS_PER_SECOND := 2.0
 @export var runner: SimulationRunner
 @export var build_bar: BuildBar
 
+## The warning or hint shown now.
+var _message: String = ""
 var _bars: Dictionary[Survival.Need, ProgressBar] = {}
 
 @onready var _grid: GridContainer = %Needs
@@ -62,7 +67,12 @@ func _process(_delta: float) -> void:
 		_bars[need].value = simulation.survival.get_value(need)
 		var is_dimmed: bool = is_blinked_off and simulation.survival.is_low(need)
 		(_bars[need].get_parent() as Control).modulate.a = 0.35 if is_dimmed else 1.0
-	build_bar.show_warning(_get_message(simulation))
+	var message: String = _get_message(simulation)
+	if message != _message:
+		_message = message
+		build_bar.show_warning(message)
+		if not message.is_empty() and message != SLEEP_HINT:
+			warned.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,11 +85,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _consume(need: Survival.Need, full_message: String, missing_message: String) -> void:
 	var simulation: Simulation = runner.simulation
 	if not simulation.can_consume(need):
-		build_bar.show_status(full_message)
+		build_bar.show_error(full_message)
 		return
 	var item: ItemDefinition = simulation.consume(need)
 	if item == null:
-		build_bar.show_status(missing_message)
+		build_bar.show_error(missing_message)
 	elif item.health_change < 0.0:
 		build_bar.show_status("%s: %d health" % [item.display_name, roundi(item.health_change)])
 

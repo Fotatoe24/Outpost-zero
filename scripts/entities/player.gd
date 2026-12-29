@@ -61,6 +61,13 @@ func get_camera_point() -> Vector2:
 	return global_position + _camera_offset
 
 
+## `grid_position` is in tiles.
+func move_to(grid_position: Vector2) -> void:
+	global_position = Grid.grid_to_screen(grid_position)
+	runner.simulation.player_position = grid_position
+	_look_at_offset(Vector2.ZERO)
+
+
 func _look_at_offset(offset: Vector2) -> void:
 	_camera_offset = offset
 	_camera.position = offset
@@ -100,5 +107,4 @@ func _animate(direction: Vector2, delta: float) -> void:
 
 
 func _on_died(_lost: Dictionary[StringName, int], _is_at_shelter: bool) -> void:
-	global_position = Grid.grid_to_screen(runner.simulation.player_position)
-	_look_at_offset(Vector2.ZERO)
+	move_to(runner.simulation.player_position)

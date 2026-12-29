@@ -252,7 +252,7 @@ func _use_item(tile: Vector2i, item_id: StringName, buttons: String) -> void:
 			await _wait(2)
 			await _click(button.get_global_rect().get_center())
 			break
-	await _press(KEY_ESCAPE)
+	await _cancel()
 
 
 ## Waits at 10x speed.
