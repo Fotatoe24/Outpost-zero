@@ -11,6 +11,6 @@ amount = 1
 [resource]
 script = ExtResource("1")
 id = &"find_ruin"
-title = "Find and search a ruin"
+title = "Search a ruin"
 hint = "Walk into the dark, and hold E at a ruin."
 goals = Array[ExtResource("2")]([SubResource("1")])

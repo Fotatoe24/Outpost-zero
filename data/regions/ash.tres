@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RegionDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground_ash_1.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground_ash_2.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"ash"
+grounds = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+side = 1
+notice = "Ash wasteland: water and warmth drop faster"
+map_color = Color(0.314, 0.294, 0.322, 1)
+added = Dictionary[StringName, int]({
+&"scrap_pile": 30
+})
+without = Array[StringName]([&"berry_bush"])
+variants = Dictionary[StringName, PackedInt32Array]({
+&"tree": PackedInt32Array(2)
+})
+water_rate = 1.5
+warmth_rate = 1.5

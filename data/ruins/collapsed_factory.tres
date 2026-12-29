@@ -9,7 +9,7 @@ id = &"collapsed_factory"
 display_name = "Collapsed factory"
 tile = Vector2i(42, 106)
 items = Dictionary[StringName, int]({
-&"iron_ingot": 15,
-&"scrap": 15
+&"mechanical_component": 4,
+&"iron_ingot": 20
 })
 sprite = ExtResource("2")

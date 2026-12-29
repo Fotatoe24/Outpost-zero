@@ -9,11 +9,5 @@ id = &"survey_tower"
 display_name = "Survey tower"
 tile = Vector2i(106, 25)
 footprint = Vector2i(1, 1)
-items = Dictionary[StringName, int]({
-&"iron_ingot": 10
-})
-technology = &"improved_drills"
-items_if_researched = Dictionary[StringName, int]({
-&"mechanical_component": 8
-})
+reveal_radius = 25
 sprite = ExtResource("2")

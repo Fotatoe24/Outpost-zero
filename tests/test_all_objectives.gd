@@ -27,8 +27,6 @@ func _run() -> void:
 	_check(17)
 	await _wait_until_done(18)
 	_check(18)
-	await _search_ruin(Vector2i(84, 74))
-	_check(19)
 	for id: StringName in [&"water_treatment", &"forestry", &"workshop_automation"]:
 		await _research(id)
 	await _get_items({&"mechanical_component": 6})
@@ -38,22 +36,23 @@ func _run() -> void:
 	# From here the build bar doesn't cover the farm.
 	await _walk_to(Vector2i(65, 69))
 	await _build(&"farm", FARM)
-	_check(20)
+	_check(19)
 	await _build(&"water_purifier", PURIFIER)
-	_check(21)
+	_check(20)
 	await _build(&"water_collector", SUPPLY_COLLECTOR)
 	await _drag_conveyors([SUPPLY_COLLECTOR + Vector2i.LEFT, PURIFIER])
 	await _drag_conveyors([PURIFIER + Vector2i.DOWN, SHELTER + Vector2i.RIGHT])
 	await _drag_conveyors([SUPPLY_COLLECTOR + Vector2i.DOWN, Vector2i(70, 67), Vector2i(67, 67)])
 	await _drag_conveyors([Vector2i(67, 66), Vector2i(67, 65)])
+	# The first crop takes a while.
+	await _gather(&"food", 6)
+	await _go_home()
 	await _walk_to(BESIDE_SHELTER)
-	_eats_by_hand = false
 	await _press(KEY_T)
+	await _wait_until_done(21)
 	await _wait_until_done(22)
-	await _wait_until_done(23)
 	await _press(KEY_T)
-	_check(23)
-	_eats_by_hand = true
+	_check(22)
 	await _gather(&"wood", 20)
 	await _gather(&"stone", 20)
 	await _gather(&"scrap", 40)
@@ -61,13 +60,13 @@ func _run() -> void:
 		await _mine(&"coal", 3)
 	await _walk_to(FUEL_WORKBENCH + Vector2i(0, 2))
 	await _build(&"woodcutter", WOODCUTTER)
-	_check(24)
+	_check(23)
 	# It shares the base's power, which is short, and would be served last.
 	await _change_setting(WOODCUTTER, "High")
 	await _build(&"workbench", FUEL_WORKBENCH)
 	await _wait_until(func() -> bool: return _simulation.research.is_done(TechnologyCatalog.find(&"workshop_automation")))
 	await _change_setting(FUEL_WORKBENCH, "Upgrade")
-	_check(25)
+	_check(24)
 	await _change_setting(FUEL_WORKBENCH, "Fuel")
 	await _build(&"generator", FUEL_GENERATOR)
 	await _drag_conveyors([Vector2i(57, 72), FUEL_WORKBENCH])
@@ -75,18 +74,20 @@ func _run() -> void:
 	# To get it going. The coal is burned first.
 	for index: int in 3:
 		await _insert(FUEL_GENERATOR, &"coal", false)
-	await _wait_until_done(26)
-	_check(26)
+	await _wait_until_done(25)
+	_check(25)
 	await _walk_to(BESIDE_SHELTER)
 	_eats_by_hand = false
 	await _press(KEY_T)
-	await _wait_until_done(27)
+	await _wait_until_done(26)
 	await _press(KEY_T)
-	_check(27)
+	_check(26)
 	_eats_by_hand = true
 	await _get_items({&"mechanical_component": 3})
 	await _gather(&"stone", 5)
 	await _gather(&"food", 6)
+	await _search_ruin(Vector2i(84, 74))
+	_check(27)
 	await _build_rich_drill()
 	_check(28)
 	await _go_home()
@@ -116,9 +117,9 @@ func _run() -> void:
 
 
 func _build_rich_drill() -> void:
-	await _walk_to(Vector2i(18, 22))
-	await _build(&"drill", Vector2i(18, 18))
-	_expect(_machine(Vector2i(18, 18)).duration == 150, "mines twice as fast")
+	await _walk_to(Vector2i(101, 99))
+	await _build(&"drill", Vector2i(101, 95))
+	_expect(_machine(Vector2i(101, 95)).duration == 150, "mines twice as fast")
 
 
 ## test_full_research plays all the research, so here the items and the other

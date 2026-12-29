@@ -12,7 +12,7 @@ func _initialize() -> void:
 	_test_layout()
 	_test_rich_deposits()
 	_test_searching()
-	_test_technologies()
+	_test_regions()
 	_test_exploring()
 	_test_saves()
 	_test_old_saves()
@@ -23,43 +23,42 @@ func _initialize() -> void:
 
 func _test_layout() -> void:
 	var counts: Dictionary[StringName, int] = {}
-	var nearest_rich: float = INF
-	var farthest_normal: float = 0.0
 	for patch: Rect2i in _world_data.patches:
 		var deposit: DepositDefinition = DepositCatalog.get_all()[_world_data.patches[patch]]
 		counts[deposit.id] = counts.get(deposit.id, 0) + 1
-		var distance: float = Vector2(patch.get_center()).distance_to(WorldData.START_TILE)
 		if deposit.drill_speed > 1.0:
-			nearest_rich = minf(nearest_rich, distance)
-		else:
-			farthest_normal = maxf(farthest_normal, distance)
+			var is_deep: bool = Grid.get_footprint_tiles(patch.grow(10)).all(func(tile: Vector2i) -> bool:
+				return not Grid.is_tile_in_map(tile) or _world_data.get_region(tile).id == &"ash"
+			)
+			_expect(is_deep, "%s: deep in the ash" % patch)
 		_expect(_world_data.get_deposit_under(patch.grow(-1)) == deposit, "%s: is there" % patch)
 		var is_clear: bool = Grid.get_footprint_tiles(patch.grow(1)).all(
 			func(tile: Vector2i) -> bool: return Grid.is_tile_in_map(tile) and not _world_data.gatherables.has(tile)
 		)
 		_expect(is_clear, "%s: nothing on it or beside it" % patch)
 	_expect(counts == {&"iron": 4, &"coal": 4, &"rich_iron": 1, &"rich_coal": 1}, "3 more iron, 3 more coal and 2 rich patches: %s" % counts)
-	_expect(nearest_rich > farthest_normal + 10.0, "the rich ones are farthest: %.0f and %.0f tiles" % [nearest_rich, farthest_normal])
 
 	var definitions: Array[RuinDefinition] = RuinCatalog.get_all()
-	var technologies: Dictionary[StringName, bool] = {}
 	var ids: Dictionary[StringName, bool] = {}
+	var kinds: Dictionary[String, int] = {}
+	var allowed: Dictionary[String, Array] = {
+		"ruin_truck": [&"food", &"clean_water", &"wood", &"fuel"],
+		"ruin_factory": [&"mechanical_component", &"iron_ingot"],
+		"ruin_tower": [],
+	}
 	for ruin: RuinDefinition in definitions:
 		ids[ruin.id] = true
-		if ruin.technology != &"":
-			technologies[ruin.technology] = TechnologyCatalog.find(ruin.technology) != null
-			_expect(not ruin.items_if_researched.is_empty(), "%s: has something for those who know it" % ruin.id)
-		var are_items_known: bool = (ruin.items.keys() + ruin.items_if_researched.keys()).all(
-			func(id: StringName) -> bool: return ItemCatalog.find(id) != null
-		)
-		_expect(are_items_known and not ruin.items.is_empty(), "%s: gives items" % ruin.id)
+		var kind: String = ruin.sprite.resource_path.get_file().get_basename()
+		kinds[kind] = kinds.get(kind, 0) + 1
+		_expect(ruin.items.keys().all(allowed[kind].has), "%s: gives what a %s should: %s" % [ruin.id, kind, ruin.items])
+		_expect(ruin.items.is_empty() == (kind == "ruin_tower") and ruin.reveal_radius == (25 if kind == "ruin_tower" else 0), "%s: only towers reveal the map" % ruin.id)
+		_expect(ruin.footprint == (Vector2i.ONE if kind == "ruin_tower" else Vector2i(2, 2)), "%s: %s tiles" % [ruin.id, ruin.footprint])
 		var is_clear: bool = Grid.get_footprint_tiles(Rect2i(ruin.tile, ruin.footprint).grow(1)).all(
 			func(tile: Vector2i) -> bool:
 				return not _world_data.gatherables.has(tile) and _world_data.get_deposit_index(tile) < 0
 		)
 		_expect(is_clear, "%s: nothing on it or beside it" % ruin.id)
-	_expect(definitions.size() == 8 and ids.size() == 8, "8 ruins")
-	_expect(technologies.size() == 3 and technologies.values().all(func(is_known: bool) -> bool: return is_known), "3 of them with a technology")
+	_expect(definitions.size() == 8 and ids.size() == 8 and kinds.size() == 3, "8 ruins of 3 kinds: %s" % kinds)
 
 
 func _test_rich_deposits() -> void:
@@ -67,7 +66,7 @@ func _test_rich_deposits() -> void:
 	simulation.free_building = true
 	simulation.exploration.reveal(WorldData.START_TILE, 100)
 	var drills: Array[MachineState] = []
-	for tile: Vector2i in [Vector2i(57, 61), Vector2i(110, 112), Vector2i(18, 17)]:
+	for tile: Vector2i in [Vector2i(57, 61), Vector2i(110, 112), Vector2i(101, 95)]:
 		_place(simulation, &"generator", tile + Vector2i(0, 5)).input.add(&"coal", 100)
 		drills.append(_place(simulation, &"drill", tile))
 	for index: int in 1200:
@@ -98,7 +97,7 @@ func _test_searching() -> void:
 		var id: StringName = ruin.definition.id
 		var announced: Array[RuinData.Ruin] = []
 		simulation.ruin_searched.connect(
-			func(searched: RuinData.Ruin, _items: Dictionary, _technology: TechnologyDefinition) -> void: announced.append(searched)
+			func(searched: RuinData.Ruin) -> void: announced.append(searched)
 		)
 		_expect(simulation.is_solid(ruin.tile) and simulation.is_solid(ruin.get_footprint().end - Vector2i.ONE), "%s: is solid" % id)
 		_stand_at(simulation, ruin)
@@ -115,6 +114,11 @@ func _test_searching() -> void:
 		_expect(not ruin.is_searched, "%s: letting go starts over" % id)
 		_run_ticks(simulation, 1)
 		_expect(ruin.is_searched and _has_exactly(simulation, ruin.definition.items), "%s: its items after 5 s" % id)
+		var is_far_seen: bool = Grid.DIRECTIONS.all(func(step: Vector2i) -> bool:
+			return not Grid.is_tile_in_map(ruin.tile + step * 25) or simulation.exploration.is_explored(ruin.tile + step * 25)
+		)
+		_expect(is_far_seen == (ruin.definition.reveal_radius == 25), "%s: %s 25 tiles around it" % [id, "shows" if is_far_seen else "doesn't show"])
+		_expect(not simulation.exploration.is_explored(ruin.tile + Vector2i(0, -26)), "%s: and no farther" % id)
 		_run_ticks(simulation, 200)
 		_expect(_has_exactly(simulation, ruin.definition.items) and announced == [ruin], "%s: only once" % id)
 		_expect(simulation.is_solid(ruin.tile), "%s: stays there" % id)
@@ -123,42 +127,55 @@ func _test_searching() -> void:
 		_expect(not simulation.can_place(storage, ruin.tile) and simulation.can_place(storage, ruin.tile + Vector2i(ruin.definition.footprint.x, 0)), "%s: can't be built on, only beside" % id)
 
 
-func _test_technologies() -> void:
+func _test_regions() -> void:
+	var counts: Dictionary[StringName, int] = {}
+	var is_same: bool = true
+	var again := WorldData.new()
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+		var id: StringName = _world_data.get_region(tile).id
+		counts[id] = counts.get(id, 0) + 1
+		is_same = is_same and again.get_region(tile).id == id
+	_expect(is_same and again.gatherables == _world_data.gatherables, "the same every time")
+	_expect(counts.size() == 3 and counts.values().min() > 3000, "three regions: %s" % counts)
+	_expect(Grid.get_footprint_tiles(Rect2i(WorldData.START_TILE, Vector2i.ONE).grow(10)).all(
+		func(tile: Vector2i) -> bool: return _world_data.get_region(tile).id == &"dirt"
+	), "dirt around the start")
+	_expect(_world_data.get_region(Vector2i(5, 5)).id == &"forest" and _world_data.get_region(Vector2i(122, 122)).id == &"ash", "forest on one side, ash on the other")
+	var edges: Dictionary[int, bool] = {}
+	for across: int in range(-30, 31):
+		var down: int = 0
+		while _world_data.get_region(WorldData.START_TILE + Vector2i(across + down, down - across)).id != &"ash":
+			down += 1
+		edges[down] = true
+	_expect(edges.size() >= 6, "the ash has an uneven edge: %s" % [edges.keys()])
+
 	var simulation := _create()
-	var ruin: RuinData.Ruin = _find(simulation, &"radio_tower")
-	var technology: TechnologyDefinition = TechnologyCatalog.find(&"power_poles")
-	var finished: Array[TechnologyDefinition] = []
-	simulation.research.finished.connect(finished.append)
-	_expect(simulation.get_building_lock(BuildingCatalog.find(&"power_pole")) == technology, "power poles are locked before")
-	_search(simulation, ruin)
-	_expect(simulation.research.is_done(technology) and simulation.get_building_lock(BuildingCatalog.find(&"power_pole")) == null, "a ruin gives the technology")
-	_expect(simulation.research.get_state(TechnologyCatalog.find(&"solar")) == Research.State.AVAILABLE, "and what comes after it can be researched")
-	_expect(finished.is_empty() and not simulation.progress.has_counted(ObjectiveProgress.RESEARCHED), "but it doesn't count as researched in a station")
+	var amounts: Dictionary[String, float] = {}
+	var is_dead: bool = true
+	for gatherable: GatherableData.Gatherable in simulation.gatherables.get_all():
+		var region: StringName = _world_data.get_region(gatherable.tile).id
+		var key: String = "%s %s" % [region, gatherable.definition.id]
+		amounts[key] = amounts.get(key, 0.0) + 1000.0 / counts[region]
+		if gatherable.definition.id == &"tree" and region != &"dirt":
+			is_dead = is_dead and (gatherable.variant == 2) == (region == &"ash")
+		for near: Vector2i in Grid.get_footprint_tiles(Rect2i(gatherable.tile, Vector2i.ONE).grow(1)):
+			if near != gatherable.tile and _world_data.gatherables.has(near):
+				_expect(false, "%s touches another" % gatherable.tile)
+	print("      per 1000 tiles: %s" % amounts)
+	_expect(amounts["forest tree"] > 2.0 * amounts["dirt tree"] and amounts["forest berry_bush"] > 1.2 * amounts["dirt berry_bush"], "the forest has more trees and berries")
+	_expect(amounts["ash scrap_pile"] > 1.7 * amounts["dirt scrap_pile"] and not amounts.has("ash berry_bush"), "the ash has more scrap and no berries")
+	_expect(is_dead, "all trees are dead in the ash and none in the forest")
 
-	simulation = _create()
-	simulation.research.mark_researched(technology)
-	_search(simulation, _find(simulation, &"radio_tower"))
-	_expect(_has_exactly(simulation, {&"mechanical_component": 12}), "more items if it was researched before")
-
-	# In the middle of researching it.
-	simulation = _create()
-	simulation.free_building = true
-	var station: MachineState = _place(simulation, &"research_station", Vector2i(65, 65))
-	simulation.free_building = false
-	simulation.research.mark_researched(TechnologyCatalog.find(&"hand_tools"))
-	var gear: TechnologyDefinition = TechnologyCatalog.find(&"field_gear")
-	simulation.choose_technology(gear)
-	var item_id: StringName = gear.cost.keys()[0]
-	simulation.player_inventory.add(item_id, 2)
-	simulation.insert_items(station, item_id, 2)
-	_expect(simulation.player_inventory.get_total() == 0, "the station has the items")
-	_search(simulation, _find(simulation, &"weather_tower"))
-	var expected: Dictionary[StringName, int] = _find(simulation, &"weather_tower").definition.items.duplicate()
-	expected[item_id] = expected.get(item_id, 0) + 2
-	_expect(simulation.research.is_done(gear) and _has_exactly(simulation, expected), "what the station had received comes back")
-	_expect(simulation.research.current == null, "and it can work on something else")
-	_run_ticks(simulation, 10)
-	_expect(simulation.research.warmth_time > 1.0, "the effects work")
+	# Needs, for one minute of night away from warmth.
+	var lost: Array[Vector2] = []
+	for place: Vector2 in [Vector2(64.5, 64.5), Vector2(20.5, 22.5), Vector2(105.5, 104.5)]:
+		simulation = _create()
+		simulation.player_position = place
+		simulation.clock.ticks = 4500
+		_run_ticks(simulation, 600)
+		lost.append(Vector2(100.0 - simulation.survival.get_value(Survival.Need.WATER), 100.0 - simulation.survival.get_value(Survival.Need.WARMTH)))
+		_expect(is_equal_approx(simulation.survival.get_value(Survival.Need.FOOD), 100.0 - 100.0 / 15.0), "food drops as fast as everywhere")
+	_expect(lost[0].is_equal_approx(lost[1]) and lost[2].is_equal_approx(lost[0] * 1.5), "water and warmth drop 1.5x as fast in the ash: %s" % [lost])
 
 
 func _test_exploring() -> void:
@@ -203,6 +220,8 @@ func _test_saves() -> void:
 
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	var damages: Dictionary[String, Callable] = {
+		"nothing about gatherables": func(contents: Dictionary) -> void: contents.erase("missing_gatherables"),
+		"a broken place": func(contents: Dictionary) -> void: contents["missing_gatherables"][0] = [1.0],
 		"no ruins": func(contents: Dictionary) -> void: contents.erase("ruins"),
 		"a ruin outside the map": func(contents: Dictionary) -> void: contents["ruins"][0]["x"] = 127.0,
 		"a ruin without a state": func(contents: Dictionary) -> void: contents["ruins"][0].erase("searched"),
@@ -232,7 +251,7 @@ func _test_saves() -> void:
 ## Version 12 was written with storages where two ruins would be, a Warehouse on
 ## an iron patch and a smelter on the rich one.
 func _test_old_saves() -> void:
-	for version: int in [4, 5, 6, 7, 8, 9, 10, 12]:
+	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13]:
 		var path: String = "res://tests/data/save_v%d.json" % version
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var simulation := _create()
@@ -241,14 +260,15 @@ func _test_old_saves() -> void:
 		_expect(buildings.size() == saved["buildings"].size() and not buildings.is_empty(), "version %d: keeps its %d buildings" % [version, buildings.size()])
 		var is_free: bool = simulation.ruins.get_all().all(
 			func(ruin: RuinData.Ruin) -> bool:
-				return not ruin.is_searched and Grid.get_footprint_tiles(ruin.get_footprint().grow(1)).all(
+				return (version == 13 or not ruin.is_searched) and Grid.get_footprint_tiles(ruin.get_footprint().grow(1)).all(
 					func(tile: Vector2i) -> bool:
-						return simulation.buildings.get_at(tile) == null and not _world_data.gatherables.has(tile)
+						return simulation.buildings.get_at(tile) == null and not simulation.gatherables.is_blocked(tile)
 				)
 		)
 		_expect(is_free and simulation.ruins.get_all().size() == 8, "version %d: 8 ruins, where nothing is in the way" % version)
 		_expect(buildings.all(func(building: PlacedBuilding) -> bool: return simulation.exploration.is_explored(building.tile)), "version %d: no building is in the dark" % version)
-		_expect(simulation.exploration.get_share() < 0.5, "version %d: %d%% explored" % [version, simulation.exploration.get_share() * 100.0])
+		_expect(simulation.exploration.get_share() < 0.7, "version %d: %d%% explored" % [version, simulation.exploration.get_share() * 100.0])
+		_test_kept_gatherables(simulation, saved, version)
 		var again := _create()
 		SaveManager.save_game(simulation, SAVE_PATH)
 		_expect(SaveManager.load_game(again, SAVE_PATH) == OK and _to_text(again) == _to_text(simulation), "version %d: can be saved again" % version)
@@ -263,7 +283,51 @@ func _test_old_saves() -> void:
 	_expect(simulation.buildings.get_at(Vector2i(25, 64)).definition.id == &"warehouse", "the Warehouse on the patch is still there")
 	_expect(simulation.can_place(BuildingCatalog.find(&"drill"), Vector2i(23, 63)) and not simulation.can_place(BuildingCatalog.find(&"drill"), Vector2i(26, 65)), "drills fit beside it")
 	_expect(simulation.exploration.is_explored(Vector2i(88, 88)), "where the player was is explored")
+	_test_version_13()
 	DirAccess.remove_absolute(SAVE_PATH)
+
+
+func _test_kept_gatherables(simulation: Simulation, saved: Dictionary, version: int) -> void:
+	var is_kept: bool = true
+	var is_free: bool = true
+	var new_count: int = 0
+	for tile: Vector2i in _world_data.gatherables:
+		var gatherable: GatherableData.Gatherable = simulation.gatherables.get_at(tile)
+		if not _world_data.added_gatherables.has(tile):
+			is_kept = is_kept and gatherable != null
+		elif gatherable != null:
+			new_count += 1
+			for near: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, Vector2i.ONE).grow(1)):
+				is_free = is_free and simulation.buildings.get_at(near) == null and simulation.ruins.get_at(near) == null
+	for entry: Dictionary in saved.get("gatherables", []):
+		is_kept = is_kept and simulation.gatherables.get_at(Vector2i(entry["x"], entry["y"])).remaining == int(entry["remaining"])
+	_expect(is_kept, "version %d: keeps everything that grew there, with what was left" % version)
+	_expect(is_free and new_count > 200, "version %d: %d new ones, none at a building or ruin" % [version, new_count])
+
+
+## Version 13 was written with drills on both rich patches of then and the coal
+## patch that is rich now, two searched ruins, 161 conveyors where the forest is
+## now, and berries picked in what is now ash.
+func _test_version_13() -> void:
+	var simulation := _create()
+	SaveManager.load_game(simulation, "res://tests/data/save_v13.json")
+	var drills: Array[MachineState] = simulation.machines.values().filter(func(machine: MachineState) -> bool: return machine.definition.is_drill())
+	_expect(drills.size() == 3 and drills.all(func(drill: MachineState) -> bool: return drill.get_readiness() == MachineState.Status.WORKING), "all three drills still stand on a deposit")
+	_expect(drills.map(func(drill: MachineState) -> int: return drill.duration) == [150, 300, 150], "two of them on rich ones")
+	_expect(simulation.ruins.get_searched_count() == 2, "searched ruins stay searched")
+	_expect(simulation.research.is_done(TechnologyCatalog.find(&"power_poles")), "a technology from a ruin stays")
+	_expect(simulation.gatherables.get_at(Vector2i(124, 67)).definition.id == &"berry_bush" and _create().gatherables.get_at(Vector2i(124, 67)) == null, "berries in the ash stay, but new games have none")
+	var left_out: int = 0
+	for tile: Vector2i in _world_data.added_gatherables:
+		left_out += int(simulation.gatherables.get_at(tile) == null)
+	_expect(left_out > 5, "%d new trees left out for the conveyors" % left_out)
+	for building: PlacedBuilding in simulation.buildings.get_all():
+		simulation.remove_building(building.id)
+	_run_ticks(simulation, 3100)
+	var still_out: int = 0
+	for tile: Vector2i in _world_data.added_gatherables:
+		still_out += int(simulation.gatherables.get_at(tile) == null)
+	_expect(still_out == left_out, "also after those are gone")
 
 
 func _test_in_game() -> void:
@@ -331,7 +395,7 @@ func _test_in_game() -> void:
 	await _press(KEY_M)
 	_expect(screen.visible and not machine_panel.visible, "and the map closes it")
 	simulation.remove_building(storage.id)
-	_expect(_is_pixel(picture, storage.tile, MapPicture.GROUND_COLOR), "and forgets removed ones")
+	_expect(_is_pixel(picture, storage.tile, RegionCatalog.get_all()[0].map_color), "and forgets removed ones")
 	await _press(KEY_M)
 
 	var manager: BuildingManager = main.get_node("BuildingManager")
@@ -339,6 +403,15 @@ func _test_in_game() -> void:
 	await _wait(3)
 	_expect(fog._image.get_pixel(25, 70).a == 0.0 and _is_pixel(picture, Vector2i(25, 64), MapPicture.BUILDING_COLOR), "updates the darkness and the map")
 	_expect(view.position == Grid.get_footprint_center(ruin.get_footprint()) and ruin.tile != ruin.definition.tile, "and the ruins")
+	var region_map: Color = RegionCatalog.get_all()[2].map_color
+	player.move_to(Vector2(105.5, 104.5))
+	await _wait(15)
+	_expect(status.text == "Ash wasteland: water and warmth drop faster" and _is_pixel(picture, Vector2i(106, 105), region_map), "entering the ash is announced, and the map shows it")
+	_expect(manager.load_game("res://tests/data/save_v13.json") == OK, "version 13 loads in the game")
+	player.move_to(Vector2(120.5, 67.5))
+	await _wait(20)
+	var views: Dictionary = (main.get_node("GatherableManager") as GatherableManager)._views
+	_expect(views[Vector2i(124, 67)].visible, "with its berries in the ash")
 	main.free()
 
 

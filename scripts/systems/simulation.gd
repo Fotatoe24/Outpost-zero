@@ -14,10 +14,7 @@ signal supply_used(item: ItemDefinition)
 ## The player ate or drank something, from the inventory or a shelter.
 signal item_consumed(item: ItemDefinition)
 signal item_gathered(item_id: StringName)
-## `items` maps item IDs to amounts found. `technology` is null if there was none.
-signal ruin_searched(
-	ruin: RuinData.Ruin, items: Dictionary[StringName, int], technology: TechnologyDefinition
-)
+signal ruin_searched(ruin: RuinData.Ruin)
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -127,7 +124,8 @@ func tick() -> void:
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 		item_gathered.emit(gathered)
 	gatherables.tick(buildings, _is_player_on)
-	survival.tick(clock.is_night(), _is_warm(), is_sleeping)
+	var region: RegionDefinition = get_region()
+	survival.tick(clock.is_night(), _is_warm(), is_sleeping, region.water_rate, region.warmth_rate)
 	_use_supplies()
 	_count_hands_free()
 	if survival.is_dead():
@@ -307,6 +305,11 @@ func find_free_tile(near: Vector2) -> Vector2i:
 	return best
 
 
+## Where the player is.
+func get_region() -> RegionDefinition:
+	return world_data.get_region(Vector2i(player_position.floor()).clamp(Vector2i.ZERO, Grid.MAP_SIZE - Vector2i.ONE))
+
+
 ## Null if the generator has no fuel.
 func get_power_network(generator: MachineState) -> PowerSolver.Network:
 	return _power.get_network(generator)
@@ -353,6 +356,7 @@ func to_dictionary() -> Dictionary:
 	saved["splitters"] = splitter_entries
 	saved["second_ticks"] = _second_ticks
 	saved["gatherables"] = gatherables.to_array()
+	saved["missing_gatherables"] = gatherables.get_missing()
 	saved["ruins"] = ruins.to_array()
 	saved["explored"] = exploration.to_text()
 	saved["player_inventory"] = player_inventory.to_dictionary()
@@ -411,10 +415,14 @@ func load_dictionary(saved: Dictionary) -> bool:
 ## Machines and belts without a saved entry stay empty.
 func _read(saved: Dictionary) -> bool:
 	# Read before the buildings, which clear the tiles they stand on.
+	if not saved.has("missing_gatherables") or not gatherables.read_missing(saved["missing_gatherables"]):
+		return false
 	if not gatherables.read(saved.get("gatherables")) or not buildings.load_dictionary(saved):
 		return false
 	if not ruins.read(saved.get("ruins"), world_data, buildings) or not saved.has("explored"):
 		return false
+	if saved["missing_gatherables"] == null:
+		_leave_out_new_gatherables()
 	# Before the machines, whose speed depends on it.
 	if not saved.has("research") or (saved["research"] != null and not research.read(saved["research"])):
 		return false
@@ -537,6 +545,14 @@ func _estimate_research() -> void:
 	for technology: TechnologyDefinition in used:
 		if technology != null:
 			research.mark_researched(technology)
+
+
+## For saves from before version 14. What regions added only grows on free tiles.
+func _leave_out_new_gatherables() -> void:
+	for tile: Vector2i in world_data.added_gatherables:
+		for near: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, Vector2i.ONE).grow(1)):
+			if buildings.get_at(near) != null or ruins.get_at(near) != null:
+				gatherables.set_exists(tile, false)
 
 
 ## For saves from before version 13. The player has been where the buildings are.
@@ -717,22 +733,12 @@ func _is_player_on(tile: Vector2i) -> bool:
 
 func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
 	ruins.mark_searched(ruin)
-	var found: Dictionary[StringName, int] = ruin.definition.items.duplicate()
-	var technology: TechnologyDefinition = null
-	if ruin.definition.technology != &"":
-		technology = TechnologyCatalog.find(ruin.definition.technology)
-		if research.is_done(technology):
-			technology = null
-			for item_id: StringName in ruin.definition.items_if_researched:
-				found[item_id] = found.get(item_id, 0) + ruin.definition.items_if_researched[item_id]
-	for item_id: StringName in found:
-		player_inventory.add(item_id, found[item_id])
-	if technology != null:
-		# What it has already received isn't needed anymore.
-		research.get_items(technology).move_all_to(player_inventory)
-		research.mark_researched(technology)
+	for item_id: StringName in ruin.definition.items:
+		player_inventory.add(item_id, ruin.definition.items[item_id])
+	if ruin.definition.reveal_radius > 0:
+		exploration.reveal(ruin.tile, ruin.definition.reveal_radius)
 	progress.add(ObjectiveProgress.SEARCHED_RUIN)
-	ruin_searched.emit(ruin, found, technology)
+	ruin_searched.emit(ruin)
 
 
 func _on_building_added(building: PlacedBuilding) -> void:

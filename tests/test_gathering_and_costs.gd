@@ -3,7 +3,7 @@ extends SceneTree
 ## and that no situation leaves the player without a way on.
 
 ## Of the trees, rocks and scrap piles before berry bushes existed.
-const OLDER_LAYOUT_HASH := 3637967428
+const OLDER_LAYOUT_HASH := 500857972
 const SAVE_PATH := "user://test_gathering_and_costs.json"
 
 var _failures: int = 0
@@ -45,8 +45,8 @@ func _test_layout() -> void:
 	# Saves refer to tiles, so adding new types must never move the older ones.
 	var older: Array[String] = []
 	for tile: Vector2i in _world_data.gatherables:
-		if _world_data.gatherables[tile].x < 3:
-			older.append("%s%s" % [tile, _world_data.gatherables[tile]])
+		if _world_data.gatherables[tile].x < 3 and not _world_data.added_gatherables.has(tile):
+			older.append("%s%s" % [tile, _world_data.gatherables[tile].x])
 	older.sort()
 	_expect(older.size() == 624 and hash(older) == OLDER_LAYOUT_HASH, "older ones are where they were (%d)" % hash(older))
 	_expect(is_clear, "start area and deposits are clear")
@@ -63,7 +63,7 @@ func _test_layout() -> void:
 			if Grid.is_tile_in_map(next) and not reached.has(next) and not simulation.is_solid(next):
 				reached[next] = true
 				queue.append(next)
-	var open_tiles: int = Grid.MAP_SIZE.x * Grid.MAP_SIZE.y - _world_data.gatherables.size()
+	var open_tiles: int = Grid.MAP_SIZE.x * Grid.MAP_SIZE.y - simulation.gatherables.get_all().size()
 	for ruin: RuinDefinition in RuinCatalog.get_all():
 		open_tiles -= ruin.footprint.x * ruin.footprint.y
 	_expect(reached.size() == open_tiles, "every open tile can be reached on foot")

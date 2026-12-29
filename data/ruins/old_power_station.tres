@@ -9,7 +9,7 @@ id = &"old_power_station"
 display_name = "Old power station"
 tile = Vector2i(76, 16)
 items = Dictionary[StringName, int]({
-&"coal": 30,
-&"mechanical_component": 6
+&"mechanical_component": 8,
+&"iron_ingot": 12
 })
 sprite = ExtResource("2")

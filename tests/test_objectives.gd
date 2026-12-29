@@ -70,9 +70,9 @@ var _actions: Dictionary[StringName, Callable] = {
 		_run_ticks(simulation, 51)
 		simulation.is_gathering = false,
 	&"build_rich_drill": func(simulation: Simulation) -> void:
-		simulation.player_position = Vector2(16.5, 22.5)
+		simulation.player_position = Vector2(101.5, 100.5)
 		simulation.tick()
-		_build(simulation, &"drill", Vector2i(18, 17)),
+		_build(simulation, &"drill", Vector2i(101, 95)),
 	&"build_research_station": func(simulation: Simulation) -> void:
 		_build(simulation, &"research_station", Vector2i(65, 65)),
 	&"research_technology": func(simulation: Simulation) -> void:

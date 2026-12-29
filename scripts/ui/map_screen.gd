@@ -76,10 +76,10 @@ func _add_legend(text: String, kind: MapMarker.Kind, icon: Texture2D = null) -> 
 	_legend.add_child(entry)
 
 
-func _on_ruin_searched(
-	ruin: RuinData.Ruin, items: Dictionary[StringName, int], technology: TechnologyDefinition
-) -> void:
-	var message: String = "%s: found %s" % [ruin.definition.display_name, Diagnostics.describe_items(items)]
-	if technology != null:
-		message += ", and learned %s" % technology.display_name
-	build_bar.show_status(message)
+func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
+	var found: Array[String] = []
+	if not ruin.definition.items.is_empty():
+		found.append("found %s" % Diagnostics.describe_items(ruin.definition.items))
+	if ruin.definition.reveal_radius > 0:
+		found.append("the map (M) shows %d tiles around it" % ruin.definition.reveal_radius)
+	build_bar.show_status("%s: %s" % [ruin.definition.display_name, ", ".join(found)])

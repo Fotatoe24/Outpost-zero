@@ -431,7 +431,7 @@ func _test_old_saves() -> void:
 	_expect(SaveManager.load_game(simulation, "res://tests/data/save_v9.json") == OK, "version 9 loads")
 	_expect(_get_done(simulation) == [&"agriculture", &"forestry", &"workshop_automation"], "version 9: %s" % [_get_done(simulation)])
 	_expect(not simulation.progress.is_done(ObjectiveCatalog.get_all()[14]) and not simulation.progress.is_done(ObjectiveCatalog.get_all()[15]), "version 9: the research objectives are open")
-	_expect(simulation.progress.is_done(ObjectiveCatalog.get_all()[19]), "version 9: finished objectives stay finished")
+	_expect(simulation.progress.is_done(ObjectiveCatalog.get_all()[18]), "version 9: finished objectives stay finished")
 	var before: int = simulation.progress._counts[&"made_fuel"]
 	_run_ticks(simulation, 1200)
 	_expect(simulation.progress._counts[&"made_fuel"] > before, "version 9: still makes Fuel")

@@ -45,12 +45,13 @@ func change_health_by_item(amount: float) -> void:
 	_values[Need.HEALTH] = maxi(_values[Need.HEALTH], lowest)
 
 
-func tick(is_night: bool, is_warm: bool, is_sleeping: bool) -> void:
+## The rates are how fast needs drop, compared to normal.
+func tick(is_night: bool, is_warm: bool, is_sleeping: bool, water_rate: float = 1.0, warmth_rate: float = 1.0) -> void:
 	var rate: float = settings.sleep_need_rate if is_sleeping else 1.0
 	_add_share(Need.FOOD, settings.food_seconds, -rate)
-	_add_share(Need.WATER, settings.water_seconds, -rate)
+	_add_share(Need.WATER, settings.water_seconds, -rate * water_rate)
 	if is_night and not is_warm:
-		_add_share(Need.WARMTH, settings.warmth_seconds * warmth_time, -rate)
+		_add_share(Need.WARMTH, settings.warmth_seconds * warmth_time, -rate * warmth_rate)
 	else:
 		_add_share(Need.WARMTH, settings.warmth_recovery_seconds, 1.0)
 	if is_losing_health():

@@ -6,13 +6,15 @@
 script = ExtResource("1")
 sight = 12
 search_seconds = 5.0
+region_distance = 24.0
+region_roughness = 8.0
 patches = Dictionary[Rect2i, StringName]({
 Rect2i(23, 62, 6, 6): &"iron",
 Rect2i(58, 95, 6, 6): &"iron",
 Rect2i(61, 19, 6, 6): &"iron",
 Rect2i(86, 32, 6, 6): &"coal",
 Rect2i(35, 30, 6, 6): &"coal",
-Rect2i(99, 93, 6, 6): &"coal",
+Rect2i(99, 93, 6, 6): &"rich_coal",
 Rect2i(108, 110, 6, 6): &"rich_iron",
-Rect2i(16, 15, 6, 6): &"rich_coal"
+Rect2i(16, 15, 6, 6): &"coal"
 })

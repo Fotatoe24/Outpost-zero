@@ -4,7 +4,6 @@ extends Node
 ## minimap.
 
 const UNEXPLORED_COLOR := Color("0f1115")
-const GROUND_COLOR := Color("6b5a4a")
 const BUILDING_COLOR := Color("d8d2c4")
 const BELT_COLOR := Color("938d82")
 
@@ -44,7 +43,9 @@ func _get_color(tile: Vector2i) -> Color:
 	if building != null:
 		return BUILDING_COLOR if building.definition.solid else BELT_COLOR
 	var deposit: int = simulation.world_data.get_deposit_index(tile)
-	return DepositCatalog.get_all()[deposit].map_color if deposit >= 0 else GROUND_COLOR
+	if deposit >= 0:
+		return DepositCatalog.get_all()[deposit].map_color
+	return simulation.world_data.get_region(tile).map_color
 
 
 func _on_building_changed(building: PlacedBuilding) -> void:

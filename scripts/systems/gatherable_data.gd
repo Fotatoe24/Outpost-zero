@@ -14,6 +14,8 @@ class Gatherable:
 	var remaining: int
 	## Ticks until an empty one is full again.
 	var return_ticks: int = 0
+	## False if this game doesn't have it. It never returns then.
+	var exists: bool = true
 
 
 	func is_empty() -> bool:
@@ -38,15 +40,35 @@ func _init(world_data: WorldData) -> void:
 		gatherable.variant = kind.y
 		gatherable.remaining = gatherable.definition.amount
 		_by_tile[tile] = gatherable
+	for tile: Vector2i in world_data.removed_gatherables:
+		set_exists(tile, false)
 
 
+## Those that this game has.
 func get_all() -> Array[Gatherable]:
+	return get_layout().filter(func(gatherable: Gatherable) -> bool: return gatherable.exists)
+
+
+## Also those that only other games have, because loading can change which exist.
+func get_layout() -> Array[Gatherable]:
 	return _by_tile.values()
 
 
 ## Null if there never is one on this tile.
 func get_at(tile: Vector2i) -> Gatherable:
+	return _by_tile[tile] if _by_tile.has(tile) and _by_tile[tile].exists else null
+
+
+## Like get_at(), but also those that only other games have.
+func find_in_layout(tile: Vector2i) -> Gatherable:
 	return _by_tile.get(tile)
+
+
+func set_exists(tile: Vector2i, exists: bool) -> void:
+	var gatherable: Gatherable = _by_tile[tile]
+	if gatherable.exists != exists:
+		gatherable.exists = exists
+		_set_state(gatherable, gatherable.definition.amount, 0)
 
 
 ## Whether one with items left is on a tile.
@@ -81,6 +103,7 @@ func tick(buildings: BuildingData, is_player_on: Callable) -> void:
 func copy_from(other: GatherableData) -> void:
 	for tile: Vector2i in _by_tile:
 		var source: Gatherable = other._by_tile[tile]
+		_by_tile[tile].exists = source.exists
 		_set_state(_by_tile[tile], source.remaining, source.return_ticks)
 
 
@@ -88,7 +111,7 @@ func copy_from(other: GatherableData) -> void:
 func to_array() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for gatherable: Gatherable in _by_tile.values():
-		if gatherable.remaining < gatherable.definition.amount:
+		if gatherable.exists and gatherable.remaining < gatherable.definition.amount:
 			entries.append({
 				"x": gatherable.tile.x,
 				"y": gatherable.tile.y,
@@ -96,6 +119,34 @@ func to_array() -> Array[Dictionary]:
 				"return_ticks": gatherable.return_ticks,
 			})
 	return entries
+
+
+func get_missing() -> Array[Array]:
+	var tiles: Array[Array] = []
+	for gatherable: Gatherable in _by_tile.values():
+		if not gatherable.exists:
+			tiles.append([gatherable.tile.x, gatherable.tile.y])
+	return tiles
+
+
+## Read this before the others. Null means that all exist. Returns false if the
+## saved values are invalid.
+func read_missing(saved: Variant) -> bool:
+	for tile: Vector2i in _by_tile:
+		set_exists(tile, true)
+	if saved == null:
+		return true
+	if not saved is Array:
+		return false
+	for place: Variant in saved:
+		if not place is Array or place.size() != 2:
+			return false
+		if not JsonValues.is_whole_number(place[0]) or not JsonValues.is_whole_number(place[1]):
+			return false
+		var tile := Vector2i(int(place[0]), int(place[1]))
+		if _by_tile.has(tile):
+			set_exists(tile, false)
+	return true
 
 
 ## Returns false if the saved values are invalid. Tiles that no longer have one
@@ -125,9 +176,11 @@ func read(entries: Variant) -> bool:
 
 
 func _set_state(gatherable: Gatherable, remaining: int, return_ticks: int) -> void:
+	if not gatherable.exists:
+		remaining = 0
 	gatherable.remaining = remaining
 	gatherable.return_ticks = return_ticks if remaining == 0 else 0
-	if remaining == 0:
+	if remaining == 0 and gatherable.exists:
 		_empty[gatherable.tile] = true
 	else:
 		_empty.erase(gatherable.tile)

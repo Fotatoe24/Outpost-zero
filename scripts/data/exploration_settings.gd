@@ -8,6 +8,10 @@ extends Resource
 @export var sight: int = 12
 ## Seconds to search a ruin by hand. Better tools don't help.
 @export var search_seconds: float = 5.0
+## Tiles from the start to the regions at both ends of the map, and how far their
+## edges stray from a straight line.
+@export var region_distance: float = 24.0
+@export var region_roughness: float = 5.0
 ## Area -> deposit ID. The two patches at the start are in WorldData, because the
 ## trees were scattered around them. These lie where there never were any.
 @export var patches: Dictionary[Rect2i, StringName] = {}

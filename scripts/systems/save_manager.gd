@@ -15,7 +15,8 @@ extends RefCounted
 ## 10: adds research. 11: adds splitters and the charge of batteries.
 ## 12: adds the playtime and where the player is.
 ## 13: adds ruins and what is explored.
-const VERSION := 13
+## 14: adds which gatherables a game doesn't have.
+const VERSION := 14
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -115,6 +116,9 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		# Simulation finds places for the ruins, and works out what was explored.
 		contents["ruins"] = []
 		contents["explored"] = null
+	if version < 14:
+		# Simulation leaves out new ones where something is in the way.
+		contents["missing_gatherables"] = null
 
 
 static func _get_full_needs() -> Dictionary:

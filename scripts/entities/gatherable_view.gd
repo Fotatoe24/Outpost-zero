@@ -19,7 +19,7 @@ func show_state(gatherable: GatherableData.Gatherable, can_be_seen: bool) -> voi
 	var definition: GatherableDefinition = gatherable.definition
 	_collision.disabled = is_empty
 	_sprite.texture = definition.empty_sprite if is_empty else definition.sprites[gatherable.variant]
-	visible = _sprite.texture != null and can_be_seen
+	visible = _sprite.texture != null and can_be_seen and gatherable.exists
 	if _sprite.texture != null:
 		# The bottom of the image goes on the front corner of the tile.
 		var size: Vector2 = _sprite.texture.get_size()

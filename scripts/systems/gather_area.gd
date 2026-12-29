@@ -19,7 +19,7 @@ func _init(
 		if candidate.id == building.gathers:
 			definition = candidate
 	for tile: Vector2i in Grid.get_footprint_tiles(footprint.grow(building.gather_range)):
-		var gatherable: GatherableData.Gatherable = gatherables.get_at(tile)
+		var gatherable: GatherableData.Gatherable = gatherables.find_in_layout(tile)
 		if gatherable != null and gatherable.definition == definition and not footprint.has_point(tile):
 			_sources.append(gatherable)
 	var center: Vector2 = Vector2(footprint.position) + Vector2(footprint.size) / 2.0
@@ -69,5 +69,5 @@ func get_return_ticks() -> int:
 
 func _get_usable() -> Array[GatherableData.Gatherable]:
 	return _sources.filter(
-		func(source: GatherableData.Gatherable) -> bool: return _buildings.get_at(source.tile) == null
+		func(source: GatherableData.Gatherable) -> bool: return source.exists and _buildings.get_at(source.tile) == null
 	)

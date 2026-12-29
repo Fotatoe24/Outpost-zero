@@ -27,13 +27,22 @@ const LAYOUT_SEED := 68
 ## For types with an added chance.
 const ADDED_SEED := 1008
 
+## Salts of 3000 and up are for what regions add.
+const REGION_SEED := 3000
+
 ## Tile -> index into GatherableCatalog, and sprite variant. Never changes.
 var gatherables: Dictionary[Vector2i, Vector2i] = {}
+## Those that regions added in version 14 of the save format, and those that
+## new games don't have. Older saves are the other way round where they can be.
+var added_gatherables: Dictionary[Vector2i, bool] = {}
+var removed_gatherables: Dictionary[Vector2i, bool] = {}
 ## Every patch, also the far ones: area -> index into DepositCatalog.
 var patches: Dictionary[Rect2i, int] = PATCHES.duplicate()
 
 ## Chunk coordinate -> one terrain ID per tile, row by row.
 var _terrain: Dictionary[Vector2i, PackedByteArray] = {}
+## One index into RegionCatalog per tile, row by row.
+var _regions := PackedByteArray()
 ## Chunk coordinate -> one deposit number per tile, row by row.
 var _deposits: Dictionary[Vector2i, PackedByteArray] = {}
 
@@ -50,11 +59,18 @@ func _init() -> void:
 	for patch: Rect2i in settings.patches:
 		patches[patch] = DepositCatalog.find_index(settings.patches[patch])
 		_add_patch(patch, patches[patch])
+	_create_regions(settings)
+	_adapt_gatherables()
 
 
 ## The tile must be inside the map.
 func get_terrain(tile: Vector2i) -> Terrain:
 	return _terrain[Grid.tile_to_chunk(tile)][_get_index(tile)] as Terrain
+
+
+## The tile must be inside the map.
+func get_region(tile: Vector2i) -> RegionDefinition:
+	return RegionCatalog.get_all()[_regions[tile.y * Grid.MAP_SIZE.x + tile.x]]
 
 
 ## Index into DepositCatalog, or -1. The tile must be inside the map.
@@ -107,6 +123,50 @@ func _scatter_gatherables() -> void:
 		var chance: int = definitions[index].added_chance
 		for tile: Vector2i in _find_free_tiles(clear_areas, chance, ADDED_SEED + index):
 			gatherables[tile] = Vector2i(index, 0)
+
+
+## Regions lie at both ends of the map's vertical axis on screen, which is where
+## both X and Y are low or high. Waves of different lengths make the edges uneven.
+func _create_regions(settings: ExplorationSettings) -> void:
+	_regions.resize(Grid.MAP_SIZE.x * Grid.MAP_SIZE.y)
+	var definitions: Array[RegionDefinition] = RegionCatalog.get_all()
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+		var offset: Vector2i = tile - START_TILE
+		var down: float = (offset.x + offset.y) / sqrt(2.0)
+		var across: float = (offset.x - offset.y) / sqrt(2.0)
+		var side: int = signi(offset.x + offset.y)
+		var waves: float = sin(across * 0.11 + side) * 0.6 + sin(across * 0.29 + side * 2) * 0.3
+		var jitter: float = (Grid.hash_tile(tile, REGION_SEED) % 100) / 100.0 - 0.5
+		var edge: float = settings.region_distance + settings.region_roughness * waves + jitter * 2.0
+		for index: int in definitions.size():
+			if definitions[index].side == (side if absf(down) > edge else 0):
+				_regions[tile.y * Grid.MAP_SIZE.x + tile.x] = index
+
+
+## Gives each region its own plants. What was there before stays on its tile.
+func _adapt_gatherables() -> void:
+	var definitions: Array[GatherableDefinition] = GatherableCatalog.get_all()
+	for tile: Vector2i in gatherables:
+		if get_region(tile).without.has(definitions[gatherables[tile].x].id):
+			removed_gatherables[tile] = true
+	var clear_areas: Array[Rect2i] = [Rect2i(START_TILE, Vector2i.ONE).grow(START_CLEARANCE)]
+	for patch: Rect2i in patches:
+		clear_areas.append(patch.grow(DEPOSIT_CLEARANCE))
+	for ruin: RuinDefinition in RuinCatalog.get_all():
+		clear_areas.append(Rect2i(ruin.tile, ruin.footprint).grow(DEPOSIT_CLEARANCE))
+	var salt: int = REGION_SEED
+	for region: RegionDefinition in RegionCatalog.get_all():
+		for index: int in definitions.size():
+			salt += 1
+			for tile: Vector2i in _find_free_tiles(clear_areas, region.added.get(definitions[index].id, 0), salt):
+				if get_region(tile) == region:
+					gatherables[tile] = Vector2i(index, Grid.hash_tile(tile, REGION_SEED) % definitions[index].sprites.size())
+					added_gatherables[tile] = true
+	for tile: Vector2i in gatherables:
+		var kind: Vector2i = gatherables[tile]
+		var variants: PackedInt32Array = get_region(tile).variants.get(definitions[kind.x].id, PackedInt32Array())
+		if not variants.is_empty() and not variants.has(kind.y):
+			gatherables[tile].y = variants[Grid.hash_tile(tile, REGION_SEED) % variants.size()]
 
 
 ## Random tiles outside the clear areas, away from gatherables and each other.

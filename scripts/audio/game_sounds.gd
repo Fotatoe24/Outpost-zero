@@ -21,17 +21,11 @@ func _ready() -> void:
 	build_bar.refused.connect(play.bind(&"error"))
 	survival_panel.warned.connect(play.bind(&"warning"))
 	simulation.item_gathered.connect(play.bind(&"gather").unbind(1))
-	simulation.ruin_searched.connect(_on_ruin_searched)
+	simulation.ruin_searched.connect(play.bind(&"gather").unbind(1))
 	simulation.item_consumed.connect(play.bind(&"eat_drink").unbind(1))
 	simulation.player_died.connect(play.bind(&"death").unbind(2))
 	simulation.progress.completed.connect(play.bind(&"objective_done").unbind(1))
 	simulation.research.finished.connect(play.bind(&"research_done").unbind(1))
-
-
-func _on_ruin_searched(
-	_ruin: RuinData.Ruin, _items: Dictionary[StringName, int], technology: TechnologyDefinition
-) -> void:
-	play(&"gather" if technology == null else &"research_done")
 
 
 func play(id: StringName) -> void:

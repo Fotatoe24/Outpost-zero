@@ -9,7 +9,7 @@ id = &"old_workshop"
 display_name = "Old workshop"
 tile = Vector2i(84, 74)
 items = Dictionary[StringName, int]({
-&"mechanical_component": 4,
-&"scrap": 10
+&"mechanical_component": 5,
+&"iron_ingot": 8
 })
 sprite = ExtResource("2")

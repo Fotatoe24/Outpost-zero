@@ -37,6 +37,8 @@ const BLINKS_PER_SECOND := 2.0
 @export var runner: SimulationRunner
 @export var build_bar: BuildBar
 
+## Where the player was, to notice entering another region.
+var _region: RegionDefinition
 ## The warning or hint shown now.
 var _message: String = ""
 ## Hints are no reason to worry, so they make no sound.
@@ -70,6 +72,10 @@ func _process(_delta: float) -> void:
 		_bars[need].value = simulation.survival.get_value(need)
 		var is_dimmed: bool = is_blinked_off and simulation.survival.is_low(need)
 		(_bars[need].get_parent() as Control).modulate.a = 0.35 if is_dimmed else 1.0
+	if simulation.get_region() != _region:
+		_region = simulation.get_region()
+		if not _region.notice.is_empty():
+			build_bar.show_status(_region.notice)
 	var message: String = _get_message(simulation)
 	if message != _message:
 		_message = message

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RegionDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground_dirt_1.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground_dirt_2.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground_dirt_3.png" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"dirt"
+grounds = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+rare_ground = ExtResource("4")
+map_color = Color(0.42, 0.353, 0.29, 1)

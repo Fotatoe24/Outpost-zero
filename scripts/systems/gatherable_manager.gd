@@ -41,11 +41,11 @@ func _on_building_changed(building: PlacedBuilding) -> void:
 func _update_tiles(tiles: Array[Vector2i]) -> void:
 	for tile: Vector2i in tiles:
 		if _views.has(tile):
-			_update(runner.simulation.gatherables.get_at(tile))
+			_update(runner.simulation.gatherables.find_in_layout(tile))
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:
-	for gatherable: GatherableData.Gatherable in runner.simulation.gatherables.get_all():
+	for gatherable: GatherableData.Gatherable in runner.simulation.gatherables.get_layout():
 		if Grid.tile_to_chunk(gatherable.tile) == chunk:
 			var view: GatherableView = VIEW_SCENE.instantiate()
 			view_parent.add_child(view)

@@ -9,21 +9,16 @@ signal chunk_unloaded(chunk: Vector2i)
 ## minimum zoom relies on this: zooming out further would reveal unloaded chunks.
 const LOAD_RADIUS := 1
 
-## Tile set source IDs are indexes into this list. Deposits come after it.
-const GROUND_TEXTURES: Array[Texture2D] = [
-	preload("res://assets/sprites/ground_dirt_1.png"),
-	preload("res://assets/sprites/ground_dirt_2.png"),
-	preload("res://assets/sprites/ground_dirt_3.png"),
-	preload("res://assets/sprites/ground_concrete.png"),
-]
-const CONCRETE_SOURCE := 3
-## Percentage of dirt tiles that use the rare third variant.
-const RARE_DIRT_PERCENT := 5
+const CONCRETE: Texture2D = preload("res://assets/sprites/ground_concrete.png")
+## Percentage of tiles that use the rare ground of their region.
+const RARE_PERCENT := 5
 
 @export var runner: SimulationRunner
 @export var player: Player
 
 var _tile_set: TileSet
+## What each source of the tile set shows. Its ID is the index.
+var _textures: Array[Texture2D] = []
 var _loaded_chunks: Dictionary[Vector2i, TileMapLayer] = {}
 ## The chunks of the player and the camera, which can look elsewhere.
 var _center_chunks: Array[Vector2i] = []
@@ -95,14 +90,15 @@ func _get_ground_source(tile: Vector2i) -> int:
 	var world_data: WorldData = runner.simulation.world_data
 	var deposit: int = world_data.get_deposit_index(tile)
 	if deposit >= 0:
-		return GROUND_TEXTURES.size() + deposit
+		return _textures.find(DepositCatalog.get_all()[deposit].sprite)
 	if world_data.get_terrain(tile) == WorldData.Terrain.CONCRETE:
-		return CONCRETE_SOURCE
+		return _textures.find(CONCRETE)
+	var region: RegionDefinition = world_data.get_region(tile)
 	# The same tile always gives the same result, so reloading a chunk keeps it.
 	var roll: int = Grid.hash_tile(tile) % 100
-	if roll < RARE_DIRT_PERCENT:
-		return 2
-	return roll % 2
+	if roll < RARE_PERCENT and region.rare_ground != null:
+		return _textures.find(region.rare_ground)
+	return _textures.find(region.grounds[roll % region.grounds.size()])
 
 
 func _create_tile_set() -> TileSet:
@@ -110,12 +106,16 @@ func _create_tile_set() -> TileSet:
 	tile_set.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
 	tile_set.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
 	tile_set.tile_size = Grid.TILE_SIZE
-	var textures: Array[Texture2D] = GROUND_TEXTURES.duplicate()
+	_textures = [CONCRETE]
+	for region: RegionDefinition in RegionCatalog.get_all():
+		_textures.append_array(region.grounds)
+		if region.rare_ground != null:
+			_textures.append(region.rare_ground)
 	for deposit: DepositDefinition in DepositCatalog.get_all():
-		textures.append(deposit.sprite)
-	for index: int in textures.size():
+		_textures.append(deposit.sprite)
+	for index: int in _textures.size():
 		var source := TileSetAtlasSource.new()
-		source.texture = textures[index]
+		source.texture = _textures[index]
 		source.texture_region_size = Grid.TILE_SIZE
 		source.create_tile(Vector2i.ZERO)
 		tile_set.add_source(source, index)

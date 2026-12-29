@@ -9,11 +9,5 @@ id = &"radio_tower"
 display_name = "Radio tower"
 tile = Vector2i(112, 88)
 footprint = Vector2i(1, 1)
-items = Dictionary[StringName, int]({
-&"mechanical_component": 4
-})
-technology = &"power_poles"
-items_if_researched = Dictionary[StringName, int]({
-&"mechanical_component": 8
-})
+reveal_radius = 25
 sprite = ExtResource("2")

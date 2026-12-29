@@ -11,8 +11,6 @@ extends Resource
 @export var footprint := Vector2i(2, 2)
 ## Item ID -> amount found.
 @export var items: Dictionary[StringName, int] = {}
-## ID of a technology found, or empty.
-@export var technology: StringName
-## Found instead of the technology if that is already researched.
-@export var items_if_researched: Dictionary[StringName, int] = {}
+## Tiles around it that become explored.
+@export var reveal_radius: int = 0
 @export var sprite: Texture2D

@@ -9,11 +9,5 @@ id = &"weather_tower"
 display_name = "Weather tower"
 tile = Vector2i(15, 111)
 footprint = Vector2i(1, 1)
-items = Dictionary[StringName, int]({
-&"clean_water": 6
-})
-technology = &"field_gear"
-items_if_researched = Dictionary[StringName, int]({
-&"mechanical_component": 8
-})
+reveal_radius = 25
 sprite = ExtResource("2")

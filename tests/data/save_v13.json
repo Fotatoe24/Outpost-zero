@@ -1,0 +1,2663 @@
+{
+	"version": 13,
+	"next_id": 167,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "drill",
+			"x": 110,
+			"y": 112,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "drill",
+			"x": 18,
+			"y": 17,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "drill",
+			"x": 101,
+			"y": 95,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 4,
+			"type": "generator",
+			"x": 18,
+			"y": 22,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 5,
+			"type": "generator",
+			"x": 110,
+			"y": 117,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 6,
+			"type": "conveyor",
+			"x": 38,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 7,
+			"type": "conveyor",
+			"x": 38,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 8,
+			"type": "conveyor",
+			"x": 38,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 9,
+			"type": "conveyor",
+			"x": 38,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 10,
+			"type": "conveyor",
+			"x": 38,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 11,
+			"type": "conveyor",
+			"x": 38,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 12,
+			"type": "conveyor",
+			"x": 39,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 13,
+			"type": "conveyor",
+			"x": 39,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 14,
+			"type": "conveyor",
+			"x": 39,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 15,
+			"type": "conveyor",
+			"x": 39,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 16,
+			"type": "conveyor",
+			"x": 39,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 17,
+			"type": "conveyor",
+			"x": 39,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 18,
+			"type": "conveyor",
+			"x": 39,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 19,
+			"type": "conveyor",
+			"x": 40,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 20,
+			"type": "conveyor",
+			"x": 40,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 21,
+			"type": "conveyor",
+			"x": 40,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 22,
+			"type": "conveyor",
+			"x": 40,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 23,
+			"type": "conveyor",
+			"x": 40,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 24,
+			"type": "conveyor",
+			"x": 40,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 25,
+			"type": "conveyor",
+			"x": 40,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 26,
+			"type": "conveyor",
+			"x": 41,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 27,
+			"type": "conveyor",
+			"x": 41,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 28,
+			"type": "conveyor",
+			"x": 41,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 29,
+			"type": "conveyor",
+			"x": 41,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 30,
+			"type": "conveyor",
+			"x": 41,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 31,
+			"type": "conveyor",
+			"x": 41,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 32,
+			"type": "conveyor",
+			"x": 41,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 33,
+			"type": "conveyor",
+			"x": 42,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 34,
+			"type": "conveyor",
+			"x": 42,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 35,
+			"type": "conveyor",
+			"x": 42,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 36,
+			"type": "conveyor",
+			"x": 42,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 37,
+			"type": "conveyor",
+			"x": 42,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 38,
+			"type": "conveyor",
+			"x": 42,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 39,
+			"type": "conveyor",
+			"x": 42,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 40,
+			"type": "conveyor",
+			"x": 43,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 41,
+			"type": "conveyor",
+			"x": 43,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 42,
+			"type": "conveyor",
+			"x": 43,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 43,
+			"type": "conveyor",
+			"x": 43,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 44,
+			"type": "conveyor",
+			"x": 43,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 45,
+			"type": "conveyor",
+			"x": 43,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 46,
+			"type": "conveyor",
+			"x": 43,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 47,
+			"type": "conveyor",
+			"x": 43,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 48,
+			"type": "conveyor",
+			"x": 44,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 49,
+			"type": "conveyor",
+			"x": 44,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 50,
+			"type": "conveyor",
+			"x": 44,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 51,
+			"type": "conveyor",
+			"x": 44,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 52,
+			"type": "conveyor",
+			"x": 44,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 53,
+			"type": "conveyor",
+			"x": 44,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 54,
+			"type": "conveyor",
+			"x": 45,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 55,
+			"type": "conveyor",
+			"x": 45,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 56,
+			"type": "conveyor",
+			"x": 45,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 57,
+			"type": "conveyor",
+			"x": 45,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 58,
+			"type": "conveyor",
+			"x": 45,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 59,
+			"type": "conveyor",
+			"x": 45,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 60,
+			"type": "conveyor",
+			"x": 45,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 61,
+			"type": "conveyor",
+			"x": 46,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 62,
+			"type": "conveyor",
+			"x": 46,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 63,
+			"type": "conveyor",
+			"x": 46,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 64,
+			"type": "conveyor",
+			"x": 46,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 65,
+			"type": "conveyor",
+			"x": 46,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 66,
+			"type": "conveyor",
+			"x": 46,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 67,
+			"type": "conveyor",
+			"x": 46,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 68,
+			"type": "conveyor",
+			"x": 46,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 69,
+			"type": "conveyor",
+			"x": 47,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 70,
+			"type": "conveyor",
+			"x": 47,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 71,
+			"type": "conveyor",
+			"x": 47,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 72,
+			"type": "conveyor",
+			"x": 47,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 73,
+			"type": "conveyor",
+			"x": 47,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 74,
+			"type": "conveyor",
+			"x": 47,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 75,
+			"type": "conveyor",
+			"x": 47,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 76,
+			"type": "conveyor",
+			"x": 47,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 77,
+			"type": "conveyor",
+			"x": 48,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 78,
+			"type": "conveyor",
+			"x": 48,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 79,
+			"type": "conveyor",
+			"x": 48,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 80,
+			"type": "conveyor",
+			"x": 48,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 81,
+			"type": "conveyor",
+			"x": 48,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 82,
+			"type": "conveyor",
+			"x": 48,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 83,
+			"type": "conveyor",
+			"x": 48,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 84,
+			"type": "conveyor",
+			"x": 49,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 85,
+			"type": "conveyor",
+			"x": 49,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 86,
+			"type": "conveyor",
+			"x": 49,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 87,
+			"type": "conveyor",
+			"x": 49,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 88,
+			"type": "conveyor",
+			"x": 49,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 89,
+			"type": "conveyor",
+			"x": 49,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 90,
+			"type": "conveyor",
+			"x": 49,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 91,
+			"type": "conveyor",
+			"x": 49,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 92,
+			"type": "conveyor",
+			"x": 50,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 93,
+			"type": "conveyor",
+			"x": 50,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 94,
+			"type": "conveyor",
+			"x": 50,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 95,
+			"type": "conveyor",
+			"x": 50,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 96,
+			"type": "conveyor",
+			"x": 50,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 97,
+			"type": "conveyor",
+			"x": 50,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 98,
+			"type": "conveyor",
+			"x": 50,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 99,
+			"type": "conveyor",
+			"x": 50,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 100,
+			"type": "conveyor",
+			"x": 51,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 101,
+			"type": "conveyor",
+			"x": 51,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 102,
+			"type": "conveyor",
+			"x": 51,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 103,
+			"type": "conveyor",
+			"x": 51,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 104,
+			"type": "conveyor",
+			"x": 51,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 105,
+			"type": "conveyor",
+			"x": 51,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 106,
+			"type": "conveyor",
+			"x": 51,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 107,
+			"type": "conveyor",
+			"x": 52,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 108,
+			"type": "conveyor",
+			"x": 52,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 109,
+			"type": "conveyor",
+			"x": 52,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 110,
+			"type": "conveyor",
+			"x": 52,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 111,
+			"type": "conveyor",
+			"x": 52,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 112,
+			"type": "conveyor",
+			"x": 52,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 113,
+			"type": "conveyor",
+			"x": 52,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 114,
+			"type": "conveyor",
+			"x": 53,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 115,
+			"type": "conveyor",
+			"x": 53,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 116,
+			"type": "conveyor",
+			"x": 53,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 117,
+			"type": "conveyor",
+			"x": 53,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 118,
+			"type": "conveyor",
+			"x": 53,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 119,
+			"type": "conveyor",
+			"x": 53,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 120,
+			"type": "conveyor",
+			"x": 53,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 121,
+			"type": "conveyor",
+			"x": 53,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 122,
+			"type": "conveyor",
+			"x": 54,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 123,
+			"type": "conveyor",
+			"x": 54,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 124,
+			"type": "conveyor",
+			"x": 54,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 125,
+			"type": "conveyor",
+			"x": 54,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 126,
+			"type": "conveyor",
+			"x": 54,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 127,
+			"type": "conveyor",
+			"x": 54,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 128,
+			"type": "conveyor",
+			"x": 54,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 129,
+			"type": "conveyor",
+			"x": 55,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 130,
+			"type": "conveyor",
+			"x": 55,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 131,
+			"type": "conveyor",
+			"x": 55,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 132,
+			"type": "conveyor",
+			"x": 55,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 133,
+			"type": "conveyor",
+			"x": 55,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 134,
+			"type": "conveyor",
+			"x": 55,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 135,
+			"type": "conveyor",
+			"x": 55,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 136,
+			"type": "conveyor",
+			"x": 55,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 137,
+			"type": "conveyor",
+			"x": 56,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 138,
+			"type": "conveyor",
+			"x": 56,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 139,
+			"type": "conveyor",
+			"x": 56,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 140,
+			"type": "conveyor",
+			"x": 56,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 141,
+			"type": "conveyor",
+			"x": 56,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 142,
+			"type": "conveyor",
+			"x": 56,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 143,
+			"type": "conveyor",
+			"x": 56,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 144,
+			"type": "conveyor",
+			"x": 56,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 145,
+			"type": "conveyor",
+			"x": 57,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 146,
+			"type": "conveyor",
+			"x": 57,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 147,
+			"type": "conveyor",
+			"x": 57,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 148,
+			"type": "conveyor",
+			"x": 57,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 149,
+			"type": "conveyor",
+			"x": 57,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 150,
+			"type": "conveyor",
+			"x": 57,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 151,
+			"type": "conveyor",
+			"x": 57,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 152,
+			"type": "conveyor",
+			"x": 57,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 153,
+			"type": "conveyor",
+			"x": 58,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 154,
+			"type": "conveyor",
+			"x": 58,
+			"y": 26,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 155,
+			"type": "conveyor",
+			"x": 58,
+			"y": 28,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 156,
+			"type": "conveyor",
+			"x": 58,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 157,
+			"type": "conveyor",
+			"x": 58,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 158,
+			"type": "conveyor",
+			"x": 58,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 159,
+			"type": "conveyor",
+			"x": 58,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 160,
+			"type": "conveyor",
+			"x": 58,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 161,
+			"type": "conveyor",
+			"x": 59,
+			"y": 24,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 162,
+			"type": "conveyor",
+			"x": 59,
+			"y": 30,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 163,
+			"type": "conveyor",
+			"x": 59,
+			"y": 32,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 164,
+			"type": "conveyor",
+			"x": 59,
+			"y": 34,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 165,
+			"type": "conveyor",
+			"x": 59,
+			"y": 36,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 166,
+			"type": "conveyor",
+			"x": 59,
+			"y": 38,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+
+			},
+			"output": {
+				"iron_ore": 4
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						4,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						10
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+				"coal": 4
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						4,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						10
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 3,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"stop_2": [
+						10,
+						60
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 4,
+			"input": {
+				"coal": 8
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						10
+					],
+					"cycles_burn_coal": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						10
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 5,
+			"input": {
+				"coal": 8
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						10
+					],
+					"cycles_burn_coal": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						29,
+						1,
+						1,
+						0,
+						10
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		}
+	],
+	"belts": [
+		{
+			"id": 6,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 7,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 8,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 9,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 10,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 11,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 12,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 13,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 14,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 15,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 16,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 17,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 18,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 19,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 20,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 21,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 22,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 23,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 24,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 25,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 26,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 27,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 28,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 29,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 30,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 31,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 32,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 33,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 34,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 35,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 36,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 37,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 38,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 39,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 40,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 41,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 42,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 43,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 44,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 45,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 46,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 47,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 48,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 49,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 50,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 51,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 52,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 53,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 54,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 55,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 56,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 57,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 58,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 59,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 60,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 61,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 62,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 63,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 64,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 65,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 66,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 67,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 68,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 69,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 70,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 71,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 72,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 73,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 74,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 75,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 76,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 77,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 78,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 79,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 80,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 81,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 82,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 83,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 84,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 85,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 86,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 87,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 88,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 89,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 90,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 91,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 92,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 93,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 94,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 95,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 96,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 97,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 98,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 99,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 100,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 101,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 102,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 103,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 104,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 105,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 106,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 107,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 108,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 109,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 110,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 111,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 112,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 113,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 114,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 115,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 116,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 117,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 118,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 119,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 120,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 121,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 122,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 123,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 124,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 125,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 126,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 127,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 128,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 129,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 130,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 131,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 132,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 133,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 134,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 135,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 136,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 137,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 138,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 139,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 140,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 141,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 142,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 143,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 144,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 145,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 146,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 147,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 148,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 149,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 150,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 151,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 152,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 153,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 154,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 155,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 156,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 157,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 158,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 159,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 160,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 161,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 162,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 163,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 164,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 165,
+			"items": [],
+			"last_feeder": 0
+		},
+		{
+			"id": 166,
+			"items": [],
+			"last_feeder": 0
+		}
+	],
+	"splitters": [],
+	"second_ticks": 0,
+	"gatherables": [
+		{
+			"x": 124,
+			"y": 67,
+			"remaining": 2,
+			"return_ticks": 0
+		}
+	],
+	"ruins": [
+		{
+			"id": "old_workshop",
+			"x": 84,
+			"y": 74,
+			"searched": false
+		},
+		{
+			"id": "supply_truck",
+			"x": 44,
+			"y": 49,
+			"searched": true
+		},
+		{
+			"id": "collapsed_factory",
+			"x": 42,
+			"y": 106,
+			"searched": false
+		},
+		{
+			"id": "stranded_truck",
+			"x": 13,
+			"y": 56,
+			"searched": false
+		},
+		{
+			"id": "old_power_station",
+			"x": 76,
+			"y": 16,
+			"searched": false
+		},
+		{
+			"id": "radio_tower",
+			"x": 112,
+			"y": 88,
+			"searched": true
+		},
+		{
+			"id": "survey_tower",
+			"x": 106,
+			"y": 25,
+			"searched": false
+		},
+		{
+			"id": "weather_tower",
+			"x": 15,
+			"y": 111,
+			"searched": false
+		}
+	],
+	"explored": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAADw/wEAAAAAAAAAAAAAAAAA/P8HAAAAAAAAAAAAAAAAAP7/DwAAAAAAAAAAAAAAAAD//x8AAAAAAAAAAAAAAACA//8/AAAAAAAAAAAAAAAAwP//fwAAAAAAAAAAAAAAAMD//38AAAAAAAAAAAAAAADg////AAAAAAAAAAAAAAAA4P///wAAAAAAAAAAAAAAAOD///8AAAAAAAAAAAAAAADw////AQAAAAAAAAAAAAAA8P///wEAAAAAAAAAAAAAAPD///8BAAAAAAAAAAAAAADw////AQAAAAAAAAAAAAAA8P///wEAAAAAAAAAAAAAAPD///8BAAD8fwAAAAAAAADw////AQDg//8PAAAAAAAA4P///wAA/P//fwAAAAAAAOD///8AgP////8DAAAAAADg////AOD/////DwAAAAAAwP//fwD4/////z8AAAAAAMD//38A/v//////AAAAAACA//8/gP///////wMAAAAAAP//H8D///////8HAAAAAAD+/w/g////////DwAAAAAA/P8H+P///////z8AAAAAAPD/Afz///////9/AAAAAACAPwD+/////////wAAAAAAAAAA//////////8BAAAAAAAAgP//////////AwAAAAAAAMD//////////wcAAAAAAADg//////////8PAAAAAAAA4P//////////DwAAAAAAAPD//////////x8AAAAAAAD4//////////8/AAAAAAAA/P//////////fwAAAAAAAPz//////////38AAAAAAAD+////////////AAAAAAAA/v///////////wAAAAAAAP////////////8BAAAAAAD/////////////AQAAAACA/////////////wMAAAAAgP////////////8DAAAAAMD/////////////BwAAAADA/////////////wcAAAAAwP////////////8HAAAAAOD/////////////DwAAAADg/////////////w8AAAAA4P////////////8PAAAAAPD/////////////HwAAAADw/////////////x8AAAAA8P////////////8fAAAAAPD/////////////HwAAAADw/////////////x8AAAAA+P////////////8/AAAAAPj/////////////PwAAAAD4/////////////z8AAAAA+P////////////8/AAAAAPj/////////////PwAAAAD4/////////////z8AAAAA+P////////////8/AAAAAPj/////////////PwAAAAD4/////////////z8AAAAA+P////////////8/AAAAAPj/////////////PwAAAAD4/////////////z8AAAAA+P////////////8/AAAAAPD/////////////HwAAAADw/////////////x8AAAAA8P////////////8fAAAAAPD/////////////HwAAAADw/////////////x8AAAAA4P////////////8PAAAAAOD/////////////DwAAAADg/////////////w8AAAAAwP////////////8HAAAAAMD/////////////BwAAAADA/////////////wcAAAAAgP////////////8DAAAAAID/////////////AwAAAAAA/////////////wEAAAAAAP////////////8BAAAAAAD+////////////AAAAAAAA/v///////////wAAAAAAAPz//////////38AAAAAAAD8//////////9/AAAAAAAA+P///////////wAAAAAAAPD///////////8BAAAAAADg////////////AwAAAAAA4P///////////wcAAAAAAMD///////////8HAAAAAACA////////////BwAAAAAAAP///////////wcAAAAAAAD+//////////8HAAAAAAAA/P///////3/+8wcAAAAAAPj///////8//P8/AAAAAADg////////D/j//wAAAAAAwP///////wfA//8BAAAAAID///////8D4P//AwAAAAAA/v//////APD//wcAAAAAAPj/////PwD4//8PAAAAAADg/////w8A+P//DwAAAAAAgP////8DAPz//x8AAAAAAAD8//9/AAD8//8fAAAAAAAA4P//DwAA/P//HwAAAAAAAAD8fwAAAP7//z8AAAAAAAAAAAAAAAD+//8/AAAAAAAAAAAAAAAA/v//PwAAAAAAAAAAAAAAAP7//z8AAAAAAAAAAAAAAAD+//8/AAAAAAAAAAAAAAAA/v//PwAAAAAAAAAAAAAAAP7//z8AAAAAAAAAAAAAAAD8//8fAAAAAAAAAAAAAAAA/P//HwAAAAAAAAAAAAAAAPz//x8AAAAAAAAAAAAAAAD4//8PAAAAAAAAAAAAAAAA+P//DwAAAAAAAAAAAAAAAPD//wcAAAAAAAAAAAAAAADg//8DAAAAAAAAAAAAAAAAwP//AQAAAAAAAAAAAAAAAID//wAAAAAAAAAAAAAAAAAA/j8AAAAAAAAAAAAAAAAAAPAHAAAAAAAAAAAAAAAAAAAAAAA=",
+	"player_inventory": {
+		"food": 6,
+		"clean_water": 6,
+		"wood": 10,
+		"mechanical_component": 4
+	},
+	"progress": {
+		"counts": {
+			"built_drill": 3,
+			"built_drill_on_iron": 1,
+			"built_drill_on_rich": 2,
+			"built_drill_on_coal": 2,
+			"built_generator": 2,
+			"built_conveyor": 161,
+			"searched_ruin": 2,
+			"made_iron_ore": 4,
+			"made_coal": 4,
+			"hands_free_minutes": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_iron_drill",
+			"build_rich_drill",
+			"find_ruin"
+		],
+		"seen_items": [
+			"clean_water",
+			"food",
+			"mechanical_component",
+			"wood"
+		]
+	},
+	"research": {
+		"done": [
+			"power_poles"
+		],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"clock": 700,
+	"survival": {
+		"health": 36000000,
+		"food": 33200000,
+		"water": 31800000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 700,
+	"supplied_needs": [],
+	"playtime": 0,
+	"player_position": [
+		64.5,
+		70.5
+	]
+}
