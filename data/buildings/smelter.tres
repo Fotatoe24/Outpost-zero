@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/smelter_off.png" id="2"]
@@ -7,12 +7,15 @@
 [ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="u1"]
 [ext_resource type="Resource" path="res://data/upgrades/improved_smelter.tres" id="u2"]
 [ext_resource type="AudioStream" path="res://assets/audio/loop_smelter.wav" id="loop"]
+[ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="r1"]
+[ext_resource type="Resource" path="res://data/recipes/smelt_copper.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/recipes/smelt_steel.tres" id="r3"]
 
 [resource]
 script = ExtResource("1")
 id = &"smelter"
 display_name = "Smelter"
-description = "Turns iron ore into ingots."
+description = "Smelts iron, copper or steel, chosen in its settings."
 category = 0
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({
@@ -25,6 +28,7 @@ solid = true
 working_sprite = ExtResource("3")
 working_frame_count = 4
 recipe = ExtResource("4")
+other_recipes = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
 input_capacity = 10
 output_capacity = 10
 power_use_kw = 30

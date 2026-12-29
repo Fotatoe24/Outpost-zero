@@ -18,3 +18,8 @@ Rect2i(99, 93, 6, 6): &"rich_coal",
 Rect2i(108, 110, 6, 6): &"rich_iron",
 Rect2i(16, 15, 6, 6): &"coal"
 })
+later_patches = Dictionary[Rect2i, StringName]({
+Rect2i(22, 35, 6, 6): &"copper",
+Rect2i(60, 8, 6, 6): &"copper",
+Rect2i(5, 77, 6, 6): &"copper"
+})

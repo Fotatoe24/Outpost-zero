@@ -1,0 +1,732 @@
+{
+	"version": 14,
+	"next_id": 8,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "generator",
+			"x": 63,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "smelter",
+			"x": 61,
+			"y": 63,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "smelter",
+			"x": 61,
+			"y": 66,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [
+				false
+			]
+		},
+		{
+			"id": 4,
+			"type": "workbench",
+			"x": 65,
+			"y": 65,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 5,
+			"type": "storage",
+			"x": 23,
+			"y": 37,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 6,
+			"type": "generator",
+			"x": 63,
+			"y": 68,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 7,
+			"type": "research_station",
+			"x": 66,
+			"y": 67,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 11,
+				"fuel": 5
+			},
+			"output": {
+
+			},
+			"progress": 30,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					],
+					"cycles": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					],
+					"cycles_burn_coal": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 2,
+			"input": {
+				"iron_ore": 7
+			},
+			"output": {
+				"iron_ingot": 3
+			},
+			"progress": 30,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					],
+					"cycles": [
+						0,
+						36,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						3
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 3,
+			"input": {
+				"iron_ore": 4
+			},
+			"output": {
+				"iron_ingot": 6
+			},
+			"progress": 30,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					],
+					"cycles": [
+						0,
+						31,
+						1,
+						1,
+						0,
+						4,
+						1,
+						1,
+						0,
+						4,
+						1,
+						1,
+						0,
+						4,
+						1,
+						1,
+						0,
+						4,
+						1,
+						1,
+						0,
+						4,
+						1,
+						1,
+						0,
+						3
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 4,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "make_component"
+		},
+		{
+			"id": 5,
+			"input": {
+
+			}
+		},
+		{
+			"id": 6,
+			"input": {
+				"fuel": 19
+			},
+			"output": {
+
+			},
+			"progress": 30,
+			"last_output": 0,
+			"conveyed_input": {
+				"fuel": 0
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"busy": [
+						0,
+						27,
+						10,
+						33
+					],
+					"cycles": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					],
+					"cycles_burn_fuel": [
+						0,
+						56,
+						1,
+						1,
+						0,
+						3
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_fuel"
+		},
+		{
+			"id": 7,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 33,
+				"series": {
+					"stop_3": [
+						0,
+						27,
+						10,
+						33
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 0,
+	"gatherables": [
+		{
+			"x": 27,
+			"y": 36,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 23,
+			"y": 38,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 25,
+			"y": 41,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 5,
+			"y": 76,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 5,
+			"y": 78,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 7,
+			"y": 78,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 6,
+			"y": 83,
+			"remaining": 4,
+			"return_ticks": 0
+		},
+		{
+			"x": 8,
+			"y": 83,
+			"remaining": 4,
+			"return_ticks": 0
+		}
+	],
+	"missing_gatherables": [
+		[
+			122,
+			45
+		],
+		[
+			120,
+			54
+		],
+		[
+			104,
+			55
+		],
+		[
+			114,
+			59
+		],
+		[
+			116,
+			60
+		],
+		[
+			118,
+			61
+		],
+		[
+			113,
+			64
+		],
+		[
+			124,
+			67
+		],
+		[
+			108,
+			68
+		],
+		[
+			116,
+			69
+		],
+		[
+			103,
+			72
+		],
+		[
+			114,
+			73
+		],
+		[
+			125,
+			75
+		],
+		[
+			93,
+			76
+		],
+		[
+			122,
+			76
+		],
+		[
+			120,
+			77
+		],
+		[
+			97,
+			80
+		],
+		[
+			98,
+			84
+		],
+		[
+			116,
+			84
+		],
+		[
+			100,
+			85
+		],
+		[
+			88,
+			86
+		],
+		[
+			100,
+			87
+		],
+		[
+			70,
+			88
+		],
+		[
+			82,
+			91
+		],
+		[
+			84,
+			93
+		],
+		[
+			73,
+			96
+		],
+		[
+			110,
+			96
+		],
+		[
+			112,
+			96
+		],
+		[
+			86,
+			97
+		],
+		[
+			106,
+			97
+		],
+		[
+			74,
+			98
+		],
+		[
+			107,
+			100
+		],
+		[
+			65,
+			102
+		],
+		[
+			56,
+			104
+		],
+		[
+			114,
+			105
+		],
+		[
+			124,
+			108
+		],
+		[
+			101,
+			109
+		],
+		[
+			67,
+			110
+		],
+		[
+			85,
+			111
+		],
+		[
+			69,
+			114
+		],
+		[
+			54,
+			116
+		],
+		[
+			77,
+			117
+		],
+		[
+			91,
+			117
+		],
+		[
+			100,
+			118
+		],
+		[
+			125,
+			121
+		],
+		[
+			71,
+			122
+		],
+		[
+			92,
+			122
+		],
+		[
+			101,
+			122
+		],
+		[
+			59,
+			123
+		],
+		[
+			90,
+			123
+		],
+		[
+			99,
+			123
+		],
+		[
+			51,
+			124
+		],
+		[
+			85,
+			127
+		],
+		[
+			107,
+			127
+		]
+	],
+	"ruins": [
+		{
+			"id": "old_workshop",
+			"x": 84,
+			"y": 74,
+			"searched": false
+		},
+		{
+			"id": "supply_truck",
+			"x": 44,
+			"y": 49,
+			"searched": false
+		},
+		{
+			"id": "collapsed_factory",
+			"x": 42,
+			"y": 106,
+			"searched": false
+		},
+		{
+			"id": "stranded_truck",
+			"x": 13,
+			"y": 56,
+			"searched": false
+		},
+		{
+			"id": "old_power_station",
+			"x": 76,
+			"y": 16,
+			"searched": false
+		},
+		{
+			"id": "radio_tower",
+			"x": 112,
+			"y": 88,
+			"searched": false
+		},
+		{
+			"id": "survey_tower",
+			"x": 106,
+			"y": 25,
+			"searched": false
+		},
+		{
+			"id": "weather_tower",
+			"x": 15,
+			"y": 111,
+			"searched": false
+		}
+	],
+	"explored": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgPwAAAAAAAAAAAAAAAAAA/P8BAAAAAAAAAAAAAAAAAP//BwAAAAAAAAAAAAAAAMD//x8AAAAAAAAAAAAAAADg//8/AAAAAAAAAAAAAAAA8P//fwAAAAAAAAAAAAAAAPj///8AAAAAAAAAAAAAAAD8////AQAAAAAAAAAAAAAA/v///wMAAAAAAAAAAAAAAP////8HAAAAAAAAAAAAAAD/////BwAAAAAAAAAAAACA/////w8AAAAAAAAAAAAAgP////8PAAAAAAAAAAAAAMD/////HwAAAAAAAAAAAADA/////x8AAAAAAAAAAAAAwP////8fAAAAAAAAAAAAAOD/////PwAAAAAAAAAAAADg/////z8AAAAAAAAAAAAA4P////8/AAAAAAAAAAAAAOD/////PwAAAAAAAAAAAADg/////z8AAAAAAAAAAAAA4P////8/AAAAAAAAAAAAAOD/////PwAAAAAAAAAAAADg/////z8AAAAAAAAAAAAA4P////8/AAAAAAAAAAAAAMD/////HwAAAAAAAAAAAADA/////x8A8B8AAAAAAAAAwP////8fAP7/AAAAAAAAAID/////D4D//wMAAAAAAACA/////w/g//8PAAAAAAAAAP////8H8P//HwAAAAAAAAD/////B/j//z8AAAAAAAAA/v///wP8//9/AAAAAAAAAPz///8B/v///wAAAAAAAAD4////AP////8BAAAAAAAA8P//f4D/////AwAAAAAAAOD//z+A/////wMAAAAAAADA//8fwP////8HAAAAAAAAAP//B8D/////BwAAAAAAAAD8/wHg/////w8AAAAAAAAA4D8A4P////8PAAAAAAAAAAAAAOD/////DwAAAAAA8B8AAADw/////x8AAAAAAP7/AAAA8P////8fAAAAAAD//wMAAPD/////HwAAAAAA//8PAADw/////x8AAAAAAP//HwAA8P////8fAAAAAAD//z8AAPD/////HwAAAAAA//9/AADw/////x8AAAAAAP///wAA8P////8fAAAAAAD///8BAPD/////HwAAAAAA////AwDg/////w8AAAAAAP///wMA4P////8PAAAAAAD///8HAOD/////DwAAAAAA////BwDA/////wcAAAAAAP///w8AwP////8HAAAAAAD///8PAID/////AwAAAAAA////DwCA/////wMAAAAAAP///x8AAP////8BAAAAAAD///8fAAD+////AAAAAAAA////HwAA/P//fwAAAAAAAP///x8AAPj//z8AAAAAAAD///8fAADw//8fAAAAAAAA////HwAA4P//DwAAAAAAAP///x8AAID//wMAAAAAAAD///8fAAAA/v8AAAAAAAAA////HwAAAPAfAAAAAAAAAP///w8AAAAAAAAAAAAAAAD///8PAAAAAAAAAAAAAAAA////DwAAAAAAAAAAAAAAAP///wcAAAAAAAAAAAAAAAD///8HAAAAAAAAAAAAAAAA////AwAAAAAAAAAAAAAAAP///wMAAAAAAAAAAAAAAAD///8BAAAAAAAAAAAAAAAA////AAAAAAAAAAAAAAAAAP//fwAAAAAAAAAAAAAAAAD//z8AAAAAAAAAAAAAAAAA//8fAAAAAAAAAAAAAAAAAP//DwAAAAAAAAAAAAAAAAD//wMAAAAAAAAAAAAAAAAA/v8AAAAAAAAAAAAAAAAAAPAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+	"player_inventory": {
+
+	},
+	"progress": {
+		"counts": {
+			"built_generator": 2,
+			"built_smelter": 2,
+			"built_workbench": 1,
+			"built_storage": 1,
+			"built_research_station": 1,
+			"upgraded_smelter": 1,
+			"made_iron_ingot": 9
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_generator_and_smelter",
+			"build_research_station",
+			"build_workbench",
+			"smelt_ingots"
+		],
+		"seen_items": [
+			"iron_ingot",
+			"mechanical_component"
+		]
+	},
+	"research": {
+		"done": [
+			"water_treatment",
+			"agriculture",
+			"forestry",
+			"hand_tools",
+			"workshop_automation",
+			"better_farming",
+			"efficient_generators",
+			"field_gear",
+			"improved_drills",
+			"improved_smelting",
+			"power_poles",
+			"solar",
+			"batteries",
+			"splitters",
+			"warehousing"
+		],
+		"started": {
+			"autonomous_industry": {
+				"items": {
+					"iron_ingot": 40
+				},
+				"ticks": 0
+			}
+		},
+		"current": "autonomous_industry"
+	},
+	"clock": 330,
+	"survival": {
+		"health": 36000000,
+		"food": 34680000,
+		"water": 34020000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 330,
+	"supplied_needs": [],
+	"playtime": 0,
+	"player_position": [
+		64.5,
+		70.5
+	]
+}

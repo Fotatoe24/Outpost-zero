@@ -61,6 +61,12 @@ func _init() -> void:
 		_add_patch(patch, patches[patch])
 	_create_regions(settings)
 	_adapt_gatherables()
+	for patch: Rect2i in settings.later_patches:
+		patches[patch] = DepositCatalog.find_index(settings.later_patches[patch])
+		_add_patch(patch, patches[patch])
+		for tile: Vector2i in Grid.get_footprint_tiles(patch.grow(1)):
+			if added_gatherables.erase(tile):
+				gatherables.erase(tile)
 
 
 ## The tile must be inside the map.

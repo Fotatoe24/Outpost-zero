@@ -9,6 +9,7 @@ const PATHS: Array[String] = [
 	"res://data/deposits/coal.tres",
 	"res://data/deposits/rich_iron.tres",
 	"res://data/deposits/rich_coal.tres",
+	"res://data/deposits/copper.tres",
 ]
 
 static var _definitions: Array[DepositDefinition] = []

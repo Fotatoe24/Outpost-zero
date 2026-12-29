@@ -9,8 +9,6 @@ extends Resource
 @export var effect: String
 ## IDs of the technologies that have to be researched first.
 @export var requires: Array[StringName] = []
-## Needs every other technology instead.
-@export var requires_all: bool = false
 ## Column (the tier, from 0) and row in the research screen.
 @export var place: Vector2i
 ## How many columns its card covers.

@@ -138,6 +138,7 @@ func _test_costs() -> void:
 		&"generator": {&"stone": 10, &"scrap": 10},
 		&"smelter": {&"stone": 20, &"scrap": 5},
 		&"conveyor": {&"scrap": 1},
+		&"assembler": {&"stone": 20, &"iron_ingot": 20, &"mechanical_component": 5},
 		&"drill": {&"mechanical_component": 3, &"stone": 5},
 		&"campfire": {&"wood": 10, &"stone": 5},
 		&"water_collector": {&"wood": 10, &"scrap": 5},

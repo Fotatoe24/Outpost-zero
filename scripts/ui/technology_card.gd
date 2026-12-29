@@ -2,7 +2,7 @@ class_name TechnologyCard
 extends Button
 ## One technology in the research screen: its name, state, effect, cost and time.
 
-const CARD_SIZE := Vector2(340.0, 84.0)
+const CARD_SIZE := Vector2(340.0, 72.0)
 const COST_ICON_SIZE := 24.0
 const MARGIN := 5
 const STATE_COLORS: Dictionary[Research.State, Color] = {

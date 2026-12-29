@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DepositDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/deposit_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/deposit_copper.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"copper"
+display_name = "Copper deposit"
+item_id = &"copper_ore"
+hand_seconds = 1.5
+sprite = ExtResource("2")
+counts_as = Array[StringName]([&"copper"])
+map_color = Color(0.36, 0.72, 0.62, 1)

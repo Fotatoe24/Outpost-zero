@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"research_everything"
 title = "Research Autonomous Industry"
-hint = "Research everything else first (Y)."
+hint = "Research the technologies it needs first (Y)."
 goals = Array[ExtResource("2")]([SubResource("1")])

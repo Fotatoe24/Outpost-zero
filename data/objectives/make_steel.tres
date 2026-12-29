@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+counter = &"made_steel"
+amount = 10
+
+[resource]
+script = ExtResource("1")
+id = &"make_steel"
+title = "Make 10 steel"
+hint = "Metallurgy (Y) lets smelters make it from 2 iron ingots and 1 coal."
+goals = Array[ExtResource("2")]([SubResource("1")])

@@ -6,10 +6,10 @@
 script = ExtResource("1")
 id = &"autonomous_industry"
 display_name = "Autonomous Industry"
-effect = "Machines work 25% faster. Needs all other technologies."
-requires_all = true
+effect = "Machines work 25% faster. Needs all others except Electronics and Metallurgy."
+requires = Array[StringName]([&"water_treatment", &"agriculture", &"forestry", &"hand_tools", &"workshop_automation", &"better_farming", &"efficient_generators", &"field_gear", &"improved_drills", &"improved_smelting", &"power_poles", &"solar", &"batteries", &"splitters", &"warehousing"])
 columns = 3
-place = Vector2i(0, 5)
+place = Vector2i(0, 6)
 cost = Dictionary[StringName, int]({
 &"iron_ingot": 100,
 &"mechanical_component": 50,

@@ -37,8 +37,9 @@ func _run() -> void:
 	await _research(&"field_gear")
 	await _research(&"efficient_generators")
 	await _research(&"better_farming")
-	for id: StringName in [&"power_poles", &"splitters", &"warehousing", &"solar", &"batteries"]:
+	for id: StringName in [&"power_poles", &"splitters", &"warehousing", &"solar", &"batteries", &"electronics"]:
 		await _research(id)
+	await _research(&"metallurgy")
 	await _research(&"autonomous_industry")
 	await _wait_fast(func() -> bool: return _simulation.research.current == null)
 	await _buy_upgrade(GENERATOR, HOME)

@@ -14,8 +14,9 @@ extends Resource
 ## Replaces the sheet shown while working. Both need as many frames as those of
 ## the building.
 @export var working_sprite: Texture2D
+## How fast it works, compared to a building without upgrades. 0 to keep it.
+@export var speed: float = 0.0
 ## These replace the building's values. 0 to keep them.
-@export var cycle_seconds: float = 0.0
 @export var power_use_kw: int = 0
 @export var power_output_kw: int = 0
 ## Lets conveyors load and empty a building that is loaded by hand otherwise.

@@ -178,7 +178,7 @@ func _is_built(tile: Vector2i) -> bool:
 ## Until the inventory has all of them at once.
 func _get_items(cost: Dictionary[StringName, int]) -> void:
 	# Parts first, because they use up ingots and wood.
-	var order: Array[StringName] = [&"mechanical_component", &"fuel", &"clean_water", &"food", &"wood", &"iron_ingot"]
+	var order: Array[StringName] = [&"mechanical_component", &"fuel", &"clean_water", &"food", &"wood", &"iron_ingot", &"coal"]
 	var is_missing := func(item_id: StringName) -> bool:
 		return _simulation.player_inventory.get_count(item_id) < cost.get(item_id, 0)
 	while order.any(is_missing) and _is_in_time():
@@ -192,6 +192,8 @@ func _get_items(cost: Dictionary[StringName, int]) -> void:
 					await _purify(cost[item_id])
 				&"iron_ingot":
 					await _collect_ingots(cost[item_id])
+				&"coal":
+					await _mine(item_id, cost[item_id])
 				_:
 					await _gather(item_id, cost[item_id])
 

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/assembler_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/assembler_on.png" id="3"]
+[ext_resource type="Resource" path="res://data/recipes/make_wire.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="r1"]
+[ext_resource type="Resource" path="res://data/recipes/make_circuit.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/recipes/assemble_component.tres" id="r3"]
+
+[resource]
+script = ExtResource("1")
+id = &"assembler"
+display_name = "Assembler"
+description = "Makes wire, circuits or components, chosen in its settings."
+category = 0
+footprint = Vector2i(2, 2)
+cost = Dictionary[StringName, int]({
+&"stone": 20,
+&"iron_ingot": 20,
+&"mechanical_component": 5
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+solid = true
+working_sprite = ExtResource("3")
+working_frame_count = 4
+recipe = ExtResource("4")
+other_recipes = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3")])
+input_capacity = 12
+output_capacity = 10
+power_use_kw = 40

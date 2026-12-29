@@ -178,10 +178,6 @@ func read(saved: Variant) -> bool:
 
 
 func _has_required(technology: TechnologyDefinition) -> bool:
-	if technology.requires_all:
-		return TechnologyCatalog.get_all().all(
-			func(other: TechnologyDefinition) -> bool: return other == technology or is_done(other)
-		)
 	return technology.requires.all(func(id: StringName) -> bool: return _done.has(id))
 
 

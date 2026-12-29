@@ -306,6 +306,13 @@ func _build_factory() -> void:
 	_place(&"solar_panel", Vector2i(64, 72))
 	_place(&"battery", Vector2i(67, 72)).charge = 18000
 	_place(&"battery", Vector2i(69, 73))
+	var steel: MachineState = _place(&"smelter", Vector2i(55, 66))
+	_simulation.set_recipe(steel, steel.definition.other_recipes[1])
+	var assembler: MachineState = _place(&"assembler", Vector2i(58, 72))
+	_simulation.set_recipe(assembler, assembler.definition.other_recipes[0])
+	for item_id: StringName in assembler.consumes:
+		assembler.input.add(item_id, 12)
+	steel.input.add(&"coal", 10)
 	_place(&"warehouse", Vector2i(70, 62)).input.add(&"iron_ingot", 500)
 
 

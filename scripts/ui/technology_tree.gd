@@ -1,11 +1,12 @@
 class_name TechnologyTree
 extends Control
 ## All technology cards in columns, with lines from each to what it leads to.
+## A card that covers several columns would need too many, so it says what it needs.
 
 signal technology_pressed(technology: TechnologyDefinition)
 
 const COLUMN_GAP := 44.0
-const ROW_GAP := 6.0
+const ROW_GAP := 5.0
 ## Room on the right for lines within the last column.
 const SIDE := 14.0
 const TITLE_HEIGHT := 28.0
@@ -46,6 +47,8 @@ func refresh() -> void:
 
 func _draw() -> void:
 	for card: TechnologyCard in _cards.values():
+		if card.technology.columns > 1:
+			continue
 		for id: StringName in card.technology.requires:
 			var from: TechnologyCard = _cards[id]
 			var color: Color = DONE_LINE_COLOR if _research.is_done(from.technology) else LINE_COLOR

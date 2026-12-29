@@ -98,7 +98,7 @@ static func explain(simulation: Simulation, machine: MachineState) -> String:
 		return _explain_unconnected(simulation, machine)
 	match machine.status:
 		MachineState.Status.NO_DEPOSIT:
-			return "No deposit: a drill must stand on iron or coal"
+			return "No deposit: a drill must stand on a deposit"
 		MachineState.Status.NO_POWER:
 			return _explain_no_power(simulation, machine)
 		MachineState.Status.NO_INPUT:

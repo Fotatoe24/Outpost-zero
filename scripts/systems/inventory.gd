@@ -9,6 +9,9 @@ const UNLIMITED := -1
 var capacity: int
 ## Item ID -> limit. If not empty, no other items are allowed.
 var item_limits: Dictionary[StringName, int] = {}
+## Whether each item has the whole capacity for itself, so that none can take
+## the space of another.
+var is_shared: bool = true
 
 var _counts: Dictionary[StringName, int] = {}
 
@@ -46,6 +49,8 @@ func has_space_for(amount: int) -> bool:
 func has_space_for_item(item_id: StringName) -> bool:
 	if not item_limits.is_empty():
 		return get_count(item_id) < item_limits.get(item_id, 0)
+	if not is_shared:
+		return capacity == UNLIMITED or get_count(item_id) < capacity
 	return has_space_for(1)
 
 
@@ -55,7 +60,7 @@ func add(item_id: StringName, amount: int) -> int:
 	if not item_limits.is_empty():
 		added = clampi(item_limits.get(item_id, 0) - get_count(item_id), 0, amount)
 	elif capacity != UNLIMITED:
-		added = clampi(capacity - get_total(), 0, amount)
+		added = clampi(capacity - (get_total() if is_shared else get_count(item_id)), 0, amount)
 	if added > 0:
 		_counts[item_id] = get_count(item_id) + added
 		changed.emit()

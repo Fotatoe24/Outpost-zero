@@ -7,12 +7,12 @@
 [resource]
 script = ExtResource("1")
 id = &"improved_smelter"
-description = "5 seconds per ingot, 50 kW"
+description = "2x as fast, 50 kW"
 cost = Dictionary[StringName, int]({
 &"iron_ingot": 10,
 &"mechanical_component": 4
 })
 sprites = Array[Texture2D]([ExtResource("2")])
 working_sprite = ExtResource("3")
-cycle_seconds = 5.0
+speed = 2.0
 power_use_kw = 50

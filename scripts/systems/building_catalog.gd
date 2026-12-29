@@ -8,6 +8,7 @@ const PATHS: Array[String] = [
 	"res://data/buildings/workbench.tres",
 	"res://data/buildings/drill.tres",
 	"res://data/buildings/smelter.tres",
+	"res://data/buildings/assembler.tres",
 	"res://data/buildings/woodcutter.tres",
 	"res://data/buildings/research_station.tres",
 	"res://data/buildings/storage.tres",

@@ -73,6 +73,22 @@ var _actions: Dictionary[StringName, Callable] = {
 		simulation.player_position = Vector2(101.5, 100.5)
 		simulation.tick()
 		_build(simulation, &"drill", Vector2i(101, 95)),
+	&"make_steel": func(simulation: Simulation) -> void:
+		_power(simulation)
+		var smelter: MachineState = _build(simulation, &"smelter", Vector2i(61, 63))
+		simulation.set_recipe(smelter, smelter.definition.other_recipes[1])
+		for index: int in 2:
+			smelter.input.add(&"iron_ingot", 10)
+			smelter.input.add(&"coal", 5)
+			_run_ticks(simulation, 1010),
+	&"make_circuits": func(simulation: Simulation) -> void:
+		_power(simulation)
+		var assembler: MachineState = _build(simulation, &"assembler", Vector2i(61, 63))
+		simulation.set_recipe(assembler, assembler.definition.other_recipes[0])
+		for index: int in 3:
+			assembler.input.add(&"wire", 12)
+			assembler.input.add(&"iron_ingot", 4)
+			_run_ticks(simulation, 410),
 	&"build_research_station": func(simulation: Simulation) -> void:
 		_build(simulation, &"research_station", Vector2i(65, 65)),
 	&"research_technology": func(simulation: Simulation) -> void:
@@ -115,7 +131,7 @@ var _actions: Dictionary[StringName, Callable] = {
 		_power(simulation)
 		_build(simulation, &"research_station", Vector2i(61, 63))
 		for technology: TechnologyDefinition in TechnologyCatalog.get_all():
-			if not technology.requires_all:
+			if technology.id != &"autonomous_industry":
 				simulation.research.mark_researched(technology)
 		simulation.choose_technology(TechnologyCatalog.find(&"autonomous_industry"))
 		_run_ticks(simulation, 3010),
@@ -141,7 +157,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 29 and _actions.size() == 29, "29 objectives, all tested")
+	_expect(all.size() == 31 and _actions.size() == 31, "31 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -170,7 +186,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 29
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 31
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 
@@ -406,7 +422,7 @@ func _test_interface() -> void:
 	await _wait(170)
 	_expect(panel._title.text.begins_with("Done"), "still there after 2.8 s")
 	await _wait(20)
-	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 29", "then the next one")
+	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 31", "then the next one")
 	simulation.progress.add(&"gathered_stone", 12)
 	simulation.progress.add(&"gathered_scrap", 4)
 	simulation.progress.add(&"built_workbench")

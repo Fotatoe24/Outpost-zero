@@ -22,7 +22,13 @@ const EXPECTED: Dictionary[StringName, Array] = {
 	&"batteries": [{&"iron_ingot": 60, &"mechanical_component": 25}, 150, [&"solar"]],
 	&"splitters": [{&"iron_ingot": 40, &"mechanical_component": 15}, 120, [&"workshop_automation"]],
 	&"warehousing": [{&"iron_ingot": 60, &"mechanical_component": 20}, 150, [&"splitters"]],
-	&"autonomous_industry": [{&"iron_ingot": 100, &"mechanical_component": 50, &"fuel": 50, &"food": 50, &"clean_water": 50}, 300, []],
+	&"electronics": [{&"iron_ingot": 40, &"mechanical_component": 20}, 120, [&"workshop_automation"]],
+	&"metallurgy": [{&"iron_ingot": 40, &"coal": 20}, 120, [&"improved_smelting"]],
+	&"autonomous_industry": [{&"iron_ingot": 100, &"mechanical_component": 50, &"fuel": 50, &"food": 50, &"clean_water": 50}, 300, [
+		&"water_treatment", &"agriculture", &"forestry", &"hand_tools", &"workshop_automation", &"better_farming",
+		&"efficient_generators", &"field_gear", &"improved_drills", &"improved_smelting", &"power_poles", &"solar",
+		&"batteries", &"splitters", &"warehousing",
+	]],
 }
 
 var _failures: int = 0
@@ -59,7 +65,7 @@ func _test_data() -> void:
 		var is_known: bool = technology.cost.keys().all(func(id: StringName) -> bool: return ItemCatalog.find(id) != null)
 		for id: StringName in technology.requires:
 			var required: TechnologyDefinition = TechnologyCatalog.find(id)
-			is_known = is_known and required != null and required.place.x <= technology.place.x
+			is_known = is_known and required != null and (required.place.x <= technology.place.x or technology.columns > 1)
 		for id: StringName in technology.buildings + technology.output_factors.keys():
 			is_known = is_known and BuildingCatalog.find(id) != null
 		for id: StringName in technology.recipes:
@@ -476,7 +482,7 @@ func _test_in_game() -> void:
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
 	var farm: BuildingDefinition = BuildingCatalog.find(&"farm")
-	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 8 and bar._slots[farm].is_locked(), "bar: 8 locked buildings, one is the farm")
+	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 9 and bar._slots[farm].is_locked(), "bar: 9 locked buildings, one is the farm")
 	placer._select(farm)
 	_expect(not placer.is_active() and bar._status.text == "Needs Agriculture. Press Y for research.", "bar: %s" % bar._status.text)
 	var screen: ResearchScreen = main.get_node("Interface/ResearchScreen")

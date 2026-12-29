@@ -45,7 +45,7 @@ func get_working_sprite() -> Texture2D:
 
 ## Seconds per cycle, where `normal` is without upgrades.
 func get_cycle_seconds(normal: float) -> float:
-	return _get_upgraded(&"cycle_seconds", normal)
+	return normal / _get_upgraded(&"speed", 1.0)
 
 
 func get_power_use() -> int:

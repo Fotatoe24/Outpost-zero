@@ -15,3 +15,6 @@ extends Resource
 ## Area -> deposit ID. The two patches at the start are in WorldData, because the
 ## trees were scattered around them. These lie where there never were any.
 @export var patches: Dictionary[Rect2i, StringName] = {}
+## Patches added after the regions had got their plants, which are taken off them.
+## There must be nothing else on them.
+@export var later_patches: Dictionary[Rect2i, StringName] = {}

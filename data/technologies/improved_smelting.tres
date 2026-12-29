@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"improved_smelting"
 display_name = "Improved Smelting"
-effect = "Smelter upgrade: 5 s per ingot, 50 kW"
+effect = "Smelter upgrade: 2x as fast, 50 kW"
 requires = Array[StringName]([&"workshop_automation"])
 place = Vector2i(1, 4)
 cost = Dictionary[StringName, int]({

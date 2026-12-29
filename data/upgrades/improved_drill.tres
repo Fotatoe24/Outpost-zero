@@ -12,5 +12,5 @@ cost = Dictionary[StringName, int]({
 &"mechanical_component": 3
 })
 sprites = Array[Texture2D]([ExtResource("2")])
-cycle_seconds = 15.0
+speed = 2.0
 power_use_kw = 30

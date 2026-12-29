@@ -31,12 +31,15 @@ func _test_layout() -> void:
 				return not Grid.is_tile_in_map(tile) or _world_data.get_region(tile).id == &"ash"
 			)
 			_expect(is_deep, "%s: deep in the ash" % patch)
+		if deposit.id == &"copper":
+			var is_forest: bool = Grid.get_footprint_tiles(patch).all(func(tile: Vector2i) -> bool: return _world_data.get_region(tile).id == &"forest")
+			_expect(is_forest and patch.get_center().distance_to(WorldData.START_TILE) > 40.0, "%s: copper in the forest, far from the start" % patch)
 		_expect(_world_data.get_deposit_under(patch.grow(-1)) == deposit, "%s: is there" % patch)
 		var is_clear: bool = Grid.get_footprint_tiles(patch.grow(1)).all(
 			func(tile: Vector2i) -> bool: return Grid.is_tile_in_map(tile) and not _world_data.gatherables.has(tile)
 		)
 		_expect(is_clear, "%s: nothing on it or beside it" % patch)
-	_expect(counts == {&"iron": 4, &"coal": 4, &"rich_iron": 1, &"rich_coal": 1}, "3 more iron, 3 more coal and 2 rich patches: %s" % counts)
+	_expect(counts == {&"iron": 4, &"coal": 4, &"rich_iron": 1, &"rich_coal": 1, &"copper": 3}, "3 more iron, 3 more coal, 3 copper and 2 rich patches: %s" % counts)
 
 	var definitions: Array[RuinDefinition] = RuinCatalog.get_all()
 	var ids: Dictionary[StringName, bool] = {}
@@ -251,7 +254,7 @@ func _test_saves() -> void:
 ## Version 12 was written with storages where two ruins would be, a Warehouse on
 ## an iron patch and a smelter on the rich one.
 func _test_old_saves() -> void:
-	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13]:
+	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14]:
 		var path: String = "res://tests/data/save_v%d.json" % version
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var simulation := _create()
@@ -260,7 +263,7 @@ func _test_old_saves() -> void:
 		_expect(buildings.size() == saved["buildings"].size() and not buildings.is_empty(), "version %d: keeps its %d buildings" % [version, buildings.size()])
 		var is_free: bool = simulation.ruins.get_all().all(
 			func(ruin: RuinData.Ruin) -> bool:
-				return (version == 13 or not ruin.is_searched) and Grid.get_footprint_tiles(ruin.get_footprint().grow(1)).all(
+				return (version >= 13 or not ruin.is_searched) and Grid.get_footprint_tiles(ruin.get_footprint().grow(1)).all(
 					func(tile: Vector2i) -> bool:
 						return simulation.buildings.get_at(tile) == null and not simulation.gatherables.is_blocked(tile)
 				)
@@ -294,12 +297,18 @@ func _test_kept_gatherables(simulation: Simulation, saved: Dictionary, version: 
 	for tile: Vector2i in _world_data.gatherables:
 		var gatherable: GatherableData.Gatherable = simulation.gatherables.get_at(tile)
 		if not _world_data.added_gatherables.has(tile):
-			is_kept = is_kept and gatherable != null
+			is_kept = is_kept and (gatherable != null or (version >= 14 and _world_data.removed_gatherables.has(tile)))
 		elif gatherable != null:
 			new_count += 1
 			for near: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, Vector2i.ONE).grow(1)):
 				is_free = is_free and simulation.buildings.get_at(near) == null and simulation.ruins.get_at(near) == null
 	for entry: Dictionary in saved.get("gatherables", []):
+		# Copper came later, and has nothing growing on it or beside it.
+		if not _world_data.gatherables.has(Vector2i(entry["x"], entry["y"])):
+			is_kept = is_kept and _world_data.patches.keys().any(func(patch: Rect2i) -> bool:
+				return patch.grow(1).has_point(Vector2i(entry["x"], entry["y"])) and _world_data.patches[patch] == DepositCatalog.find_index(&"copper")
+			)
+			continue
 		is_kept = is_kept and simulation.gatherables.get_at(Vector2i(entry["x"], entry["y"])).remaining == int(entry["remaining"])
 	_expect(is_kept, "version %d: keeps everything that grew there, with what was left" % version)
 	_expect(is_free and new_count > 200, "version %d: %d new ones, none at a building or ruin" % [version, new_count])

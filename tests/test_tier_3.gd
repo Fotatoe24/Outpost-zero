@@ -373,13 +373,14 @@ func _test_last_technology() -> void:
 	_place(simulation, &"research_station", Vector2i(65, 65))
 	var last: TechnologyDefinition = TechnologyCatalog.find(&"autonomous_industry")
 	var others: Array[TechnologyDefinition] = TechnologyCatalog.get_all().filter(
-		func(technology: TechnologyDefinition) -> bool: return technology != last
+		func(technology: TechnologyDefinition) -> bool: return last.requires.has(technology.id)
 	)
 	for technology: TechnologyDefinition in others:
 		if simulation.choose_technology(last):
 			_expect(false, "%s missing: the last one can't be chosen" % technology.id)
 		simulation.research.mark_researched(technology)
-	_expect(simulation.choose_technology(last), "the last one needs all others")
+	_expect(simulation.choose_technology(last), "the last one needs the other %d, but not Electronics and Metallurgy" % others.size())
+	_expect(others.size() == 15 and TechnologyCatalog.get_all().size() == 18, "which are the only two it does without")
 	_expect(ObjectiveCatalog.get_all()[-1].id == &"research_everything", "and is the final objective")
 
 

@@ -7,13 +7,15 @@ extends FactoryBot
 ## So these may be done early.
 const MAYBE_EARLY: Array[StringName] = [&"survive_night", &"ingots_per_minute", &"convey_clean_water"]
 
+const ASSEMBLER := Vector2i(63, 66)
+
 
 func _initialize() -> void:
 	_run()
 
 
 func _run() -> void:
-	_time_limit_seconds = 5000
+	_time_limit_seconds = 8000
 	await _start_game()
 	_start_counting()
 	await _play_opening()
@@ -91,8 +93,13 @@ func _run() -> void:
 	await _build_rich_drill()
 	_check(28)
 	await _go_home()
-	await _research_the_last()
+	_get_technologies()
+	await _make_steel()
 	_check(29)
+	await _make_circuits()
+	_check(30)
+	await _research_the_last()
+	_check(31)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
@@ -122,22 +129,65 @@ func _build_rich_drill() -> void:
 	_expect(_machine(Vector2i(101, 95)).duration == 150, "mines twice as fast")
 
 
-## test_full_research plays all the research, so here the items and the other
-## technologies are given.
+## test_full_research plays all the research, so here all but the last are given.
+func _get_technologies() -> void:
+	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+		if technology.id != &"autonomous_industry" and technology != _simulation.research.current:
+			_simulation.research.mark_researched(technology)
+
+
+func _make_steel() -> void:
+	await _get_items({&"mechanical_component": 5})
+	await _get_items({&"iron_ingot": 55})
+	await _mine(&"coal", 40)
+	await _go_home()
+	await _insert(SECOND_GENERATOR, &"coal")
+	await _change_setting(SMELTER, "Steel")
+	await _make(SMELTER, [&"iron_ingot", &"coal"], &"steel", 10, STORAGE)
+
+
+## Copper is mined by hand on the nearest patch, and all the rest is made at home.
+func _make_circuits() -> void:
+	await _gather(&"food", 6)
+	await _gather(&"stone", 20)
+	await _mine(&"copper_ore", 15)
+	await _go_home()
+	await _change_setting(SMELTER, "Copper ingot")
+	await _make(SMELTER, [&"copper_ore"], &"copper_ingot", 15, STORAGE)
+	await _build(&"assembler", ASSEMBLER)
+	await _make(ASSEMBLER, [&"copper_ingot"], &"wire", 30, ASSEMBLER)
+	await _change_setting(ASSEMBLER, "Circuit")
+	await _make(ASSEMBLER, [&"wire", &"iron_ingot"], &"circuit", 10, ASSEMBLER)
+
+
+## Fills a machine by hand until the player has enough of what it makes. That is
+## taken from the machine, or from where a conveyor brings it.
+func _make(tile: Vector2i, inputs: Array[StringName], item_id: StringName, amount: int, from: Vector2i) -> void:
+	var inventory: Inventory = _simulation.player_inventory
+	while inventory.get_count(item_id) < amount and _is_in_time():
+		await _go_home()
+		for input_id: StringName in inputs:
+			if inventory.get_count(input_id) > 0 and _machine(tile).input.has_space_for_item(input_id):
+				await _insert(tile, input_id)
+		await _wait(10)
+		await _wait_fast(func() -> bool: return _machine(tile).status != MachineState.Status.WORKING)
+		await _go_home()
+		if _machine(from).output.get_count(item_id) > 0:
+			await _take(from, item_id)
+
+
 func _research_the_last() -> void:
 	_eats_by_hand = true
 	var last: TechnologyDefinition = TechnologyCatalog.find(&"autonomous_industry")
 	await _wait_fast(func() -> bool: return _simulation.research.current == null)
-	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
-		if technology != last:
-			_simulation.research.mark_researched(technology)
+	_get_technologies()
 	for item_id: StringName in last.cost:
 		_simulation.player_inventory.add(item_id, last.cost[item_id] + 5)
 	_machine(SECOND_GENERATOR).input.add(&"coal", 12)
 	await _research(last.id)
 	await _press(KEY_T)
 	await _wait_until(func() -> bool: return _simulation.research.current == null)
-	await _wait_until_done(29)
+	await _wait_until_done(31)
 	await _press(KEY_T)
 
 

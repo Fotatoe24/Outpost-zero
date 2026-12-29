@@ -102,6 +102,8 @@ func _init(
 		output = input
 		return
 	input = Inventory.new(definition.input_capacity)
+	# Any fuel will do, but the inputs of one recipe are all needed.
+	input.is_shared = definition.uses_any_recipe
 	output = Inventory.new(definition.output_capacity)
 	if definition.is_research_station:
 		research = p_research
