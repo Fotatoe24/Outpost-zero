@@ -47,12 +47,12 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	_until_refresh = REFRESH_SECONDS
 	var simulation: Simulation = runner.simulation
-	var history: RateHistory = simulation.item_history
-	_measuring.visible = not history.is_complete()
-	_measuring.text = "Still measuring: %d of %d seconds" % [history.seconds, RateHistory.WINDOW_SECONDS]
+	var seconds: int = Diagnostics.get_measured_seconds(simulation)
+	_measuring.visible = seconds < RateHistory.WINDOW_SECONDS
+	_measuring.text = "Still measuring: %d of %d seconds" % [seconds, RateHistory.WINDOW_SECONDS]
 	for item_id: StringName in _item_labels:
-		var made: int = history.get_total(Simulation.get_made_key(item_id))
-		var used: int = history.get_total(Simulation.get_used_key(item_id))
+		var made: int = Diagnostics.get_total_made(simulation, item_id)
+		var used: int = Diagnostics.get_total_used(simulation, item_id)
 		_item_labels[item_id][0].text = Diagnostics.format_rate(made)
 		_item_labels[item_id][1].text = Diagnostics.format_rate(used)
 	_refresh_power(simulation.get_power_networks())

@@ -109,28 +109,27 @@ static func get_delivery_key(item_id: StringName) -> StringName:
 	return StringName("delivered_%s" % item_id)
 
 
-## Advances one tick if working, and records what happened. Returns whether a
-## cycle was completed, which is when items are exchanged.
-func tick() -> bool:
+## Advances one tick if working, and records what happened. Items are exchanged
+## when a cycle completes.
+func tick() -> void:
 	if status != Status.WORKING:
 		if status == Status.IDLE:
 			stopped_ticks = 0
 		else:
 			stopped_ticks += 1
 			history.record(_stop_keys[status], 1)
-		return false
+		return
 	stopped_ticks = 0
 	history.record(BUSY, 1)
 	progress += 1
 	if progress < duration:
-		return false
+		return
 	progress = 0
 	history.record(CYCLES, 1)
 	for item_id: StringName in consumes:
 		input.remove(item_id, consumes[item_id])
 	for item_id: StringName in produces:
 		output.add(item_id, produces[item_id])
-	return true
 
 
 func copy_from(other: MachineState) -> void:

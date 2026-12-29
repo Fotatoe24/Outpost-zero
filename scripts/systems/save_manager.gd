@@ -55,5 +55,4 @@ static func _upgrade(contents: Dictionary, version: int, settings: PlayerSetting
 	if version < 3:
 		contents["belts"] = []
 	if version < 4:
-		contents["item_history"] = {"seconds": 0.0, "series": {}, "current": {}}
 		contents["second_ticks"] = 0.0

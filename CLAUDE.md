@@ -51,6 +51,12 @@ Not built yet: costs, gathering, survival, research, and everything else in the 
 - All grid/screen conversion goes through `Grid`.
 - Load data resources on first use, as the catalogs do. Preloading them in scripts can run before their class has compiled, which loses their script.
 
+## Tests
+
+Run from the project folder. The exit code is the number of failures.
+
+`godot --headless --path . -s res://tests/test_overview_totals.gd`
+
 ## Saves
 
 - Versioned JSON at `user://buildings.json`, currently version 4 (`SaveManager.VERSION`).

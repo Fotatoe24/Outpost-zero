@@ -27,6 +27,30 @@ static func is_stopped(machine: MachineState) -> bool:
 	return machine.status != MachineState.Status.NO_INPUT or not machine.history.has_any(MachineState.CYCLES)
 
 
+## Amount of an item all current machines made in the last minute.
+static func get_total_made(simulation: Simulation, item_id: StringName) -> int:
+	var total: int = 0
+	for machine: MachineState in simulation.machines.values():
+		total += machine.history.get_total(MachineState.CYCLES) * machine.produces.get(item_id, 0)
+	return total
+
+
+## Amount of an item all current machines used in the last minute.
+static func get_total_used(simulation: Simulation, item_id: StringName) -> int:
+	var total: int = 0
+	for machine: MachineState in simulation.machines.values():
+		total += machine.history.get_total(MachineState.CYCLES) * machine.consumes.get(item_id, 0)
+	return total
+
+
+## Seconds measured by the machine that has been measured longest.
+static func get_measured_seconds(simulation: Simulation) -> int:
+	var seconds: int = 0
+	for machine: MachineState in simulation.machines.values():
+		seconds = maxi(seconds, machine.history.seconds)
+	return seconds
+
+
 static func get_stopped_machines(simulation: Simulation) -> Array[MachineState]:
 	var stopped: Array[MachineState] = []
 	for machine: MachineState in simulation.machines.values():
