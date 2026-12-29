@@ -14,6 +14,8 @@ const WALK_FRAMES_PER_SECOND := 8.0
 
 var _zoom_index: int = 1
 var _walk_time: float = 0.0
+## Where the camera looks, relative to the player.
+var _camera_offset := Vector2.ZERO
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _camera: Camera2D = $Camera2D
@@ -26,6 +28,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if not direction.is_zero_approx():
+		_look_at_offset(Vector2.ZERO)
 	velocity = direction * ISOMETRIC_SCALE * SPEED
 	move_and_slide()
 	global_position = Grid.clamp_to_map(global_position, MAP_MARGIN)
@@ -39,6 +43,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("zoom_out"):
 		_zoom_index = maxi(_zoom_index - 1, 0)
 		_apply_zoom()
+
+
+## Moves the camera to a point until the player walks.
+func show_point(point: Vector2) -> void:
+	_look_at_offset(point - global_position)
+
+
+## Where the camera is looking.
+func get_camera_point() -> Vector2:
+	return global_position + _camera_offset
+
+
+func _look_at_offset(offset: Vector2) -> void:
+	_camera_offset = offset
+	_camera.position = offset
 
 
 ## Whether the player's collision circle touches a footprint.

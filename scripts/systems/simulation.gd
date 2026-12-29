@@ -13,7 +13,12 @@ var belts := BeltSystem.new(buildings, machines)
 var player_inventory := Inventory.new()
 var player_settings: PlayerSettings = load("res://data/player.tres")
 
+## Items made and used by all machines in the last minute.
+var item_history := RateHistory.new()
+
 var _power := PowerSolver.new()
+## Ticks done in the current game second.
+var _second_ticks: int = 0
 
 
 func _init(p_world_data: WorldData) -> void:
@@ -39,9 +44,25 @@ func tick() -> void:
 				consumers.append(machine)
 	_power.solve(generators, consumers)
 	for machine: MachineState in machines.values():
-		if machine.status == MachineState.Status.WORKING:
-			machine.advance()
+		if not machine.is_storage() and machine.tick():
+			_record_items(machine)
 	belts.tick()
+	_second_ticks += 1
+	if _second_ticks == TICKS_PER_SECOND:
+		_second_ticks = 0
+		item_history.finish_second()
+		for machine: MachineState in machines.values():
+			if not machine.is_storage():
+				machine.history.finish_second()
+
+
+## Keys in item_history.
+static func get_made_key(item_id: StringName) -> StringName:
+	return StringName("made_%s" % item_id)
+
+
+static func get_used_key(item_id: StringName) -> StringName:
+	return StringName("used_%s" % item_id)
 
 
 ## Drills must stand entirely on one type of deposit.
@@ -66,6 +87,16 @@ func get_power_network(generator: MachineState) -> PowerSolver.Network:
 	return _power.get_network(generator)
 
 
+## Networks of generators with coal, as of the last tick.
+func get_power_networks() -> Array[PowerSolver.Network]:
+	return _power.get_networks()
+
+
+## The network that would power a machine, or null if none reaches it.
+func get_reachable_network(machine: MachineState) -> PowerSolver.Network:
+	return _power.get_reachable_network(machine)
+
+
 func to_dictionary() -> Dictionary:
 	var saved: Dictionary = buildings.to_dictionary()
 	var entries: Array[Dictionary] = []
@@ -76,6 +107,8 @@ func to_dictionary() -> Dictionary:
 	for belt: BeltState in belts.belts.values():
 		belt_entries.append(belt.to_dictionary())
 	saved["belts"] = belt_entries
+	saved["item_history"] = item_history.to_dictionary()
+	saved["second_ticks"] = _second_ticks
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	return saved
 
@@ -91,6 +124,8 @@ func load_dictionary(saved: Dictionary) -> bool:
 		machines[id].copy_from(loaded.machines[id])
 	for id: int in belts.belts:
 		belts.belts[id].copy_from(loaded.belts.belts[id])
+	item_history = loaded.item_history
+	_second_ticks = loaded._second_ticks
 	player_inventory.copy_from(loaded.player_inventory)
 	return true
 
@@ -101,7 +136,11 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if not _read_states(saved.get("machines"), machines) or not _read_states(saved.get("belts"), belts.belts):
 		return false
-	return player_inventory.read(saved.get("player_inventory"))
+	var saved_ticks: Variant = saved.get("second_ticks")
+	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or saved_ticks >= TICKS_PER_SECOND:
+		return false
+	_second_ticks = int(saved_ticks)
+	return item_history.read(saved.get("item_history")) and player_inventory.read(saved.get("player_inventory"))
 
 
 ## `states` maps building IDs to MachineStates or BeltStates.
@@ -117,6 +156,13 @@ func _read_states(entries: Variant, states: Dictionary) -> bool:
 			return false
 		seen[id] = true
 	return true
+
+
+func _record_items(machine: MachineState) -> void:
+	for item_id: StringName in machine.consumes:
+		item_history.record(get_used_key(item_id), machine.consumes[item_id])
+	for item_id: StringName in machine.produces:
+		item_history.record(get_made_key(item_id), machine.produces[item_id])
 
 
 func _on_building_added(building: PlacedBuilding) -> void:

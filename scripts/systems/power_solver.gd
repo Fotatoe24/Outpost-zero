@@ -12,9 +12,12 @@ class Network:
 	## What its fueled generators can supply together.
 	var capacity_kw: int = 0
 	var used_kw: int = 0
+	## What all machines ready to work would use, including those without power.
+	var needed_kw: int = 0
 
 
 var _networks: Array[Network] = []
+var _is_outdated: bool = false
 ## IDs of the generators in the cached networks.
 var _generator_ids: Array[int] = []
 ## Machine ID -> networks that reach it.
@@ -23,9 +26,7 @@ var _reachable: Dictionary[int, Array] = {}
 
 ## Call when buildings are added or removed.
 func invalidate() -> void:
-	_generator_ids.clear()
-	_networks.clear()
-	_reachable.clear()
+	_is_outdated = true
 
 
 ## Sets the status of every given machine. Both lists must be in ID order.
@@ -34,15 +35,20 @@ func solve(generators: Array[MachineState], consumers: Array[MachineState]) -> v
 	_update_networks(generators)
 	for network: Network in _networks:
 		network.used_kw = 0
+		network.needed_kw = 0
 
 	for consumer: MachineState in consumers:
 		consumer.status = MachineState.Status.NO_POWER
 		var needed: int = consumer.definition.power_use_kw
-		for network: Network in _get_reachable_networks(consumer):
+		var reachable: Array = _get_reachable_networks(consumer)
+		for network: Network in reachable:
 			if network.used_kw + needed <= network.capacity_kw:
 				network.used_kw += needed
+				network.needed_kw += needed
 				consumer.status = MachineState.Status.WORKING
 				break
+		if consumer.status == MachineState.Status.NO_POWER and not reachable.is_empty():
+			reachable[0].needed_kw += needed
 
 	# Only as many generators run as are needed.
 	for network: Network in _networks:
@@ -61,6 +67,16 @@ func get_network(generator: MachineState) -> Network:
 	return null
 
 
+## The network that would power a machine, or null if none reaches it.
+func get_reachable_network(consumer: MachineState) -> Network:
+	var reachable: Array = _get_reachable_networks(consumer)
+	return reachable[0] if not reachable.is_empty() else null
+
+
+func get_networks() -> Array[Network]:
+	return _networks
+
+
 static func get_range(generator: MachineState) -> Rect2i:
 	return generator.building.get_footprint().grow(generator.definition.power_range)
 
@@ -69,9 +85,11 @@ func _update_networks(generators: Array[MachineState]) -> void:
 	var ids: Array[int] = []
 	for generator: MachineState in generators:
 		ids.append(generator.building.id)
-	if ids == _generator_ids:
+	if ids == _generator_ids and not _is_outdated:
 		return
-	invalidate()
+	_is_outdated = false
+	_networks.clear()
+	_reachable.clear()
 	_generator_ids = ids
 	var unassigned: Array[MachineState] = generators.duplicate()
 	while not unassigned.is_empty():

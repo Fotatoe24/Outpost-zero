@@ -17,7 +17,7 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -380.0
+offset_left = -420.0
 offset_top = 8.0
 offset_right = -8.0
 grow_horizontal = 0
@@ -51,6 +51,11 @@ text = "Close"
 unique_name_in_owner = true
 layout_mode = 2
 
+[node name="Reason" type="Label" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="Progress" type="ProgressBar" parent="Panel/Margin/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -58,6 +63,14 @@ max_value = 1.0
 step = 0.001
 show_percentage = false
 custom_minimum_size = Vector2(0, 12)
+
+[node name="Rate" type="Label" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Busy" type="Label" parent="Panel/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Power" type="Label" parent="Panel/Margin/Layout"]
 unique_name_in_owner = true

@@ -1,11 +1,11 @@
 class_name WorldManager
 extends Node2D
-## Shows the chunks around a target node, one TileMapLayer per loaded chunk.
+## Shows the chunks around the player and the camera, one TileMapLayer each.
 
 signal chunk_loaded(chunk: Vector2i)
 signal chunk_unloaded(chunk: Vector2i)
 
-## Chunks kept loaded in each direction around the target's chunk. The player's
+## Chunks kept loaded in each direction around the center chunks. The player's
 ## minimum zoom relies on this: zooming out further would reveal unloaded chunks.
 const LOAD_RADIUS := 1
 
@@ -21,23 +21,24 @@ const CONCRETE_SOURCE := 3
 const RARE_DIRT_PERCENT := 5
 
 @export var runner: SimulationRunner
-@export var target: Node2D
+@export var player: Player
 
 var _tile_set: TileSet
 var _loaded_chunks: Dictionary[Vector2i, TileMapLayer] = {}
-var _center_chunk: Vector2i
+## The chunks of the player and the camera, which can look elsewhere.
+var _center_chunks: Array[Vector2i] = []
 
 
 func _ready() -> void:
 	_tile_set = _create_tile_set()
-	_center_chunk = _get_target_chunk()
+	_center_chunks = _get_center_chunks()
 	_refresh_chunks()
 
 
 func _process(_delta: float) -> void:
-	var chunk: Vector2i = _get_target_chunk()
-	if chunk != _center_chunk:
-		_center_chunk = chunk
+	var chunks: Array[Vector2i] = _get_center_chunks()
+	if chunks != _center_chunks:
+		_center_chunks = chunks
 		_refresh_chunks()
 
 
@@ -45,23 +46,30 @@ func is_chunk_loaded(chunk: Vector2i) -> bool:
 	return _loaded_chunks.has(chunk)
 
 
-func _get_target_chunk() -> Vector2i:
-	return Grid.tile_to_chunk(Grid.screen_to_tile(target.global_position))
+func _get_center_chunks() -> Array[Vector2i]:
+	return [
+		Grid.tile_to_chunk(Grid.screen_to_tile(player.global_position)),
+		Grid.tile_to_chunk(Grid.screen_to_tile(player.get_camera_point())),
+	]
 
 
 func _refresh_chunks() -> void:
+	var wanted: Dictionary[Vector2i, bool] = {}
+	for center: Vector2i in _center_chunks:
+		for y: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
+			for x: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
+				var chunk: Vector2i = center + Vector2i(x, y)
+				if Grid.is_chunk_in_map(chunk):
+					wanted[chunk] = true
+
 	for chunk: Vector2i in _loaded_chunks.keys():
-		var distance: Vector2i = (chunk - _center_chunk).abs()
-		if maxi(distance.x, distance.y) > LOAD_RADIUS:
+		if not wanted.has(chunk):
 			_loaded_chunks[chunk].queue_free()
 			_loaded_chunks.erase(chunk)
 			chunk_unloaded.emit(chunk)
-
-	for y: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
-		for x: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
-			var chunk: Vector2i = _center_chunk + Vector2i(x, y)
-			if Grid.is_chunk_in_map(chunk) and not _loaded_chunks.has(chunk):
-				_load_chunk(chunk)
+	for chunk: Vector2i in wanted:
+		if not _loaded_chunks.has(chunk):
+			_load_chunk(chunk)
 
 
 func _load_chunk(chunk: Vector2i) -> void:

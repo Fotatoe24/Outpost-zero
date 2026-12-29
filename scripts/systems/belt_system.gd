@@ -71,6 +71,8 @@ func _deliver(link: Link) -> void:
 	if link.target.accepts(item.id):
 		link.belt.items.pop_front()
 		link.target.input.add(item.id, 1)
+		if not link.target.is_storage():
+			link.target.history.record(MachineState.get_delivery_key(item.id), 1)
 
 
 ## Takes at most one item from whatever feeds this belt. The feeder after the

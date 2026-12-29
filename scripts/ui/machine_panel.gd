@@ -29,6 +29,9 @@ var _rows: Array[ItemRow] = []
 @onready var _title: Label = %Title
 @onready var _status: Label = %Status
 @onready var _progress: ProgressBar = %Progress
+@onready var _reason: Label = %Reason
+@onready var _rate: Label = %Rate
+@onready var _busy: Label = %Busy
 @onready var _power: Label = %Power
 @onready var _network: Label = %Network
 @onready var _row_parent: VBoxContainer = %Rows
@@ -83,6 +86,8 @@ func _open(machine: MachineState) -> void:
 	_progress.visible = not machine.is_storage()
 	_power.visible = definition.power_use_kw > 0 or machine.is_generator()
 	_network.visible = machine.is_generator()
+	_rate.visible = not machine.is_storage()
+	_busy.visible = not machine.is_storage()
 	if machine.is_generator():
 		_power.text = "Supplies %d kW within %d tiles" % [definition.power_output_kw, definition.power_range]
 		range_outline.show_range(machine.building.get_footprint(), definition.power_range)
@@ -125,10 +130,31 @@ func _refresh() -> void:
 			_:
 				_status.modulate = PROBLEM_COLOR
 		_progress.value = float(_machine.progress) / _machine.duration
+		_refresh_rates()
+	var reason: String = Diagnostics.explain(runner.simulation, _machine)
+	_reason.text = reason
+	_reason.visible = not reason.is_empty()
 	if _machine.is_generator():
 		_refresh_network()
 	for row: ItemRow in _rows:
 		row.refresh()
+
+
+## Generators show the coal they burn, since they make no items.
+func _refresh_rates() -> void:
+	var history: RateHistory = _machine.history
+	var items: Dictionary[StringName, int] = _machine.consumes if _machine.is_generator() else _machine.produces
+	var amount: int = 0
+	for count: int in items.values():
+		amount += count
+	_rate.text = "%s: %s of %s" % [
+		"Coal burned" if _machine.is_generator() else "Output",
+		Diagnostics.format_rate(history.get_total(MachineState.CYCLES) * amount),
+		Diagnostics.format_rate(Diagnostics.get_max_cycles(_machine) * amount),
+	]
+	_busy.text = "Busy: %d%%" % roundi(Diagnostics.get_busy_share(_machine) * 100.0)
+	if not history.is_complete():
+		_busy.text += " (measuring, %d of %d s)" % [history.seconds, RateHistory.WINDOW_SECONDS]
 
 
 ## Totals for all fueled generators sharing power with this one.

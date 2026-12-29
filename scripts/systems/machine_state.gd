@@ -4,6 +4,14 @@ extends RefCounted
 
 enum Status { IDLE, WORKING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_DEPOSIT }
 
+## Statuses that mean something is wrong.
+const PROBLEMS: Array[Status] = [
+	Status.NO_POWER, Status.NO_INPUT, Status.OUTPUT_FULL, Status.NO_DEPOSIT
+]
+## History keys: ticks spent working, and completed cycles.
+const BUSY := &"busy"
+const CYCLES := &"cycles"
+
 var building: PlacedBuilding
 var definition: BuildingDefinition
 var input: Inventory
@@ -18,9 +26,22 @@ var duration: int = 0
 ## ID of the belt that last took a product, so that belts take turns.
 var last_output: int = 0
 
+## What happened in the last minute. Unused for storage buildings.
+var history := RateHistory.new()
+## Ticks since it last worked or was idle.
+var stopped_ticks: int = 0
+
 ## Item ID -> amount per cycle.
 var consumes: Dictionary[StringName, int] = {}
 var produces: Dictionary[StringName, int] = {}
+
+## Problem -> history key, prepared because it is needed every tick.
+static var _stop_keys: Dictionary[Status, StringName] = {
+	Status.NO_POWER: get_stop_key(Status.NO_POWER),
+	Status.NO_INPUT: get_stop_key(Status.NO_INPUT),
+	Status.OUTPUT_FULL: get_stop_key(Status.OUTPUT_FULL),
+	Status.NO_DEPOSIT: get_stop_key(Status.NO_DEPOSIT),
+}
 
 
 ## `deposit` is what lies under the building, or null.
@@ -78,21 +99,44 @@ func get_readiness() -> Status:
 	return Status.WORKING
 
 
-## Advances one tick. Items are exchanged when the cycle completes.
-func advance() -> void:
+## History key for ticks lost to a problem.
+static func get_stop_key(problem: Status) -> StringName:
+	return StringName("stop_%d" % problem)
+
+
+## History key for items delivered by belts.
+static func get_delivery_key(item_id: StringName) -> StringName:
+	return StringName("delivered_%s" % item_id)
+
+
+## Advances one tick if working, and records what happened. Returns whether a
+## cycle was completed, which is when items are exchanged.
+func tick() -> bool:
+	if status != Status.WORKING:
+		if status == Status.IDLE:
+			stopped_ticks = 0
+		else:
+			stopped_ticks += 1
+			history.record(_stop_keys[status], 1)
+		return false
+	stopped_ticks = 0
+	history.record(BUSY, 1)
 	progress += 1
 	if progress < duration:
-		return
+		return false
 	progress = 0
+	history.record(CYCLES, 1)
 	for item_id: StringName in consumes:
 		input.remove(item_id, consumes[item_id])
 	for item_id: StringName in produces:
 		output.add(item_id, produces[item_id])
+	return true
 
 
 func copy_from(other: MachineState) -> void:
 	progress = other.progress
 	last_output = other.last_output
+	history = other.history
 	input.copy_from(other.input)
 	if not is_storage():
 		output.copy_from(other.output)
@@ -104,6 +148,7 @@ func to_dictionary() -> Dictionary:
 		saved["output"] = output.to_dictionary()
 		saved["progress"] = progress
 		saved["last_output"] = last_output
+		saved["history"] = history.to_dictionary()
 	return saved
 
 
@@ -121,6 +166,9 @@ func read(saved: Dictionary) -> bool:
 	if not JsonValues.is_whole_number(saved_output):
 		return false
 	last_output = int(saved_output)
+	# Missing in saves from before version 4.
+	if saved.has("history") and not history.read(saved["history"]):
+		return false
 	# Clamped, so making a machine faster never breaks saves.
 	progress = mini(int(saved_progress), duration - 1)
 	return output.read(saved.get("output"))
