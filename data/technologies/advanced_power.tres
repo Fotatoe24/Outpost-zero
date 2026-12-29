@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"advanced_power"
+display_name = "Advanced Power"
+effect = "Generators that supply 300 kW"
+requires = Array[StringName]([&"electronics", &"metallurgy"])
+place = Vector2i(2, 7)
+cost = Dictionary[StringName, int]({
+&"steel": 20,
+&"circuit": 20
+})
+seconds = 150.0
+buildings = Array[StringName]([&"advanced_generator"])

@@ -56,6 +56,9 @@ var is_recovering: bool = true
 ## has received, which stays there when the building is removed.
 var research: Research
 
+## Beacons: whether someone answered. It has nothing left to do then.
+var has_called: bool = false
+
 ## What it gathers from, or null.
 var gather_area: GatherArea
 ## What a drill stands on. Null for other buildings.
@@ -247,6 +250,8 @@ func can_use(item_id: StringName) -> bool:
 func get_readiness() -> Status:
 	if not is_on:
 		return Status.SWITCHED_OFF
+	if has_called:
+		return Status.IDLE
 	if research != null:
 		if research.current == null:
 			return Status.IDLE
@@ -301,6 +306,8 @@ func tick() -> bool:
 		# Another machine took the last item in this very tick.
 		status = Status.NOTHING_TO_GATHER
 	if status != Status.WORKING:
+		if definition.is_beacon:
+			progress = 0
 		if not PROBLEMS.has(status):
 			stopped_ticks = 0
 		else:
@@ -314,7 +321,7 @@ func tick() -> bool:
 			return true
 		progress = research.get_ticks(research.current)
 		return false
-	if consumes.is_empty() and produces.is_empty():
+	if recipe == null and produces.is_empty():
 		return false
 	progress += 1
 	if uses_inputs_gradually():
@@ -322,6 +329,7 @@ func tick() -> bool:
 	if progress < duration:
 		return false
 	progress = 0
+	has_called = definition.is_beacon
 	history.record(CYCLES, 1)
 	if not definition.other_recipes.is_empty():
 		history.record(get_recipe_key(recipe), 1)
@@ -394,6 +402,7 @@ func copy_from(other: MachineState) -> void:
 		_use_recipe(other.recipe)
 	if research == null:
 		progress = other.progress
+	has_called = other.has_called
 	charge = other.charge
 	is_recovering = other.is_recovering
 	last_output = other.last_output
@@ -419,6 +428,8 @@ func to_dictionary() -> Dictionary:
 		saved["is_on"] = is_on
 		saved["priority"] = PRIORITY_NAMES[priority]
 		saved["output_limit"] = output_limit
+		if definition.is_beacon:
+			saved["has_called"] = has_called
 		if is_battery():
 			saved["charge"] = charge
 			saved["is_recovering"] = is_recovering
@@ -456,6 +467,10 @@ func read(saved: Dictionary) -> bool:
 		return false
 	if not _read_settings(saved):
 		return false
+	if definition.is_beacon:
+		if not saved.get("has_called") is bool:
+			return false
+		has_called = saved["has_called"]
 	if is_battery():
 		var saved_charge: Variant = saved.get("charge")
 		if not JsonValues.is_whole_number(saved_charge) or saved_charge < 0 or not saved.get("is_recovering") is bool:

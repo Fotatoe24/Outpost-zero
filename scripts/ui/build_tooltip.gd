@@ -59,6 +59,8 @@ func refresh(simulation: Simulation) -> void:
 
 ## How much it makes or holds, if that says something about it.
 func _get_numbers(definition: BuildingDefinition) -> String:
+	if definition.is_belt():
+		return Diagnostics.format_rate(60.0 * definition.belt_tiles_per_second * definition.belt_items_per_tile)
 	if definition.is_drill():
 		return Diagnostics.format_rate(60.0 / definition.mining_seconds)
 	if definition.is_gatherer():

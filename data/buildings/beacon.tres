@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/beacon_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/beacon_on.png" id="3"]
+[ext_resource type="Resource" path="res://data/recipes/call_for_help.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = &"beacon"
+display_name = "Beacon"
+description = "Calls for help. Someone answers once it has run for a whole day without a break."
+category = 3
+footprint = Vector2i(2, 2)
+cost = Dictionary[StringName, int]({
+&"mechanical_component": 30,
+&"steel": 50,
+&"circuit": 50
+})
+max_count = 1
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+solid = true
+working_sprite = ExtResource("3")
+working_frame_count = 4
+light_radius = 5.0
+recipe = ExtResource("4")
+is_beacon = true
+power_use_kw = 200
+default_priority = 0

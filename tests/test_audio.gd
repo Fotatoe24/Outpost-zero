@@ -40,8 +40,11 @@ func _test_data() -> void:
 	var loops: Array[AudioStream] = [settings.ambient_day, settings.ambient_night]
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		if definition.loop_sound != null:
-			loops.append(definition.loop_sound)
-			_expect(definition.loop_sound.resource_path.get_file() == "loop_%s.wav" % definition.id, "%s has its own loop" % definition.id)
+			if not loops.has(definition.loop_sound):
+				loops.append(definition.loop_sound)
+			# Both generators sound the same.
+			var expected: String = String(definition.id).trim_prefix("advanced_")
+			_expect(definition.loop_sound.resource_path.get_file() == "loop_%s.wav" % expected, "%s has its loop" % definition.id)
 	for loop: AudioStreamWAV in loops:
 		used.append(loop.resource_path.get_file())
 		_expect(loop.loop_mode == AudioStreamWAV.LOOP_FORWARD and loop.loop_end > 0, "%s loops" % loop.resource_path.get_file())

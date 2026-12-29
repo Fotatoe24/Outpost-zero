@@ -36,6 +36,7 @@ const PATHS: Array[String] = [
 	"res://data/objectives/make_steel.tres",
 	"res://data/objectives/make_circuits.tres",
 	"res://data/objectives/research_everything.tres",
+	"res://data/objectives/call_for_help.tres",
 ]
 
 static var _definitions: Array[ObjectiveDefinition] = []

@@ -102,6 +102,13 @@ func _check_size(size: Vector2i) -> void:
 	var controls: ControlsPanel = _main.get_node("Interface/ControlsPanel")
 	await _check_research(size)
 	await _check_map(size)
+	var ending: EndingPanel = _main.get_node("Interface/EndingPanel")
+	_simulation.help_called.emit()
+	await _wait(3)
+	var message: Control = ending.get_node("Panel")
+	_expect(ending.visible and root.get_visible_rect().encloses(message.get_global_rect()), "%s: the last message fits" % size)
+	await _save_screenshot("%d_ending" % size.x)
+	ending.hide()
 	controls.show()
 	await _wait(3)
 	var list: Rect2 = (controls.get_node("Panel") as Control).get_global_rect()
@@ -188,10 +195,15 @@ func _check_research(size: Vector2i) -> void:
 		for card: TechnologyCard in screen._tree._cards.values():
 			if card.size != card.custom_minimum_size or card._layout.get_combined_minimum_size().x > card._layout.size.x:
 				problems.append("card too small: %s" % card.technology.id)
-			if not panel.get_global_rect().encloses(card.get_global_rect()):
+			screen.get_node("%Scroll").ensure_control_visible(card)
+			await _wait(2)
+			if not (screen.get_node("%Scroll") as Control).get_global_rect().encloses(card.get_global_rect()):
 				problems.append("card outside: %s" % card.technology.id)
 		_expect(problems.is_empty(), "%s: research screen %d %s" % [size, stage, problems if not problems.is_empty() else ""])
 		await _save_screenshot("%d_research_%d" % [size.x, stage])
+		(screen.get_node("%Scroll") as ScrollContainer).scroll_vertical = 0
+		await _wait(2)
+		await _save_screenshot("%d_research_%d_top" % [size.x, stage])
 		screen.hide()
 	_simulation.research.copy_from(research)
 
@@ -313,6 +325,10 @@ func _build_factory() -> void:
 	for item_id: StringName in assembler.consumes:
 		assembler.input.add(item_id, 12)
 	steel.input.add(&"coal", 10)
+	_place(&"advanced_generator", Vector2i(73, 63)).input.add(&"coal", 50)
+	_place(&"beacon", Vector2i(73, 66))
+	_place(&"fast_conveyor", Vector2i(74, 60))
+	_place(&"fast_splitter", Vector2i(73, 60))
 	_place(&"warehouse", Vector2i(70, 62)).input.add(&"iron_ingot", 500)
 
 

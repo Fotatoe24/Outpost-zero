@@ -15,6 +15,8 @@ signal supply_used(item: ItemDefinition)
 signal item_consumed(item: ItemDefinition)
 signal item_gathered(item_id: StringName)
 signal ruin_searched(ruin: RuinData.Ruin)
+## Someone answered the Beacon. Only the first time.
+signal help_called
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -582,6 +584,11 @@ func _count_built(building: PlacedBuilding) -> void:
 
 ## Call when a machine has completed a cycle.
 func _count_products(machine: MachineState) -> void:
+	if machine.definition.is_beacon:
+		var is_first: bool = not progress.has_counted(ObjectiveProgress.CALLED_FOR_HELP)
+		progress.add(ObjectiveProgress.CALLED_FOR_HELP)
+		if is_first:
+			help_called.emit()
 	if machine.is_generator() and machine.was_conveyor_fed:
 		for item_id: StringName in machine.consumes:
 			progress.add(ObjectiveProgress.get_burned_key(item_id), machine.consumes[item_id])

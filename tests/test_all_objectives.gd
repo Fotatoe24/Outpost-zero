@@ -6,8 +6,9 @@ extends FactoryBot
 ## enough for six ingots per minute. Water is also purified before a crop is ripe.
 ## So these may be done early.
 const MAYBE_EARLY: Array[StringName] = [&"survive_night", &"ingots_per_minute", &"convey_clean_water"]
-
-const ASSEMBLER := Vector2i(63, 66)
+const ADVANCED_GENERATOR := Vector2i(72, 58)
+const BEACON := Vector2i(73, 62)
+const BESIDE_BEACON := Vector2i(72, 61)
 
 
 func _initialize() -> void:
@@ -94,12 +95,19 @@ func _run() -> void:
 	_check(28)
 	await _go_home()
 	_get_technologies()
-	await _make_steel()
+	await _get_items({&"mechanical_component": 5})
+	await _mine(&"coal", 20)
+	await _go_home()
+	await _insert(SECOND_GENERATOR, &"coal")
+	await _make_steel(10)
 	_check(29)
-	await _make_circuits()
+	await _gather(&"food", 6)
+	await _make_circuits(10)
 	_check(30)
 	await _research_the_last()
 	_check(31)
+	await _run_beacon()
+	_check(32)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
@@ -113,7 +121,7 @@ func _run() -> void:
 	await _press(KEY_O)
 	await _wait(400)
 	var panel: ObjectivePanel = _main.get_node("Interface/Hud/%ObjectivePanel")
-	_expect(panel.visible and panel._title.text == "Your factory runs itself", "the panel says the factory runs itself")
+	_expect(panel.visible and panel._title.text == "Help is on the way", "the panel says help is on the way")
 	var before: Vector2 = _player.global_position
 	_set_key(KEY_D, true)
 	await _wait(20)
@@ -129,51 +137,11 @@ func _build_rich_drill() -> void:
 	_expect(_machine(Vector2i(101, 95)).duration == 150, "mines twice as fast")
 
 
-## test_full_research plays all the research, so here all but the last are given.
+## test_full_research plays all the research, so here all but these are given.
 func _get_technologies() -> void:
 	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
-		if technology.id != &"autonomous_industry" and technology != _simulation.research.current:
+		if not technology.id in [&"autonomous_industry", &"signaling"] and technology != _simulation.research.current:
 			_simulation.research.mark_researched(technology)
-
-
-func _make_steel() -> void:
-	await _get_items({&"mechanical_component": 5})
-	await _get_items({&"iron_ingot": 55})
-	await _mine(&"coal", 40)
-	await _go_home()
-	await _insert(SECOND_GENERATOR, &"coal")
-	await _change_setting(SMELTER, "Steel")
-	await _make(SMELTER, [&"iron_ingot", &"coal"], &"steel", 10, STORAGE)
-
-
-## Copper is mined by hand on the nearest patch, and all the rest is made at home.
-func _make_circuits() -> void:
-	await _gather(&"food", 6)
-	await _gather(&"stone", 20)
-	await _mine(&"copper_ore", 15)
-	await _go_home()
-	await _change_setting(SMELTER, "Copper ingot")
-	await _make(SMELTER, [&"copper_ore"], &"copper_ingot", 15, STORAGE)
-	await _build(&"assembler", ASSEMBLER)
-	await _make(ASSEMBLER, [&"copper_ingot"], &"wire", 30, ASSEMBLER)
-	await _change_setting(ASSEMBLER, "Circuit")
-	await _make(ASSEMBLER, [&"wire", &"iron_ingot"], &"circuit", 10, ASSEMBLER)
-
-
-## Fills a machine by hand until the player has enough of what it makes. That is
-## taken from the machine, or from where a conveyor brings it.
-func _make(tile: Vector2i, inputs: Array[StringName], item_id: StringName, amount: int, from: Vector2i) -> void:
-	var inventory: Inventory = _simulation.player_inventory
-	while inventory.get_count(item_id) < amount and _is_in_time():
-		await _go_home()
-		for input_id: StringName in inputs:
-			if inventory.get_count(input_id) > 0 and _machine(tile).input.has_space_for_item(input_id):
-				await _insert(tile, input_id)
-		await _wait(10)
-		await _wait_fast(func() -> bool: return _machine(tile).status != MachineState.Status.WORKING)
-		await _go_home()
-		if _machine(from).output.get_count(item_id) > 0:
-			await _take(from, item_id)
 
 
 func _research_the_last() -> void:
@@ -189,6 +157,30 @@ func _research_the_last() -> void:
 	await _wait_until(func() -> bool: return _simulation.research.current == null)
 	await _wait_until_done(31)
 	await _press(KEY_T)
+
+
+## What it costs is given, too. One generator full of coal is enough for the day.
+func _run_beacon() -> void:
+	_simulation.research.mark_researched(TechnologyCatalog.find(&"signaling"))
+	var inventory: Inventory = _simulation.player_inventory
+	for id: StringName in [&"advanced_generator", &"beacon"]:
+		var definition: BuildingDefinition = BuildingCatalog.find(id)
+		for item_id: StringName in definition.cost:
+			inventory.add(item_id, definition.cost[item_id])
+	inventory.add(&"coal", 50)
+	await _gather(&"food", 6)
+	await _walk_to(BESIDE_BEACON)
+	await _build(&"advanced_generator", ADVANCED_GENERATOR)
+	await _insert(ADVANCED_GENERATOR, &"coal")
+	await _build(&"beacon", BEACON)
+	await _walk_to(BESIDE_SHELTER)
+	await _press(KEY_T)
+	await _wait_until_done(32)
+	await _press(KEY_T)
+	var ending: EndingPanel = _main.get_node("Interface/EndingPanel")
+	_expect(ending.visible, "a message says that help is on the way: %s" % ending._time.text)
+	await _press(KEY_ESCAPE)
+	_expect(not ending.visible and not paused, "Esc closes it, and the game goes on")
 
 
 func _check(count: int) -> void:

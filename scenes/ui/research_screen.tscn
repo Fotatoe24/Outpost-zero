@@ -56,7 +56,13 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 
-[node name="Tree" type="Control" parent="Panel/Window/Margin/Layout"]
+[node name="Scroll" type="ScrollContainer" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 562)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Tree" type="Control" parent="Panel/Window/Margin/Layout/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2")

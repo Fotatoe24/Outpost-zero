@@ -59,7 +59,7 @@ func _refresh() -> void:
 	if is_message:
 		_title.text = "Done: %s" % _messages[0]
 	elif current == null:
-		_title.text = "Your factory runs itself"
+		_title.text = "Help is on the way"
 	else:
 		_number.text = "OBJECTIVE %d / %d" % [all.find(current) + 1, all.size()]
 		_title.text = current.title

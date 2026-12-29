@@ -41,6 +41,8 @@ func _run() -> void:
 		await _research(id)
 	await _research(&"metallurgy")
 	await _research(&"autonomous_industry")
+	for id: StringName in [&"fast_logistics", &"advanced_power", &"signaling"]:
+		await _research(id)
 	await _wait_fast(func() -> bool: return _simulation.research.current == null)
 	await _buy_upgrade(GENERATOR, HOME)
 	var left: Array[StringName] = []
@@ -48,7 +50,7 @@ func _run() -> void:
 		if not _simulation.research.is_done(technology):
 			left.append(technology.id)
 	_expect(left.is_empty(), "every technology researched %s" % [left if not left.is_empty() else ""])
-	_expect(_completed.has(&"research_everything"), "the last one completes its objective")
+	_expect(_completed.has(&"research_everything"), "Autonomous Industry completes its objective")
 	_expect(_deaths == 0, "without dying")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		_expect(_simulation.get_building_lock(definition) == null, "%s: unlocked" % definition.id)

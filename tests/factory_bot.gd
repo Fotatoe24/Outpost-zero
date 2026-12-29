@@ -25,6 +25,7 @@ const FUEL_GENERATOR := Vector2i(60, 72)
 const STATION := Vector2i(68, 59)
 ## Within reach of the station.
 const BESIDE_STATION := Vector2i(67, 62)
+const ASSEMBLER := Vector2i(63, 66)
 const COAL_DRILL := Vector2i(66, 57)
 const IRON_DRILLS: Array[Vector2i] = [Vector2i(58, 61), Vector2i(58, 63), Vector2i(56, 64)]
 
@@ -158,6 +159,8 @@ func _research(id: StringName) -> void:
 	await _walk_to(BESIDE_STATION)
 	await _press(KEY_Y)
 	var screen: ResearchScreen = _main.get_node("Interface/ResearchScreen")
+	(screen.get_node("%Scroll") as ScrollContainer).ensure_control_visible(screen._tree._cards[id])
+	await _wait(3)
 	await _click(screen._tree._cards[id].get_global_rect().get_center())
 	_expect(_simulation.research.current == technology, "%s chosen" % id)
 	await _press(KEY_Y)
@@ -178,12 +181,16 @@ func _is_built(tile: Vector2i) -> bool:
 ## Until the inventory has all of them at once.
 func _get_items(cost: Dictionary[StringName, int]) -> void:
 	# Parts first, because they use up ingots and wood.
-	var order: Array[StringName] = [&"mechanical_component", &"fuel", &"clean_water", &"food", &"wood", &"iron_ingot", &"coal"]
+	var order: Array[StringName] = [&"circuit", &"steel", &"mechanical_component", &"fuel", &"clean_water", &"food", &"wood", &"stone", &"iron_ingot", &"coal"]
 	var is_missing := func(item_id: StringName) -> bool:
 		return _simulation.player_inventory.get_count(item_id) < cost.get(item_id, 0)
 	while order.any(is_missing) and _is_in_time():
 		for item_id: StringName in order.filter(is_missing):
 			match item_id:
+				&"circuit":
+					await _make_circuits(cost[item_id])
+				&"steel":
+					await _make_steel(cost[item_id])
 				&"mechanical_component":
 					await _craft(item_id, &"iron_ingot", cost[item_id])
 				&"fuel":
@@ -233,6 +240,52 @@ func _craft(item_id: StringName, ingredient: StringName, amount: int) -> void:
 		await _wait_fast(func() -> bool: return _machine(WORKBENCH).input.get_total() < 2)
 		await _go_home()
 		await _take(WORKBENCH, item_id)
+
+
+## In the smelter, which makes iron again afterwards.
+func _make_steel(amount: int) -> void:
+	var missing: int = amount - _simulation.player_inventory.get_count(&"steel")
+	await _get_items({&"iron_ingot": 2 * missing, &"coal": missing})
+	await _go_home()
+	await _change_setting(SMELTER, "Steel")
+	await _make(SMELTER, [&"iron_ingot", &"coal"], &"steel", amount, STORAGE)
+	await _change_setting(SMELTER, "Iron ingot")
+
+
+## Copper is mined by hand on the nearest patch, and all the rest is made at home.
+func _make_circuits(amount: int) -> void:
+	var missing: int = amount - _simulation.player_inventory.get_count(&"circuit")
+	if not _is_built(ASSEMBLER):
+		await _get_items(BuildingCatalog.find(&"assembler").cost)
+		await _go_home()
+		await _build(&"assembler", ASSEMBLER)
+	var copper: int = ceili(missing * 1.5)
+	await _get_items({&"iron_ingot": missing})
+	await _mine(&"copper_ore", copper)
+	await _go_home()
+	await _change_setting(SMELTER, "Copper ingot")
+	await _make(SMELTER, [&"copper_ore"], &"copper_ingot", copper, STORAGE)
+	await _change_setting(SMELTER, "Iron ingot")
+	await _change_setting(ASSEMBLER, "Wire")
+	await _make(ASSEMBLER, [&"copper_ingot"], &"wire", missing * 3, ASSEMBLER)
+	await _change_setting(ASSEMBLER, "Circuit")
+	await _make(ASSEMBLER, [&"wire", &"iron_ingot"], &"circuit", amount, ASSEMBLER)
+
+
+## Fills a machine by hand until the player has enough of what it makes. That is
+## taken from the machine, or from where a conveyor brings it.
+func _make(tile: Vector2i, inputs: Array[StringName], item_id: StringName, amount: int, from: Vector2i) -> void:
+	var inventory: Inventory = _simulation.player_inventory
+	while inventory.get_count(item_id) < amount and _is_in_time():
+		await _go_home()
+		for input_id: StringName in inputs:
+			if inventory.get_count(input_id) > 0 and _machine(tile).input.has_space_for_item(input_id):
+				await _insert(tile, input_id)
+		await _wait(10)
+		await _wait_fast(func() -> bool: return _machine(tile).status != MachineState.Status.WORKING)
+		await _go_home()
+		if _machine(from).output.get_count(item_id) > 0:
+			await _take(from, item_id)
 
 
 ## In the Water Purifier, which gets its water by conveyor.

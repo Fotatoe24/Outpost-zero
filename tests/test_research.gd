@@ -29,6 +29,9 @@ const EXPECTED: Dictionary[StringName, Array] = {
 		&"efficient_generators", &"field_gear", &"improved_drills", &"improved_smelting", &"power_poles", &"solar",
 		&"batteries", &"splitters", &"warehousing",
 	]],
+	&"fast_logistics": [{&"mechanical_component": 20, &"steel": 20}, 150, [&"splitters", &"metallurgy"]],
+	&"advanced_power": [{&"steel": 20, &"circuit": 20}, 150, [&"electronics", &"metallurgy"]],
+	&"signaling": [{&"mechanical_component": 50, &"steel": 30, &"circuit": 30}, 300, [&"autonomous_industry", &"advanced_power"]],
 }
 
 var _failures: int = 0
@@ -104,9 +107,11 @@ func _test_objectives() -> void:
 
 
 func _test_locks() -> void:
-	var simulation := _create()
-	_give_all(simulation)
+	var simulation: Simulation
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
+		# A new one each time, because a technology can unlock several.
+		simulation = _create()
+		_give_all(simulation)
 		var tile := Vector2i(57, 61) if definition.is_drill() else STATION
 		var technology: TechnologyDefinition = TechnologyCatalog.find_for_building(definition.id)
 		if technology == null:
@@ -482,7 +487,7 @@ func _test_in_game() -> void:
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
 	var farm: BuildingDefinition = BuildingCatalog.find(&"farm")
-	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 9 and bar._slots[farm].is_locked(), "bar: 9 locked buildings, one is the farm")
+	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 13 and bar._slots[farm].is_locked(), "bar: 13 locked buildings, one is the farm")
 	placer._select(farm)
 	_expect(not placer.is_active() and bar._status.text == "Needs Agriculture. Press Y for research.", "bar: %s" % bar._status.text)
 	var screen: ResearchScreen = main.get_node("Interface/ResearchScreen")

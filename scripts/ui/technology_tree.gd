@@ -5,7 +5,7 @@ extends Control
 
 signal technology_pressed(technology: TechnologyDefinition)
 
-const COLUMN_GAP := 44.0
+const COLUMN_GAP := 38.0
 const ROW_GAP := 5.0
 ## Room on the right for lines within the last column.
 const SIDE := 14.0

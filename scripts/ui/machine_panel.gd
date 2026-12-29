@@ -126,14 +126,14 @@ func _open(machine: MachineState) -> void:
 	var has_items: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
 	_recipe_row.visible = has_items
 	_storage.visible = machine.is_storage()
-	_rate.visible = has_items and machine.research == null
+	_rate.visible = has_items and machine.research == null and not definition.is_beacon
 	_rate.title = "Output" if machine.has_output() else "Burned"
 	_busy.visible = _rate.visible
 	_charge.visible = machine.is_battery()
 	_power.visible = definition.power_use_kw > 0 or is_source
 	_network.visible = is_source
 	_research_button.visible = machine.research != null
-	_take_all_button.visible = machine.is_storage() or (has_items and machine.research == null)
+	_take_all_button.visible = machine.is_storage() or _rate.visible
 	_fill_button.visible = machine.is_storage() or definition.input_capacity > 0 or machine.research != null
 	_settings_button.visible = not machine.is_storage()
 	if not machine.is_storage():
@@ -303,8 +303,10 @@ func _refresh() -> void:
 		_cycle.visible = _machine.research.current != null
 		_progress.visible = _cycle.visible
 	else:
-		_cycle.show()
-		_progress.show()
+		if _machine.definition.is_beacon:
+			_cycle.text = "%d%% of %s" % [100 * _machine.progress / _machine.duration, seconds]
+		_cycle.visible = not _machine.has_called
+		_progress.visible = _cycle.visible
 	if _rate.visible:
 		_refresh_rates()
 	_refresh_power()
@@ -318,7 +320,11 @@ func _get_status_text() -> String:
 		return "Full" if not _machine.input.has_space_for(1) else "Ready"
 	if _machine.is_battery() and _machine.is_on:
 		return _describe_battery()
+	if _machine.definition.is_beacon and _machine.status == MachineState.Status.WORKING:
+		return "Calling for help"
 	if _machine.status == MachineState.Status.IDLE:
+		if _machine.has_called:
+			return "Done, help is on the way"
 		if _machine.building.is_hand_loaded():
 			return "Idle, insert items to start"
 		if _machine.definition.fills_up:
@@ -369,6 +375,8 @@ func _get_notes() -> Array[String]:
 		notes.append("Researching %s" % _machine.research.current.display_name)
 	if _machine.is_battery():
 		notes.append("Lasts %d s when full" % roundi(_machine.definition.battery_seconds))
+	if _machine.definition.is_beacon and not _machine.has_called:
+		notes.append("Starts over if it stops")
 	if _machine.gather_area != null:
 		notes.append("%ss in range: %d, cut down: %d" % [
 			_machine.gather_area.definition.display_name,

@@ -17,13 +17,17 @@ const PATHS: Array[String] = [
 	"res://data/buildings/power_pole.tres",
 	"res://data/buildings/solar_panel.tres",
 	"res://data/buildings/battery.tres",
+	"res://data/buildings/advanced_generator.tres",
 	"res://data/buildings/conveyor.tres",
 	"res://data/buildings/splitter.tres",
+	"res://data/buildings/fast_conveyor.tres",
+	"res://data/buildings/fast_splitter.tres",
 	"res://data/buildings/campfire.tres",
 	"res://data/buildings/water_collector.tres",
 	"res://data/buildings/shelter.tres",
 	"res://data/buildings/farm.tres",
 	"res://data/buildings/water_purifier.tres",
+	"res://data/buildings/beacon.tres",
 ]
 
 static var _definitions: Array[BuildingDefinition] = []

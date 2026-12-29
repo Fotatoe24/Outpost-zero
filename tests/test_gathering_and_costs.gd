@@ -150,6 +150,10 @@ func _test_costs() -> void:
 		&"power_pole": {&"wood": 5, &"scrap": 5, &"mechanical_component": 1},
 		&"solar_panel": {&"scrap": 20, &"iron_ingot": 10, &"mechanical_component": 5},
 		&"battery": {&"scrap": 10, &"iron_ingot": 10, &"mechanical_component": 4},
+		&"fast_conveyor": {&"steel": 1},
+		&"fast_splitter": {&"steel": 5, &"mechanical_component": 2},
+		&"advanced_generator": {&"stone": 40, &"steel": 20, &"circuit": 10},
+		&"beacon": {&"mechanical_component": 30, &"steel": 50, &"circuit": 50},
 		&"splitter": {&"scrap": 5, &"mechanical_component": 2},
 		&"warehouse": {&"wood": 40, &"stone": 30, &"iron_ingot": 10},
 	}

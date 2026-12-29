@@ -13,6 +13,8 @@ const SURVIVED_NIGHT := &"survived_night"
 const HANDS_FREE_MINUTES := &"hands_free_minutes"
 ## Technologies finished in a Research Station.
 const RESEARCHED := &"researched"
+## A Beacon ran for a whole day.
+const CALLED_FOR_HELP := &"called_for_help"
 const SEARCHED_RUIN := &"searched_ruin"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 

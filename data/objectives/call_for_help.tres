@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+counter = &"built_beacon"
+amount = 1
+
+[sub_resource type="Resource" id="2"]
+script = ExtResource("2")
+counter = &"called_for_help"
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"call_for_help"
+title = "Run a Beacon for a whole day"
+hint = "Signaling (Y) unlocks it. If it stops, it starts over."
+goals = Array[ExtResource("2")]([SubResource("1"), SubResource("2")])

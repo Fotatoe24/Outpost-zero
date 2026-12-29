@@ -135,6 +135,10 @@ var _actions: Dictionary[StringName, Callable] = {
 				simulation.research.mark_researched(technology)
 		simulation.choose_technology(TechnologyCatalog.find(&"autonomous_industry"))
 		_run_ticks(simulation, 3010),
+	&"call_for_help": func(simulation: Simulation) -> void:
+		_build(simulation, &"advanced_generator", Vector2i(65, 65)).input.add(&"coal", 50)
+		_build(simulation, &"beacon", Vector2i(61, 63))
+		_run_ticks(simulation, 6010),
 }
 
 
@@ -157,7 +161,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 31 and _actions.size() == 31, "31 objectives, all tested")
+	_expect(all.size() == 32 and _actions.size() == 32, "32 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -186,7 +190,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 31
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 32
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 
@@ -422,7 +426,7 @@ func _test_interface() -> void:
 	await _wait(170)
 	_expect(panel._title.text.begins_with("Done"), "still there after 2.8 s")
 	await _wait(20)
-	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 31", "then the next one")
+	_expect(panel._title.text == "Build a Workbench" and panel._number.text == "OBJECTIVE 2 / 32", "then the next one")
 	simulation.progress.add(&"gathered_stone", 12)
 	simulation.progress.add(&"gathered_scrap", 4)
 	simulation.progress.add(&"built_workbench")
@@ -462,8 +466,8 @@ func _test_interface() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		for goal: ObjectiveGoal in objective.goals:
 			simulation.progress.add(goal.counter, goal.amount)
-	await _wait(27 * 185)
-	_expect(panel._title.text == "Your factory runs itself", "after the last one")
+	await _wait(28 * 185)
+	_expect(panel._title.text == "Help is on the way", "after the last one")
 	_write(JSON.parse_string(_to_text(_create())).merged({"version": 9.0}))
 	(main.get_node("BuildingManager") as BuildingManager).load_game(SAVE_PATH)
 	await _wait(2)

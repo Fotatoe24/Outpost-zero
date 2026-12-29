@@ -288,7 +288,7 @@ func _test_priority() -> void:
 	_expect(_get_working(smelters) == [false, true, true], "priority: Low last")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		var is_high: bool = definition.default_priority == BuildingDefinition.Priority.HIGH
-		_expect(is_high == (definition.id == &"water_purifier"), "%s: default priority" % definition.id)
+		_expect(is_high == (definition.id in [&"water_purifier", &"beacon"]), "%s: default priority" % definition.id)
 
 
 func _test_output_limit() -> void:
@@ -414,7 +414,7 @@ func _test_version_8() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		if not simulation.progress.is_done(objective):
 			left.append(objective.id)
-	_expect(left == [&"build_research_station", &"research_technology", &"build_woodcutter", &"upgrade_workbench", &"convey_fuel", &"find_ruin", &"build_rich_drill", &"make_steel", &"make_circuits", &"research_everything"], "version 8: only the new objectives left: %s" % [left])
+	_expect(left == [&"build_research_station", &"research_technology", &"build_woodcutter", &"upgrade_workbench", &"convey_fuel", &"find_ruin", &"build_rich_drill", &"make_steel", &"make_circuits", &"research_everything", &"call_for_help"], "version 8: only the new objectives left: %s" % [left])
 	var purifier: MachineState = simulation.machines[4]
 	_expect(purifier.priority == BuildingDefinition.Priority.HIGH and purifier.is_on, "version 8: purifiers get High")
 	var workbench: MachineState = simulation.machines[2]

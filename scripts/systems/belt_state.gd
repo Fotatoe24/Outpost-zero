@@ -55,6 +55,14 @@ func has_room_at(position: int) -> bool:
 	return items.size() < capacity and items[-1].position - position >= spacing
 
 
+## Where an item that comes from a machine or splitter enters. As far as a moving
+## one gets in a tick, or behind the last item. Not above 0 if there is no room.
+func get_entry_position() -> int:
+	if items.is_empty():
+		return step
+	return mini(step, items[-1].position - spacing) if items.size() < capacity else 0
+
+
 ## Whether the front item reaches the end in this tick.
 func is_front_ready() -> bool:
 	return not items.is_empty() and items[0].moved == 0 and items[0].position + step > LENGTH

@@ -74,7 +74,9 @@ func _process(delta: float) -> void:
 	elif working:
 		_animation_time += delta
 		# Belts share one clock, so the arrows of neighboring belts line up.
-		var time: float = _animation_time if _belt == null else Time.get_ticks_msec() / 1000.0
+		var time: float = _animation_time
+		if _belt != null:
+			time = Time.get_ticks_msec() / 1000.0 * placed.definition.belt_tiles_per_second
 		_sprite.frame = int(time * FRAMES_PER_SECOND) % _sprite.hframes
 
 

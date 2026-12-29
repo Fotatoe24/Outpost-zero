@@ -69,6 +69,9 @@ enum Priority { HIGH, NORMAL, LOW }
 
 ## Works on the technology chosen in the research screen.
 @export var is_research_station: bool = false
+## Calls for help once it has completed its recipe without a break. After that it
+## rests and needs no power.
+@export var is_beacon: bool = false
 
 @export_group("Survival")
 ## Keeps the player warm, while working if it is a machine.
@@ -88,6 +91,9 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var corner_sprites: Dictionary[Vector2i, Texture2D] = {}
 ## Items a splitter holds on their way through. 0 if it is not a splitter.
 @export var splitter_capacity: int = 0
+## Least time between two items that a splitter takes from the same belt, or gives
+## to it.
+@export var splitter_seconds: float = 0.0
 
 @export_group("Power")
 @export var power_use_kw: int = 0

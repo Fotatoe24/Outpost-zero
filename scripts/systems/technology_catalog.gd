@@ -23,6 +23,9 @@ const PATHS: Array[String] = [
 	"res://data/technologies/electronics.tres",
 	"res://data/technologies/metallurgy.tres",
 	"res://data/technologies/autonomous_industry.tres",
+	"res://data/technologies/fast_logistics.tres",
+	"res://data/technologies/advanced_power.tres",
+	"res://data/technologies/signaling.tres",
 ]
 
 static var _definitions: Array[TechnologyDefinition] = []

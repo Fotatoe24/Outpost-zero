@@ -67,7 +67,7 @@ func tick() -> void:
 		for item: BeltState.Item in link.belt.items:
 			item.moved = 0
 	for splitter: SplitterState in splitters.values():
-		splitter.busy_ticks = maxi(splitter.busy_ticks - 1, 0)
+		splitter.tick()
 	for link: Link in _links:
 		_deliver(link)
 		link.belt.advance()
@@ -79,10 +79,11 @@ func _deliver(link: Link) -> void:
 	if not link.belt.is_front_ready():
 		return
 	if link.target_splitter != null:
-		if link.target_splitter.has_room() and _is_input_turn(link):
+		var belt_id: int = link.belt.building.id
+		if link.target_splitter.has_room() and not link.target_splitter.is_resting(belt_id) and _is_input_turn(link):
 			link.target_splitter.items.append(link.belt.items.pop_front().id)
-			link.target_splitter.last_input = link.belt.building.id
-			link.target_splitter.busy_ticks = SplitterState.BUSY_TICKS
+			link.target_splitter.last_input = belt_id
+			link.target_splitter.rest(belt_id)
 		return
 	if link.target == null:
 		return
@@ -98,7 +99,8 @@ func _is_input_turn(link: Link) -> bool:
 	var last: int = link.target_splitter.last_input
 	var order: int = _get_turn(link.belt.building.id, last)
 	for other: Link in _inputs[link.target_splitter.building.id]:
-		if _get_turn(other.belt.building.id, last) < order and other.belt.is_front_ready():
+		var is_waiting: bool = other.belt.is_front_ready() and not link.target_splitter.is_resting(other.belt.building.id)
+		if _get_turn(other.belt.building.id, last) < order and is_waiting:
 			return false
 	return true
 
@@ -117,19 +119,19 @@ func _accept(link: Link) -> void:
 			best = feeder
 			best_order = order
 
-	if link.source != null and link.source.output.get_total() > 0 and link.belt.has_room_at(link.belt.step):
+	if link.source != null and link.source.output.get_total() > 0 and link.belt.get_entry_position() > 0:
 		var order: int = _get_turn(link.source.building.id, link.belt.last_feeder)
 		if (best == null or order < best_order) and _get_output_belt(link.source.building.id, link.source.last_output) == link:
 			_load_from_machine(link)
 			return
 
 	var splitter: SplitterState = link.source_splitter
-	if splitter != null and not splitter.items.is_empty() and link.belt.has_room_at(link.belt.step):
+	if splitter != null and not splitter.items.is_empty() and link.belt.get_entry_position() > 0:
 		var order: int = _get_turn(splitter.building.id, link.belt.last_feeder)
-		if (best == null or order < best_order) and _get_output_belt(splitter.building.id, splitter.last_output) == link:
+		if (best == null or order < best_order) and _get_output_belt(splitter.building.id, splitter.last_output, splitter) == link:
 			_put_on_belt(link, splitter.items.pop_front(), splitter.building.id)
 			splitter.last_output = link.belt.building.id
-			splitter.busy_ticks = SplitterState.BUSY_TICKS
+			splitter.rest(link.belt.building.id)
 			return
 
 	if best != null:
@@ -151,20 +153,22 @@ func _load_from_machine(link: Link) -> void:
 
 ## It already moves this tick, like items coming from another belt.
 func _put_on_belt(link: Link, item_id: StringName, source_id: int) -> void:
-	var item := BeltState.Item.new(item_id, link.belt.step, link.belt.building.rotation)
-	item.moved = link.belt.step
+	var item := BeltState.Item.new(item_id, link.belt.get_entry_position(), link.belt.building.rotation)
+	item.moved = item.position
 	link.belt.items.append(item)
 	link.belt.last_feeder = source_id
 
 
 ## The belt whose turn it is to receive the next item from a machine or splitter:
 ## the first one with room, starting after the last one used.
-func _get_output_belt(source_id: int, last_output: int) -> Link:
+func _get_output_belt(source_id: int, last_output: int, splitter: SplitterState = null) -> Link:
 	var best: Link = null
 	var best_order: int = 0
 	for link: Link in _outputs[source_id]:
+		if splitter != null and splitter.is_resting(link.belt.building.id):
+			continue
 		var order: int = _get_turn(link.belt.building.id, last_output)
-		if link.belt.has_room_at(link.belt.step) and (best == null or order < best_order):
+		if link.belt.get_entry_position() > 0 and (best == null or order < best_order):
 			best = link
 			best_order = order
 	return best

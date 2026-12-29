@@ -16,7 +16,9 @@ extends RefCounted
 ## 12: adds the playtime and where the player is.
 ## 13: adds ruins and what is explored.
 ## 14: adds which gatherables a game doesn't have.
-const VERSION := 14
+## 15: adds how long splitters wait between items, which gets its default where it
+## is read, and Beacons.
+const VERSION := 15
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
