@@ -2,6 +2,9 @@ class_name WorldManager
 extends Node2D
 ## Shows the chunks around a target node, one TileMapLayer per loaded chunk.
 
+signal chunk_loaded(chunk: Vector2i)
+signal chunk_unloaded(chunk: Vector2i)
+
 ## Chunks kept loaded in each direction around the target's chunk. The player's
 ## minimum zoom relies on this: zooming out further would reveal unloaded chunks.
 const LOAD_RADIUS := 1
@@ -39,6 +42,10 @@ func _process(_delta: float) -> void:
 		_refresh_chunks()
 
 
+func is_chunk_loaded(chunk: Vector2i) -> bool:
+	return _loaded_chunks.has(chunk)
+
+
 func _get_target_chunk() -> Vector2i:
 	return Grid.tile_to_chunk(Grid.screen_to_tile(target.global_position))
 
@@ -49,6 +56,7 @@ func _refresh_chunks() -> void:
 		if maxi(distance.x, distance.y) > LOAD_RADIUS:
 			_loaded_chunks[chunk].queue_free()
 			_loaded_chunks.erase(chunk)
+			chunk_unloaded.emit(chunk)
 
 	for y: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
 		for x: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
@@ -69,6 +77,7 @@ func _load_chunk(chunk: Vector2i) -> void:
 			layer.set_cell(cell, _get_ground_source(origin + cell), Vector2i.ZERO)
 	add_child(layer)
 	_loaded_chunks[chunk] = layer
+	chunk_loaded.emit(chunk)
 
 
 func _get_ground_source(tile: Vector2i) -> int:

@@ -58,3 +58,29 @@ static func is_chunk_in_map(chunk: Vector2i) -> bool:
 static func clamp_to_map(screen_position: Vector2, margin: float) -> Vector2:
 	var low := Vector2(margin, margin)
 	return grid_to_screen(screen_to_grid(screen_position).clamp(low, Vector2(MAP_SIZE) - low))
+
+
+## Every tile inside a footprint.
+static func get_footprint_tiles(footprint: Rect2i) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for y: int in range(footprint.position.y, footprint.end.y):
+		for x: int in range(footprint.position.x, footprint.end.x):
+			tiles.append(Vector2i(x, y))
+	return tiles
+
+
+## Screen position of the center of a footprint.
+static func get_footprint_center(footprint: Rect2i) -> Vector2:
+	return grid_to_screen(Vector2(footprint.position) + Vector2(footprint.size) * 0.5)
+
+
+## Corners of a footprint's diamond relative to its center, clockwise from the
+## back: back, right, front, left.
+static func get_footprint_outline(size: Vector2i) -> PackedVector2Array:
+	var center: Vector2 = grid_to_screen(Vector2(size) * 0.5)
+	return PackedVector2Array([
+		grid_to_screen(Vector2.ZERO) - center,
+		grid_to_screen(Vector2(size.x, 0.0)) - center,
+		grid_to_screen(Vector2(size)) - center,
+		grid_to_screen(Vector2(0.0, size.y)) - center,
+	])

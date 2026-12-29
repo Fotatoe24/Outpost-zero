@@ -17,6 +17,7 @@ var _walk_time: float = 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _camera: Camera2D = $Camera2D
+@onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
@@ -38,6 +39,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("zoom_out"):
 		_zoom_index = maxi(_zoom_index - 1, 0)
 		_apply_zoom()
+
+
+## Whether the player's collision circle touches a footprint.
+func overlaps_footprint(footprint: Rect2i) -> bool:
+	var feet: Vector2 = global_position - Grid.get_footprint_center(footprint)
+	var outline: PackedVector2Array = Grid.get_footprint_outline(footprint.size)
+	if Geometry2D.is_point_in_polygon(feet, outline):
+		return true
+	var radius: float = (_collision.shape as CircleShape2D).radius
+	for index: int in outline.size():
+		var next: Vector2 = outline[(index + 1) % outline.size()]
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(feet, outline[index], next)
+		if feet.distance_to(closest) < radius:
+			return true
+	return false
 
 
 func _apply_zoom() -> void:

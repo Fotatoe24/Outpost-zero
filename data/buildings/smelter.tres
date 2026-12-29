@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/smelter_off.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"smelter"
+display_name = "Smelter"
+footprint = Vector2i(2, 2)
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+solid = true

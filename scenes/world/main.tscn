@@ -1,17 +1,45 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/systems/building_manager.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/entities/building_placer.gd" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/build_bar.tscn" id="6"]
 
 [node name="Main" type="Node2D"]
 
 [node name="WorldManager" type="Node2D" parent="." node_paths=PackedStringArray("target")]
 script = ExtResource("1")
-target = NodePath("../Player")
+target = NodePath("../Entities/Player")
+
+[node name="BuildingManager" type="Node2D" parent="." node_paths=PackedStringArray("world_manager", "player", "solid_parent", "floor_parent")]
+script = ExtResource("4")
+world_manager = NodePath("../WorldManager")
+player = NodePath("../Entities/Player")
+solid_parent = NodePath("../Entities")
+floor_parent = NodePath("Floor")
+
+[node name="Floor" type="Node2D" parent="BuildingManager"]
+y_sort_enabled = true
 
 [node name="TileHighlight" type="Node2D" parent="."]
 script = ExtResource("2")
 
-[node name="Player" parent="." instance=ExtResource("3")]
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="Entities" instance=ExtResource("3")]
 position = Vector2(32, 2064)
+
+[node name="BuildingPlacer" type="Node2D" parent="." node_paths=PackedStringArray("building_manager", "build_bar", "tile_highlight")]
+script = ExtResource("5")
+building_manager = NodePath("../BuildingManager")
+build_bar = NodePath("../Interface/BuildBar")
+tile_highlight = NodePath("../TileHighlight")
+
+[node name="Sprite2D" type="Sprite2D" parent="BuildingPlacer"]
+
+[node name="Interface" type="CanvasLayer" parent="."]
+
+[node name="BuildBar" parent="Interface" instance=ExtResource("6")]
