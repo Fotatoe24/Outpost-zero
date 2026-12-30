@@ -19,6 +19,8 @@ const ZOOM_LEVELS: Array[float] = [0.75, 1.0, 1.5, 2.0, 3.0]
 var _zoom_index: int = 1
 ## Where the camera looks, relative to the player.
 var _camera_offset := Vector2.ZERO
+## Null until the screen has been shaken.
+var _camera_shake: Tween
 
 @onready var animator: PlayerAnimator = $Sprite2D
 @onready var _camera: Camera2D = $Camera2D
@@ -74,6 +76,17 @@ func move_to(grid_position: Vector2) -> void:
 	runner.simulation.player_position = grid_position
 	animator.reset()
 	_look_at_offset(Vector2.ZERO)
+
+
+## Unless the player turned it off.
+func shake_camera() -> void:
+	if not GameSettings.has_screen_shake():
+		return
+	if _camera_shake != null:
+		_camera_shake.kill()
+	var settings: PlayerSettings = runner.simulation.player_settings
+	var distance := Vector2(0.0, settings.screen_shake_pixels)
+	_camera_shake = Shake.play_on(_camera, ^"offset", Vector2.ZERO, distance, settings.screen_shake_seconds)
 
 
 func _look_at_offset(offset: Vector2) -> void:

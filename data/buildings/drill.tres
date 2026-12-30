@@ -25,3 +25,4 @@ output_capacity = 10
 power_use_kw = 20
 upgrades = Array[ExtResource("u1")]([ExtResource("u2")])
 loop_sound = ExtResource("loop")
+glow_radius = 2.0

@@ -49,6 +49,12 @@ func get_building_at_point(point: Vector2) -> PlacedBuilding:
 	return front.placed if front != null else data.get_at(Grid.screen_to_tile(point))
 
 
+## Lets a building that was just placed pop up, if it can be seen.
+func pop(building: PlacedBuilding) -> void:
+	if _views.has(building.id):
+		_views[building.id].pop()
+
+
 ## On any error, the running game is left unchanged.
 func load_game(path: String) -> Error:
 	var error: Error = SaveManager.load_game(runner.simulation, path)

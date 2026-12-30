@@ -43,6 +43,11 @@ func get_working_sprite() -> Texture2D:
 	return _get_upgraded(&"working_sprite", definition.working_sprite)
 
 
+## Tops of its chimneys, in pixels from the top left corner of a frame.
+func get_smoke_points() -> Array[Vector2]:
+	return _get_upgraded(&"smoke_points", definition.smoke_points)
+
+
 ## Seconds per cycle, where `normal` is without upgrades.
 func get_cycle_seconds(normal: float) -> float:
 	return normal / _get_upgraded(&"speed", 1.0)

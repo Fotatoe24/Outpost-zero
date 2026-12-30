@@ -28,3 +28,4 @@ recipe = ExtResource("4")
 is_beacon = true
 power_use_kw = 200
 default_priority = 0
+glow_radius = 3.0

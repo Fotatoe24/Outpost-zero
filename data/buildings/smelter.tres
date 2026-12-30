@@ -35,3 +35,4 @@ power_use_kw = 30
 light_radius = 3.0
 upgrades = Array[ExtResource("u1")]([ExtResource("u2")])
 loop_sound = ExtResource("loop")
+smoke_points = Array[Vector2]([Vector2(64, 6)])

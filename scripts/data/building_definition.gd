@@ -39,6 +39,12 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var night_sprite: Texture2D
 ## Tiles lit at night, while working if it is a machine. 0 for no light.
 @export var light_radius: float = 0.0
+## Tiles with a soft glow at night while working. Meant for machines without a
+## light. 0 for none.
+@export var glow_radius: float = 0.0
+## Tops of its chimneys, in pixels from the top left corner of a frame. Smoke
+## comes out while it works.
+@export var smoke_points: Array[Vector2] = []
 
 @export_group("Sound")
 ## Heard while it works, if set.

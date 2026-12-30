@@ -34,3 +34,5 @@ other_recipes = Array[ExtResource("g2")]([ExtResource("g1")])
 uses_any_recipe = true
 upgrades = Array[ExtResource("u1")]([ExtResource("u2")])
 loop_sound = ExtResource("loop")
+smoke_points = Array[Vector2]([Vector2(32, 6)])
+glow_radius = 1.5

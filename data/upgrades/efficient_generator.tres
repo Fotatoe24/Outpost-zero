@@ -15,3 +15,4 @@ cost = Dictionary[StringName, int]({
 sprites = Array[Texture2D]([ExtResource("2")])
 working_sprite = ExtResource("3")
 power_output_kw = 100
+smoke_points = Array[Vector2]([Vector2(32, 6), Vector2(21, 14)])

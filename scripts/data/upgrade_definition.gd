@@ -14,6 +14,8 @@ extends Resource
 ## Replaces the sheet shown while working. Both need as many frames as those of
 ## the building.
 @export var working_sprite: Texture2D
+## Replace the building's chimneys. Set them together with new sprites.
+@export var smoke_points: Array[Vector2] = []
 ## How fast it works, compared to a building without upgrades. 0 to keep it.
 @export var speed: float = 0.0
 ## These replace the building's values. 0 to keep them.

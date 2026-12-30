@@ -6,6 +6,9 @@ extends StaticBody2D
 const FRAMES_PER_SECOND := 8.0
 const LIGHT_COLOR := Color("ffcf94")
 const LIGHT_TEXTURE_SIDE := 256
+## Sizes a new building goes through in its pop, and how long that takes.
+const POP_SCALES: Array[float] = [0.8, 1.08, 1.0]
+const POP_SECONDS := 0.16
 
 var placed: PlacedBuilding
 
@@ -91,7 +94,8 @@ func _update_night() -> void:
 		_update_sprite()
 
 
-func _create_light() -> void:
+## A round, soft light that fades out towards the edge.
+static func get_light_texture() -> Texture2D:
 	if _light_texture == null:
 		var gradient := Gradient.new()
 		gradient.set_color(0, Color.WHITE)
@@ -103,14 +107,26 @@ func _create_light() -> void:
 		_light_texture.fill_to = Vector2(1.0, 0.5)
 		_light_texture.width = LIGHT_TEXTURE_SIDE
 		_light_texture.height = LIGHT_TEXTURE_SIDE
+	return _light_texture
+
+
+func _create_light() -> void:
 	_light = PointLight2D.new()
-	_light.texture = _light_texture
+	_light.texture = get_light_texture()
 	# Added up, the lights of many smelters would turn everything white.
 	_light.blend_mode = Light2D.BLEND_MODE_MIX
 	# Half as high as wide, like everything on the ground.
 	var width: float = placed.definition.light_radius * 2.0 * Grid.TILE_SIZE.x
 	_light.scale = Vector2(1.0, 0.5) * width / LIGHT_TEXTURE_SIDE
 	add_child(_light)
+
+
+## Call when the player has just placed it.
+func pop() -> void:
+	var tween: Tween = create_tween()
+	_sprite.scale = Vector2.ONE * POP_SCALES[0]
+	for size: float in POP_SCALES.slice(1):
+		tween.tween_property(_sprite, ^"scale", Vector2.ONE * size, POP_SECONDS / (POP_SCALES.size() - 1))
 
 
 ## Call after the building was rotated or upgraded.
@@ -169,6 +185,14 @@ func is_in_front_of(other: Building) -> bool:
 	if position.y != other.position.y:
 		return position.y > other.position.y
 	return get_index() > other.get_index()
+
+
+## Where the top left corner of a building's sprite is in the world.
+static func get_sprite_corner(building: PlacedBuilding) -> Vector2:
+	var front_corner: Vector2 = Grid.get_footprint_outline(building.definition.footprint)[2]
+	var sheet_size: Vector2 = building.get_sprites()[building.rotation].get_size()
+	var frame_width: float = sheet_size.x / building.definition.frame_count
+	return Grid.get_footprint_center(building.get_footprint()) + front_corner - Vector2(frame_width / 2.0, sheet_size.y)
 
 
 ## Shows the first frame, with the bottom of the image on the front corner of

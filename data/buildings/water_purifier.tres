@@ -27,3 +27,4 @@ input_capacity = 10
 output_capacity = 10
 power_use_kw = 10
 default_priority = 0
+glow_radius = 1.5

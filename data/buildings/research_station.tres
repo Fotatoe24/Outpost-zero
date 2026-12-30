@@ -24,3 +24,4 @@ working_sprite = ExtResource("3")
 working_frame_count = 4
 is_research_station = true
 power_use_kw = 40
+glow_radius = 2.5

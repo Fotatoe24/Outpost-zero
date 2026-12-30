@@ -10,3 +10,5 @@ gather_reach = 1.0
 swing_seconds = 0.5
 shake_pixels = 2.0
 shake_seconds = 0.16
+screen_shake_pixels = 3.0
+screen_shake_seconds = 0.2

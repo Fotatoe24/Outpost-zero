@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
@@ -33,6 +33,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/map_screen.tscn" id="30"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ending_panel.tscn" id="31"]
 [ext_resource type="Script" path="res://scripts/entities/action_effects.gd" id="32"]
+[ext_resource type="Script" path="res://scripts/entities/smoke_view.gd" id="33"]
+[ext_resource type="Script" path="res://scripts/entities/glow_view.gd" id="34"]
+[ext_resource type="Script" path="res://scripts/entities/floating_text_view.gd" id="35"]
 
 [node name="Main" type="Node2D"]
 
@@ -97,6 +100,16 @@ view_parent = NodePath("../Entities")
 script = ExtResource("28")
 runner = NodePath("../SimulationRunner")
 
+[node name="GlowView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
+script = ExtResource("34")
+runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
+
+[node name="SmokeView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
+script = ExtResource("33")
+runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
+
 [node name="ActionEffects" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player", "placer", "survival_panel", "world_manager", "gatherable_manager", "ruin_manager")]
 script = ExtResource("32")
 runner = NodePath("../SimulationRunner")
@@ -117,6 +130,10 @@ script = ExtResource("19")
 runner = NodePath("../SimulationRunner")
 player = NodePath("../Entities/Player")
 
+[node name="FloatingTexts" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
+script = ExtResource("35")
+runner = NodePath("../SimulationRunner")
+
 [node name="BuildingPlacer" type="Node2D" parent="." node_paths=PackedStringArray("building_manager", "build_bar", "tile_highlight", "range_outline")]
 script = ExtResource("5")
 building_manager = NodePath("../BuildingManager")
@@ -129,7 +146,7 @@ range_outline = NodePath("../PowerRangeOutline")
 [node name="DayNightView" type="CanvasModulate" parent="." node_paths=PackedStringArray("runner", "always_bright")]
 script = ExtResource("17")
 runner = NodePath("../SimulationRunner")
-always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../SupplyIcons"), NodePath("../BuildingPlacer")]
+always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../SupplyIcons"), NodePath("../FloatingTexts"), NodePath("../BuildingPlacer")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

@@ -48,6 +48,16 @@ static func set_fullscreen(is_full: bool) -> void:
 	_apply_fullscreen()
 
 
+static func has_screen_shake() -> bool:
+	var is_on: Variant = _file.get_value(DISPLAY, "screen_shake", true)
+	return is_on if is_on is bool else true
+
+
+static func set_screen_shake(is_on: bool) -> void:
+	_file.set_value(DISPLAY, "screen_shake", is_on)
+	_file.save(path)
+
+
 static func _apply_volume(bus: StringName) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(get_volume(bus), 0.0001)))

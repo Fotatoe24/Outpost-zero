@@ -16,3 +16,4 @@ sprites = Array[Texture2D]([ExtResource("2")])
 working_sprite = ExtResource("3")
 speed = 2.0
 power_use_kw = 50
+smoke_points = Array[Vector2]([Vector2(64, 6), Vector2(38, 31)])

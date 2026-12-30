@@ -14,3 +14,6 @@ extends Resource
 ## How far things move when hit, in pixels, and for how long.
 @export var shake_pixels: float = 2.0
 @export var shake_seconds: float = 0.16
+## The same for the whole screen, when a large building is placed.
+@export var screen_shake_pixels: float = 3.0
+@export var screen_shake_seconds: float = 0.2

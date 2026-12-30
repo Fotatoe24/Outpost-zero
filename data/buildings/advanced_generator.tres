@@ -32,3 +32,5 @@ power_range = 8
 other_recipes = Array[ExtResource("6")]([ExtResource("5")])
 uses_any_recipe = true
 loop_sound = ExtResource("7")
+smoke_points = Array[Vector2]([Vector2(64, 28), Vector2(90, 52)])
+glow_radius = 2.5

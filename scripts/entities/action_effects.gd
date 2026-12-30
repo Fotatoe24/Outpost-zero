@@ -1,12 +1,14 @@
 class_name ActionEffects
 extends Node2D
-## Shows what the player's actions do: splinters and sparks, shaking, dust, and
-## sleeping. Also tells the player's animator about building, eating and drinking.
+## Shows what the player's actions do: splinters and sparks, shaking, dust, new
+## buildings that pop up, and sleeping. Also tells the player's animator about building, eating and drinking.
 
 ## How far above the ground things are hit, in pixels.
 const HIT_HEIGHT := 12.0
 ## How far above a shelter the sleep effect is, in pixels.
 const SLEEP_HEIGHT := 4.0
+## Placing buildings of this many tiles or more shakes the screen.
+const HEAVY_TILES := 4
 
 @export var runner: SimulationRunner
 @export var player: Player
@@ -64,6 +66,9 @@ func _on_struck(tile: Vector2i, effect: StringName) -> void:
 func _on_placed(building: PlacedBuilding) -> void:
 	_show(Grid.get_footprint_center(building.get_footprint()), &"fx_dust")
 	_hammer(building)
+	placer.building_manager.pop(building)
+	if building.get_footprint().get_area() >= HEAVY_TILES:
+		player.shake_camera()
 
 
 func _hammer(building: PlacedBuilding) -> void:

@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends Control
-## Volumes and fullscreen. Every change applies and is saved at once.
+## Volumes, fullscreen and screen shake. Every change applies and is saved at once.
 
 const SLIDER_SIZE := Vector2(260.0, 28.0)
 const PERCENT_WIDTH := 64.0
@@ -10,12 +10,14 @@ var _sliders: Dictionary[StringName, HSlider] = {}
 
 @onready var _list: GridContainer = %List
 @onready var _fullscreen: Button = %Fullscreen
+@onready var _shake: Button = %ScreenShake
 
 
 func _ready() -> void:
 	for bus: StringName in GameSettings.BUS_NAMES:
 		_add_slider(bus)
 	_fullscreen.pressed.connect(_toggle_fullscreen)
+	_shake.pressed.connect(_toggle_shake)
 	(%Back as Button).pressed.connect(hide)
 	(%Title as TitleBar).closed.connect(hide)
 	hide()
@@ -31,6 +33,7 @@ func open() -> void:
 	for bus: StringName in _sliders:
 		_sliders[bus].value = GameSettings.get_volume(bus) * 100.0
 	_show_fullscreen()
+	_show_shake()
 	show()
 
 
@@ -41,6 +44,15 @@ func _toggle_fullscreen() -> void:
 
 func _show_fullscreen() -> void:
 	_fullscreen.text = "Fullscreen: %s" % ("On" if GameSettings.is_fullscreen() else "Off")
+
+
+func _toggle_shake() -> void:
+	GameSettings.set_screen_shake(not GameSettings.has_screen_shake())
+	_show_shake()
+
+
+func _show_shake() -> void:
+	_shake.text = "Screen shake: %s" % ("On" if GameSettings.has_screen_shake() else "Off")
 
 
 func _add_slider(bus: StringName) -> void:
