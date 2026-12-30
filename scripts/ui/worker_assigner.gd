@@ -6,8 +6,6 @@ extends Control
 ## The player has to choose what a hauler carries. Go on with choose_item().
 signal item_needed(worker: Worker, items: Array[StringName])
 
-const LINE_WIDTH := 2.0
-
 @export var runner: SimulationRunner
 @export var building_manager: BuildingManager
 @export var build_bar: BuildBar
@@ -125,11 +123,4 @@ func _draw() -> void:
 
 
 func _draw_outline(building: PlacedBuilding, color: Color) -> void:
-	var footprint: Rect2i = building.get_footprint()
-	var to_view: Transform2D = building_manager.get_canvas_transform()
-	var points := PackedVector2Array()
-	for point: Vector2 in Grid.get_footprint_outline(footprint.size):
-		points.append(to_view * (Grid.get_footprint_center(footprint) + point))
-	draw_colored_polygon(points, Color(color, 0.25))
-	points.append(points[0])
-	draw_polyline(points, color, LINE_WIDTH)
+	FootprintOutline.draw(self, building_manager.get_canvas_transform(), building.get_footprint(), color)

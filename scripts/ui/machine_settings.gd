@@ -1,7 +1,11 @@
 class_name MachineSettings
 extends VBoxContainer
 ## The settings in the machine window: on or off, power priority, output limit,
-## recipe and upgrade, or what a loading dock does. Only shows what matters for the machine.
+## recipe and upgrade, or what a loading dock or a sensor does. Only shows what
+## matters for the machine.
+
+## The player wants to click what a sensor watches or switches.
+signal links_requested(mode: SensorLinker.Mode)
 
 const PRIORITY_TEXT: Dictionary[BuildingDefinition.Priority, String] = {
 	BuildingDefinition.Priority.HIGH: "High",
@@ -11,6 +15,10 @@ const PRIORITY_TEXT: Dictionary[BuildingDefinition.Priority, String] = {
 
 ## Of buttons with a picture instead of a name.
 const PICTURE_SIZE := Vector2(44.0, 40.0)
+## Room for two rows of them.
+const ITEMS_HEIGHT := 84.0
+## How much the buttons change an amount.
+const AMOUNT_STEPS: Array[int] = [-10, -1, 1, 10]
 
 var _simulation: Simulation
 var _machine: MachineState
@@ -25,6 +33,13 @@ var _upgrade_cost: Label
 var _recipe_buttons: Dictionary[Button, RecipeDefinition] = {}
 ## Names the technologies that locked recipes need.
 var _recipe_locks: Label
+## Sensors: what it watches, its amounts and how many machines it switches.
+var _watched: Label
+var _low: Label
+var _high: Label
+var _switched: Label
+## The building whose items are shown.
+var _shown_id: int = SensorState.NOTHING
 
 
 func setup(simulation: Simulation, machine: MachineState) -> void:
@@ -38,6 +53,7 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 	_recipe_locks = null
 	_limit = null
 	_upgrade = null
+	_watched = null
 	if machine.dock != null:
 		_add_dock(machine.dock)
 		refresh()
@@ -54,6 +70,8 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 				func() -> void: machine.priority = priority,
 				func() -> bool: return machine.priority == priority
 			)
+	if machine.sensor != null:
+		_add_sensor(machine.sensor)
 	if definition.output_capacity > 0:
 		row = _add_row("Output limit")
 		_add_button(row, "-").pressed.connect(_change_limit.bind(-1))
@@ -90,6 +108,64 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 	refresh()
 
 
+func _add_sensor(sensor: SensorState) -> void:
+	_shown_id = sensor.watched
+	var row: Container = _add_row("Watches")
+	_add_button(row, "Choose").pressed.connect(links_requested.emit.bind(SensorLinker.Mode.WATCH))
+	_watched = Label.new()
+	row.add_child(_watched)
+	if sensor.watched != SensorState.NOTHING:
+		row = _add_items_row()
+		for item_id: StringName in Sensors.get_items(_simulation.machines[sensor.watched]):
+			var is_seen: bool = _simulation.progress.seen_items.has(item_id) or sensor.item_id == item_id
+			if _simulation.machines[sensor.watched].is_storage() and not is_seen:
+				continue
+			_show_item(_add_choice(
+				row, "", func() -> void: sensor.item_id = item_id,
+				func() -> bool: return sensor.item_id == item_id
+			), ItemCatalog.find(item_id))
+	_low = _add_amount("Switches on below", func(step: int) -> void: _simulation.sensors.set_low(_machine, sensor.low + step))
+	_high = _add_amount("Switches off above", func(step: int) -> void: _simulation.sensors.set_high(_machine, sensor.high + step))
+	row = _add_row("Machines it switches")
+	_add_button(row, "Choose").pressed.connect(links_requested.emit.bind(SensorLinker.Mode.SWITCH))
+	_switched = Label.new()
+	row.add_child(_switched)
+
+
+## Scrolls, so that the window stays low enough with many items.
+func _add_items_row() -> Container:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+	var row := HFlowContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(row)
+	row.minimum_size_changed.connect(
+		func() -> void: scroll.custom_minimum_size.y = minf(row.get_combined_minimum_size().y, ITEMS_HEIGHT)
+	)
+	return row
+
+
+## `change` gets the step. Returns the label for the amount.
+func _add_amount(setting_name: String, change: Callable) -> Label:
+	var row: Container = _add_row(setting_name)
+	var label := Label.new()
+	label.custom_minimum_size.x = 50.0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for step: int in AMOUNT_STEPS:
+		if step > 0 and label.get_parent() == null:
+			row.add_child(label)
+		_add_button(row, "%+d" % step).pressed.connect(change.bind(step))
+	return label
+
+
+func _show_item(button: Button, item: ItemDefinition) -> void:
+	button.icon = item.icon
+	button.expand_icon = true
+	button.custom_minimum_size = PICTURE_SIZE
+	button.tooltip_text = item.display_name
+
+
 ## The items are those the player ever had, without gear.
 func _add_dock(dock: DockState) -> void:
 	var row: Container = _add_row("Vehicles")
@@ -111,14 +187,16 @@ func _add_dock(dock: DockState) -> void:
 			row, "", func() -> void: _simulation.set_dock(_machine, dock.is_loading, item.id),
 			func() -> bool: return dock.filter == item.id
 		)
-		button.icon = item.icon
-		button.expand_icon = true
-		button.custom_minimum_size = PICTURE_SIZE
-		button.tooltip_text = item.display_name
+		_show_item(button, item)
 
 
 ## Shows the current settings, whoever changed them.
 func refresh() -> void:
+	if _watched != null:
+		if _machine.sensor.watched != _shown_id:
+			setup(_simulation, _machine)
+			return
+		_refresh_sensor(_machine.sensor)
 	for button: Button in _choices:
 		button.set_pressed_no_signal(_choices[button].call())
 	if _limit != null:
@@ -132,6 +210,17 @@ func refresh() -> void:
 		_upgrade_cost.modulate = Color.WHITE if can_buy else UiColors.RED
 	if _recipe_locks != null:
 		_refresh_recipe_locks()
+
+
+func _refresh_sensor(sensor: SensorState) -> void:
+	_watched.text = "Nothing yet"
+	if sensor.watched != SensorState.NOTHING:
+		_watched.text = _simulation.machines[sensor.watched].definition.display_name
+		if sensor.item_id.is_empty():
+			_watched.text += ", choose an item"
+	_low.text = str(sensor.low)
+	_high.text = str(sensor.high)
+	_switched.text = "%d chosen" % sensor.machines.size()
 
 
 func _refresh_recipe_locks() -> void:

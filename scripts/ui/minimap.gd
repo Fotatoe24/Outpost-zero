@@ -6,6 +6,7 @@ extends Control
 @export var picture: MapPicture
 @export var machine_panel: MachinePanel
 @export var vehicle_panel: VehiclePanel
+@export var filter_panel: FilterPanel
 
 @onready var _view: MapView = %View
 
@@ -16,4 +17,4 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	visible = not machine_panel.visible and not vehicle_panel.visible
+	visible = not machine_panel.visible and not vehicle_panel.visible and not filter_panel.visible

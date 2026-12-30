@@ -13,7 +13,7 @@ class Step:
 	var placed: Array[PlacedBuilding] = []
 	## Null if the step placed something.
 	var removed: PlacedBuilding
-	## Of the removed building, if it is a machine.
+	## Of the removed building, if it has any.
 	var settings: Dictionary = {}
 
 
@@ -40,8 +40,7 @@ func add_placed(building: PlacedBuilding, is_same_step: bool = false) -> void:
 func add_removed(simulation: Simulation, building: PlacedBuilding) -> void:
 	var step := Step.new()
 	step.removed = building
-	if simulation.machines.has(building.id):
-		step.settings = simulation.machines[building.id].get_settings()
+	step.settings = simulation.get_building_settings(building.id)
 	_add(step)
 
 

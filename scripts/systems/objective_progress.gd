@@ -30,6 +30,7 @@ const REPAIRED_PUMP := &"repaired_pump"
 ## A wreck that got its last missing part.
 const REPAIRED_VEHICLE := &"repaired_vehicle"
 const DRIVEN_TILES := &"driven_tiles"
+const SWITCHED_BY_SENSOR := &"switched_by_sensor"
 const MADE_PREFIX := "made_"
 const CONVEYED_PREFIX := "conveyed_"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND

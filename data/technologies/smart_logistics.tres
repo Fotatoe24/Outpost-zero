@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smart_logistics"
+display_name = "Smart Logistics"
+effect = "Filter Splitters and Sensors"
+requires = Array[StringName]([&"splitters", &"electronics"])
+place = Vector2i(2, 11)
+cost = Dictionary[StringName, int]({
+&"steel": 30,
+&"circuit": 20
+})
+seconds = 180.0
+buildings = Array[StringName]([&"filter_splitter", &"sensor"])

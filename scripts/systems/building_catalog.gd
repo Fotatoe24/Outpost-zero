@@ -25,6 +25,8 @@ const PATHS: Array[String] = [
 	"res://data/buildings/fast_conveyor.tres",
 	"res://data/buildings/fast_splitter.tres",
 	"res://data/buildings/loading_dock.tres",
+	"res://data/buildings/filter_splitter.tres",
+	"res://data/buildings/sensor.tres",
 	"res://data/buildings/campfire.tres",
 	"res://data/buildings/water_collector.tres",
 	"res://data/buildings/shelter.tres",

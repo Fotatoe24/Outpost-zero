@@ -70,6 +70,7 @@ var defenses: Defenses
 var vehicles: Vehicles
 var trucks: AutoTrucks
 var depots: Depots
+var sensors := Sensors.new(machines)
 ## What the player wears. Weight and wear are off until turned on.
 var gear := Gear.new(player_inventory)
 ## What radiates, and what that and big hits did to the player.
@@ -153,6 +154,7 @@ func _init(p_world_data: WorldData) -> void:
 	trucks = AutoTrucks.new(buildings, machines, vehicles, path_finder, exploration)
 	depots = Depots.new(buildings, machines, vehicles)
 	combat.health_changed.connect(_on_health_changed)
+	sensors.switched.connect(func(_machine: MachineState) -> void: progress.add(ObjectiveProgress.SWITCHED_BY_SENSOR))
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
@@ -203,6 +205,7 @@ func tick() -> void:
 				defenses.act(machine)
 			if machine.definition.is_garage() and depots.act(machine):
 				progress.add(ObjectiveProgress.REPAIRED_VEHICLE)
+	sensors.tick()
 	production.tick()
 	belts.tick()
 	gathering.boost = survival.get_speed()
@@ -353,6 +356,32 @@ func apply_settings(machine: MachineState, settings: Dictionary) -> void:
 		set_recipe(machine, settings["recipe"])
 	if machine.dock != null:
 		set_dock(machine, settings["is_loading"], settings["filter"])
+	if machine.sensor != null:
+		sensors.apply(machine, settings["sensor"])
+
+
+## The same for any building, also filter splitters. Empty if there is nothing to
+## set.
+func get_building_settings(id: int) -> Dictionary:
+	if belts.splitters.has(id):
+		return belts.splitters[id].get_settings()
+	if not machines.has(id) or (machines[id].is_storage() and machines[id].dock == null):
+		return {}
+	return machines[id].get_settings()
+
+
+## For a building of the same type.
+func apply_building_settings(id: int, settings: Dictionary) -> void:
+	if machines.has(id):
+		apply_settings(machines[id], settings)
+	else:
+		set_filter(belts.splitters[id], settings["filter"], settings["exit"])
+
+
+## Changes which items take only one exit of a filter splitter, and which one.
+func set_filter(splitter: SplitterState, item_ids: Array[StringName], exit: int) -> void:
+	splitter.filter = item_ids.slice(0, splitter.building.definition.filter_slots)
+	splitter.exit = exit
 
 
 ## Changes whether a loading dock loads or unloads, and what. An empty filter is
@@ -534,7 +563,7 @@ func restore_building(removed: PlacedBuilding, settings: Dictionary) -> PlacedBu
 	if removed.damage > 0:
 		combat.damage_building(building, removed.damage)
 	if not settings.is_empty():
-		apply_settings(machines[building.id], settings)
+		apply_building_settings(building.id, settings)
 	return building
 
 
@@ -853,6 +882,8 @@ func _read(saved: Dictionary) -> bool:
 	if not _read_states(saved.get("splitters"), belts.splitters):
 		return false
 	if not _read_states(saved.get("machines"), machines) or not _read_states(saved.get("belts"), belts.belts):
+		return false
+	if not sensors.is_valid():
 		return false
 	var saved_ticks: Variant = saved.get("second_ticks")
 	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or saved_ticks >= TICKS_PER_SECOND:
@@ -1428,6 +1459,8 @@ func _on_building_added(building: PlacedBuilding) -> void:
 		_apply_effects_to(machines[building.id])
 		if building.definition.is_dock():
 			machines[building.id].dock.number = depots.get_free_number()
+		if building.definition.is_sensor():
+			sensors.add(machines[building.id])
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:
@@ -1439,6 +1472,7 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	belts.belts.erase(building.id)
 	belts.splitters.erase(building.id)
 	_poles.erase(building.id)
+	sensors.remove(building.id)
 
 
 func _on_item_delivered(machine: MachineState, item_id: StringName) -> void:

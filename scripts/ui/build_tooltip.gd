@@ -61,6 +61,8 @@ func refresh(simulation: Simulation) -> void:
 func _get_numbers(definition: BuildingDefinition) -> String:
 	if definition.is_turret():
 		return "Range %d tiles." % definition.action_range
+	if definition.is_sensor():
+		return "Reaches %d tiles." % definition.sensor_range
 	if definition.acts():
 		return "%d health every %s seconds, range %d tiles." % [definition.repair_health, Diagnostics.format_number(definition.action_seconds), definition.action_range]
 	if definition.category == BuildingDefinition.Category.DEFENSE:

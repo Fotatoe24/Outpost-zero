@@ -71,6 +71,16 @@ func get_corner_entry(id: int) -> int:
 	return _corner_entries.get(id, -1)
 
 
+## The directions in which belts lead away from a splitter.
+func get_exits(splitter_id: int) -> Array[int]:
+	if _is_outdated:
+		_connect()
+	var exits: Array[int] = []
+	for link: Link in _outputs.get(splitter_id, []):
+		exits.append(link.belt.building.rotation)
+	return exits
+
+
 func tick() -> void:
 	if _is_outdated:
 		_connect()
@@ -140,11 +150,14 @@ func _accept(link: Link) -> void:
 			return
 
 	var splitter: SplitterState = link.source_splitter
-	if splitter != null and not splitter.items.is_empty() and link.belt.get_entry_position() > 0:
+	var index: int = splitter.find_item(link.belt.building.rotation) if splitter != null else -1
+	if index >= 0 and link.belt.get_entry_position() > 0:
 		var order: int = _get_turn(splitter.building.id, link.belt.last_feeder)
-		if (best == null or order < best_order) and _get_output_belt(splitter.building.id, splitter.last_output, splitter) == link:
-			_put_on_belt(link, splitter.items.pop_front(), splitter.building.id)
-			splitter.last_output = link.belt.building.id
+		if (best == null or order < best_order) and _get_output_belt(splitter.building.id, splitter.last_output, splitter, splitter.items[index]) == link:
+			# Only one exit takes chosen items, so they don't count for the turns.
+			if not splitter.is_chosen(splitter.items[index]):
+				splitter.last_output = link.belt.building.id
+			_put_on_belt(link, splitter.items.pop_at(index), splitter.building.id)
 			splitter.rest(link.belt.building.id)
 			return
 
@@ -174,12 +187,17 @@ func _put_on_belt(link: Link, item_id: StringName, source_id: int) -> void:
 
 
 ## The belt whose turn it is to receive the next item from a machine or splitter:
-## the first one with room, starting after the last one used.
-func _get_output_belt(source_id: int, last_output: int, splitter: SplitterState = null) -> Link:
+## the first one with room, starting after the last one used. For a splitter, only
+## those that the item may take.
+func _get_output_belt(
+	source_id: int, last_output: int, splitter: SplitterState = null, item_id: StringName = &""
+) -> Link:
 	var best: Link = null
 	var best_order: int = 0
 	for link: Link in _outputs[source_id]:
 		if splitter != null and splitter.is_resting(link.belt.building.id):
+			continue
+		if splitter != null and not splitter.can_leave(item_id, link.belt.building.rotation):
 			continue
 		var order: int = _get_turn(link.belt.building.id, last_output)
 		if link.belt.get_entry_position() > 0 and (best == null or order < best_order):

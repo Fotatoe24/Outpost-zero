@@ -164,6 +164,8 @@ func _test_costs() -> void:
 		&"repair_station": {&"iron_ingot": 20, &"mechanical_component": 8},
 		&"garage": {&"stone": 40, &"steel": 30, &"mechanical_component": 10},
 		&"loading_dock": {&"wood": 20, &"steel": 10, &"mechanical_component": 4},
+		&"filter_splitter": {&"iron_ingot": 5, &"circuit": 2},
+		&"sensor": {&"circuit": 2, &"wire": 2},
 		&"kitchen": {&"stone": 30, &"iron_ingot": 10, &"mechanical_component": 4},
 		&"chemistry_lab": {&"steel": 20, &"circuit": 6},
 	}

@@ -255,7 +255,7 @@ static func _explain_nothing_to_gather(machine: MachineState) -> String:
 
 ## Names what stopped a working machine most in the measured time.
 static func _explain_slow(machine: MachineState) -> String:
-	if machine.definition.acts() or machine.definition.is_garage() or get_busy_share(machine) >= SLOW_BELOW:
+	if machine.definition.acts() or machine.definition.is_garage() or machine.sensor != null or get_busy_share(machine) >= SLOW_BELOW:
 		return ""
 	var worst: MachineState.Status = _get_worst_stop(machine)
 	if worst == MachineState.Status.WORKING:

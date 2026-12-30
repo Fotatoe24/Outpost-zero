@@ -73,6 +73,8 @@ var shots: int = 0
 
 ## Null if it isn't a loading dock.
 var dock: DockState
+## Null if it isn't a sensor.
+var sensor: SensorState
 
 ## What it gathers from, or null.
 var gather_area: GatherArea
@@ -148,6 +150,9 @@ func _init(
 			consumes[definition.action_item] = 1
 	elif definition.is_garage():
 		duration = maxi(1, roundi(definition.service_seconds * Simulation.TICKS_PER_SECOND))
+	elif definition.is_sensor():
+		sensor = SensorState.new(definition)
+		duration = 1
 	else:
 		duration = 1
 
@@ -167,6 +172,10 @@ func get_settings() -> Dictionary:
 	if dock != null:
 		settings["is_loading"] = dock.is_loading
 		settings["filter"] = dock.filter
+	if sensor != null:
+		# A copy, because this one can change.
+		settings["sensor"] = SensorState.new(definition)
+		settings["sensor"].copy_from(sensor)
 	return settings
 
 
@@ -345,6 +354,8 @@ func get_readiness() -> Status:
 		return Status.SWITCHED_OFF
 	if has_called:
 		return Status.IDLE
+	if sensor != null:
+		return Status.WORKING if sensor.is_ready() else Status.IDLE
 	if definition.acts() or definition.is_garage():
 		return _get_action_readiness()
 	if research != null:
@@ -521,12 +532,16 @@ func copy_from(other: MachineState) -> void:
 		output.copy_from(other.output)
 	if dock != null:
 		dock.copy_from(other.dock)
+	if sensor != null:
+		sensor.copy_from(other.sensor)
 
 
 func to_dictionary() -> Dictionary:
 	var saved: Dictionary = {"id": building.id, "input": input.to_dictionary() if research == null else {}}
 	if dock != null:
 		saved["dock"] = dock.to_dictionary()
+	if sensor != null:
+		saved["sensor"] = sensor.to_dictionary()
 	if not is_storage():
 		saved["output"] = output.to_dictionary()
 		saved["progress"] = progress
@@ -577,6 +592,8 @@ func read(saved: Dictionary) -> bool:
 	if saved.has("history") and not history.read(saved["history"]):
 		return false
 	if not _read_settings(saved):
+		return false
+	if sensor != null and not sensor.read(saved.get("sensor")):
 		return false
 	if definition.is_beacon:
 		if not saved.get("has_called") is bool:

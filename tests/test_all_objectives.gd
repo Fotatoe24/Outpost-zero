@@ -106,10 +106,12 @@ func _run() -> void:
 	_check(31)
 	await _cook()
 	_check(32)
-	await _research_the_last()
+	await _use_sensor()
 	_check(33)
-	await _run_beacon()
+	await _research_the_last()
 	_check(34)
+	await _run_beacon()
+	_check(35)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in _simulation.progress.get_objectives():
@@ -156,6 +158,18 @@ func _cook() -> void:
 	await _wait_until_done(32)
 
 
+## It switches the Kitchen, whose own meals it counts.
+func _use_sensor() -> void:
+	var sensor: MachineState = _place_near_generator(&"sensor")
+	var kitchen: MachineState = _place_near_generator(&"kitchen")
+	kitchen.is_on = false
+	_simulation.sensors.watch(sensor, kitchen.building)
+	sensor.sensor.item_id = &"meal"
+	_simulation.sensors.toggle(sensor, kitchen.building)
+	_machine(SECOND_GENERATOR).input.add(&"coal", 5)
+	await _wait_until_done(33)
+
+
 func _place_near_generator(id: StringName) -> MachineState:
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(SECOND_GENERATOR, Vector2i.ONE).grow(5)):
 		if _simulation.can_place(BuildingCatalog.find(id), tile):
@@ -174,7 +188,7 @@ func _research_the_last() -> void:
 	await _research(last.id)
 	await _press(KEY_T)
 	await _wait_until(func() -> bool: return _simulation.research.current == null)
-	await _wait_until_done(33)
+	await _wait_until_done(34)
 	await _press(KEY_T)
 
 
@@ -194,7 +208,7 @@ func _run_beacon() -> void:
 	await _build(&"beacon", BEACON)
 	await _walk_to(BESIDE_SHELTER)
 	await _press(KEY_T)
-	await _wait_until_done(34)
+	await _wait_until_done(35)
 	_expect((_main.get_node("EndingScreen") as EndingScreen).visible, "the ending plays, also without the story")
 	await _skip_ending()
 	await _press(KEY_T)

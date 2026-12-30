@@ -2,12 +2,14 @@ class_name MachinePanel
 extends Control
 ## Opens when a nearby building is clicked. Shows its status and moves items
 ## between it and the player. Ctrl+C and Ctrl+V copy settings from the machine under
-## the mouse, or the one that is open, to another.
+## the mouse, or the one that is open, to another, also those of filter splitters.
 
 ## The player wants to see the research screen.
 signal research_requested
 ## The player wants to see what they wear.
 signal gear_requested
+## The player wants to click what a sensor watches or switches.
+signal links_requested(sensor: MachineState, mode: SensorLinker.Mode)
 
 const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.IDLE: "Idle, no power needed",
@@ -87,6 +89,7 @@ func _ready() -> void:
 	_settings_button.toggled.connect(_show_settings)
 	_research_button.pressed.connect(research_requested.emit)
 	_gear_button.pressed.connect(gear_requested.emit)
+	_settings_tab.links_requested.connect(func(mode: SensorLinker.Mode) -> void: links_requested.emit(_machine, mode))
 	runner.simulation.buildings.building_removed.connect(_on_building_removed)
 	hide()
 
@@ -120,38 +123,43 @@ func close() -> void:
 		hide()
 
 
+## The sensor that is open, or null.
+func get_sensor() -> MachineState:
+	return _machine if _machine != null and _machine.sensor != null else null
+
+
 func _copy_settings() -> void:
-	var machine: MachineState = _get_pointed_machine()
-	if machine == null:
+	var building: PlacedBuilding = _get_pointed_building()
+	if building == null:
 		build_bar.show_error("Point at a machine to copy its settings")
 		return
-	_copied_settings = machine.get_settings()
-	_copied_from = machine.definition
+	_copied_settings = runner.simulation.get_building_settings(building.id)
+	_copied_from = building.definition
 	build_bar.show_status("Copied the settings of the %s" % _copied_from.display_name)
 
 
 func _paste_settings() -> void:
-	var machine: MachineState = _get_pointed_machine()
+	var building: PlacedBuilding = _get_pointed_building()
 	if _copied_from == null:
 		build_bar.show_error("Copy settings with Ctrl+C first")
-	elif machine == null or machine.definition != _copied_from:
+	elif building == null or building.definition != _copied_from:
 		build_bar.show_error("These settings are for a %s" % _copied_from.display_name)
-	elif not _is_in_reach(machine.building):
+	elif not _is_in_reach(building):
 		build_bar.show_error("Too far away")
 	else:
-		runner.simulation.apply_settings(machine, _copied_settings)
+		runner.simulation.apply_building_settings(building.id, _copied_settings)
 		build_bar.show_status("Pasted the settings")
 
 
-## The machine under the mouse, or else the one that is open. Null if it has no
+## The building under the mouse, or else the one that is open. Null if it has no
 ## settings.
-func _get_pointed_machine() -> MachineState:
-	var machine: MachineState = _machine
+func _get_pointed_building() -> PlacedBuilding:
+	var pointed: PlacedBuilding = _machine.building if _machine != null else null
 	if get_viewport().gui_get_hovered_control() == null:
 		var building: PlacedBuilding = building_manager.get_building_at_point(placer.get_global_mouse_position())
 		if building != null:
-			machine = runner.simulation.machines.get(building.id)
-	return machine if machine != null and (not machine.is_storage() or machine.dock != null) else null
+			pointed = building
+	return pointed if pointed != null and not runner.simulation.get_building_settings(pointed.id).is_empty() else null
 
 
 func _open_under_mouse() -> void:
@@ -174,6 +182,7 @@ func _open(machine: MachineState) -> void:
 	var has_items: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
 	if definition.acts() or definition.only_at_night:
 		has_items = not definition.action_item.is_empty()
+	has_items = has_items and machine.sensor == null
 	_recipe_row.visible = has_items
 	_storage.visible = machine.is_storage()
 	_rate.visible = has_items and machine.research == null and not definition.is_beacon and not definition.acts() and not definition.is_garage()
@@ -192,8 +201,10 @@ func _open(machine: MachineState) -> void:
 	range_outline.hide()
 	if definition.get_range() > 0:
 		range_outline.show_range(machine.building.get_footprint(), definition.get_range())
-	_settings_button.button_pressed = false
-	_show_settings(false)
+	# A new sensor needs some first.
+	var needs_settings: bool = machine.sensor != null and not machine.sensor.is_ready()
+	_settings_button.set_pressed_no_signal(needs_settings)
+	_show_settings(needs_settings)
 	_refresh()
 	show()
 
@@ -395,6 +406,8 @@ func _get_status_text() -> String:
 	if _machine.definition.is_beacon and _machine.status == MachineState.Status.WORKING:
 		return "Calling for help"
 	if _machine.status == MachineState.Status.IDLE:
+		if _machine.sensor != null:
+			return "Idle, choose what it does"
 		if _machine.definition.acts():
 			return "Idle, nothing to repair"
 		if _machine.definition.is_garage():
@@ -484,6 +497,10 @@ func _get_notes() -> Array[String]:
 			notes.append("Enemies will notice it, and come in %d waves. Damage only pauses it, but any other stop starts it over" % simulation.combat.settings.beacon_waves.size())
 		else:
 			notes.append("Starts over if it stops")
+	if _machine.sensor != null and _machine.sensor.is_ready():
+		notes.append_array(_describe_sensor(_machine.sensor))
+	if simulation.sensors.get_sensor_of(_machine.building.id) != null:
+		notes.append("A sensor switches it on and off")
 	if _machine.gather_area != null:
 		notes.append("%ss in range: %d, cut down: %d" % [
 			_machine.gather_area.definition.display_name,
@@ -495,6 +512,19 @@ func _get_notes() -> Array[String]:
 	if _rate.visible and not _machine.history.is_complete():
 		notes.append("Still measuring: %d of %d s" % [_machine.history.seconds, RateHistory.WINDOW_SECONDS])
 	return notes
+
+
+func _describe_sensor(sensor: SensorState) -> Array[String]:
+	var machines: Dictionary[int, MachineState] = runner.simulation.machines
+	var on: int = sensor.machines.filter(func(id: int) -> bool: return machines[id].is_on).size()
+	return [
+		"%s: %d %s inside" % [
+			machines[sensor.watched].definition.display_name, runner.simulation.sensors.get_count(_machine),
+			ItemCatalog.find(sensor.item_id).display_name.to_lower()
+		],
+		"Switches on below %d, and off above %d" % [sensor.low, sensor.high],
+		"%d of %d machines on" % [on, sensor.machines.size()],
+	]
 
 
 ## Generators and campfires show what they burn, since they make no items.

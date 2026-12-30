@@ -55,6 +55,16 @@ var _actions: Dictionary[StringName, Callable] = {
 		kitchen.input.add(&"food", 2)
 		kitchen.input.add(&"clean_water", 1)
 		_run_ticks(simulation, 210),
+	&"use_sensor": func(simulation: Simulation) -> void:
+		_power(simulation)
+		var smelter: MachineState = _build(simulation, &"smelter", Vector2i(61, 63))
+		var storage: MachineState = _build(simulation, &"storage", Vector2i(65, 65))
+		var sensor: MachineState = _build(simulation, &"sensor", Vector2i(66, 65))
+		smelter.is_on = false
+		simulation.sensors.watch(sensor, storage.building)
+		sensor.sensor.item_id = &"iron_ingot"
+		simulation.sensors.toggle(sensor, smelter.building)
+		_run_ticks(simulation, 10),
 	&"build_iron_drill": func(simulation: Simulation) -> void: _build(simulation, &"drill", Vector2i(57, 61)),
 	&"build_campfire": func(simulation: Simulation) -> void: _build(simulation, &"campfire", Vector2i(65, 65)),
 	&"build_water_collector": func(simulation: Simulation) -> void:
@@ -199,7 +209,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 42 and _actions.size() == 42, "42 objectives, all tested")
+	_expect(all.size() == 43 and _actions.size() == 43, "43 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -228,7 +238,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 42
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 43
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 

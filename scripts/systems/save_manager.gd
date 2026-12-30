@@ -32,7 +32,8 @@ extends RefCounted
 ## 27: adds vehicles. Older saves get wrecks at the edge of the explored land.
 ## 28: adds cargo trucks, garages, loading docks and automatic trucks.
 ## 29: adds how long the player is still well fed, and what workers have left of
-## a meal. Missing ones are 0 where they are read.
+## a meal. Missing ones are 0 where they are read. Also adds filter splitters and
+## sensors.
 const VERSION := 29
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.

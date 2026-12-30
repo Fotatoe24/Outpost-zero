@@ -145,6 +145,18 @@ enum Priority { HIGH, NORMAL, LOW }
 ## Least time between two items that a splitter takes from the same belt, or gives
 ## to it.
 @export var splitter_seconds: float = 0.0
+## How many items the player can choose for one of its exits. 0 if it doesn't sort.
+@export var filter_slots: int = 0
+
+@export_group("Sensor")
+## Tiles in every direction from the footprint in which it watches a building and
+## switches machines. 0 if it is not a sensor.
+@export var sensor_range: int = 0
+## What a new one is set to: it switches machines on below the first amount, and off
+## above the second. Neither can be more than the third.
+@export var sensor_low: int = 0
+@export var sensor_high: int = 0
+@export var sensor_most: int = 0
 
 @export_group("Power")
 @export var power_use_kw: int = 0
@@ -202,10 +214,10 @@ func get_recipes() -> Array[RecipeDefinition]:
 	return recipes
 
 
-## Tiles it powers, gathers from or defends in every direction. 0 for most
+## Tiles it powers, gathers from, defends or watches in every direction. 0 for most
 ## buildings.
 func get_range() -> int:
-	return maxi(maxi(power_range, gather_range), action_range)
+	return maxi(maxi(power_range, gather_range), maxi(action_range, sensor_range))
 
 
 func is_belt() -> bool:
@@ -224,6 +236,10 @@ func is_splitter() -> bool:
 	return splitter_capacity > 0
 
 
+func is_sensor() -> bool:
+	return sensor_range > 0
+
+
 ## Whether it only keeps items.
 func is_storage() -> bool:
 	return storage_capacity > 0 or not supply_capacity.is_empty()
@@ -231,6 +247,6 @@ func is_storage() -> bool:
 
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
-	if power_output_kw > 0 or acts() or only_at_night or is_garage():
+	if power_output_kw > 0 or acts() or only_at_night or is_garage() or is_sensor():
 		return true
 	return recipe != null or is_drill() or is_gatherer() or is_storage() or is_research_station

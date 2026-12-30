@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update4_Kitchen_and_Smart/filter_splitter.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"filter_splitter"
+display_name = "Filter Splitter"
+description = "Sends the items you choose to one exit, and everything else to the others. Click it to choose."
+category = 1
+footprint = Vector2i(1, 1)
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 5,
+&"circuit": 2
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+solid = false
+frame_count = 4
+splitter_capacity = 4
+splitter_seconds = 0.25
+filter_slots = 3
