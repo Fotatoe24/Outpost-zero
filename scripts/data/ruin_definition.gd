@@ -18,6 +18,8 @@ enum Kind { TRUCK, FACTORY, TOWER }
 ## Tiles around it that become explored.
 @export var reveal_radius: int = 0
 @export var sprite: Texture2D
+## Small ones hold no logs or notes, and have a smaller sign on the map.
+@export var is_small: bool = false
 
 @export_group("After the ending")
 ## Where smoke comes from at night, in pixels of the sprite.

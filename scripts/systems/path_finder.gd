@@ -10,21 +10,30 @@ const ENCLOSED_TILES := 150
 var _buildings: BuildingData
 var _gatherables: GatherableData
 var _ruins: RuinData
+var _props: PropData
 ## Only while looking for the way of an enemy: tiles it avoids.
 var _avoided: Dictionary[Vector2i, bool] = {}
 var _is_for_enemy: bool = false
 
 
-func _init(buildings: BuildingData, gatherables: GatherableData, ruins: RuinData) -> void:
+func _init(buildings: BuildingData, gatherables: GatherableData, ruins: RuinData, props: PropData) -> void:
 	_buildings = buildings
 	_gatherables = gatherables
 	_ruins = ruins
+	_props = props
 
 
 ## Whether something solid is on a tile. Gates open for people.
 func is_solid(tile: Vector2i) -> bool:
 	var building: PlacedBuilding = _buildings.get_at(tile)
-	return _gatherables.is_blocked(tile) or _ruins.get_at(tile) != null or (building != null and building.definition.solid and not building.definition.is_gate)
+	if _gatherables.is_blocked(tile) or _ruins.get_at(tile) != null or _props.get_at(tile) != null:
+		return true
+	return building != null and building.definition.solid and not building.definition.is_gate
+
+
+## Whether people are faster on a tile. Roads don't help below buildings.
+func is_on_road(tile: Vector2i) -> bool:
+	return _buildings.world_data.has_road(tile) and _buildings.get_at(tile) == null
 
 
 ## Whether someone can stand there.

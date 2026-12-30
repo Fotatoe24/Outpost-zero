@@ -29,6 +29,8 @@ const GATHERABLE_CHANCE := 43
 ## Which script made a world. Written to saves.
 const HANDMADE := 1
 const GENERATED := 2
+## Like GENERATED, with roads, houses and everything else of WorldDressing.
+const DRESSED := 3
 
 ## The world that all games had. This seed was picked for having plenty of
 ## everything near the start.
@@ -58,6 +60,9 @@ var start_tile: Vector2i = START_TILE
 var patches: Dictionary[Rect2i, int] = {}
 ## First tile -> ruin that stands there in a new game.
 var ruins: Dictionary[Vector2i, RuinDefinition] = {}
+## First tile -> index into PropCatalog, and variant: 1 for turned ones, or how
+## damaged a fence is. Only new worlds have any.
+var props: Dictionary[Vector2i, Vector2i] = {}
 
 # Only for this kind of world:
 
@@ -123,20 +128,22 @@ static func read(saved: Variant, current: WorldData) -> WorldData:
 	for side: int in [int(saved["width"]), int(saved["height"])]:
 		if side < MIN_SIDE or side > MAX_SIDE or side % Grid.CHUNK_SIZE != 0:
 			return null
-	if saved["generator"] != HANDMADE and saved["generator"] != GENERATED:
+	if saved["generator"] < HANDMADE or saved["generator"] > DRESSED:
 		return null
 	if saved["seed"] < 0 or saved["seed"] > MAX_SEED:
 		return null
 	var saved_size := Vector2i(int(saved["width"]), int(saved["height"]))
 	var saved_seed := int(saved["seed"])
-	var is_generated: bool = saved["generator"] == GENERATED
-	if saved_size == current.size and saved_seed == current.world_seed and is_generated == current.is_generated():
+	var saved_generator := int(saved["generator"])
+	if saved_size == current.size and saved_seed == current.world_seed and saved_generator == current.generator:
 		return current
-	return GeneratedWorld.new(saved_size, saved_seed) if is_generated else WorldData.new(saved_size, saved_seed)
+	if saved_generator == HANDMADE:
+		return WorldData.new(saved_size, saved_seed)
+	return GeneratedWorld.new(saved_size, saved_seed, saved_generator)
 
 
 func is_generated() -> bool:
-	return generator == GENERATED
+	return generator != HANDMADE
 
 
 func has_tile(tile: Vector2i) -> bool:
@@ -176,6 +183,25 @@ func get_gatherables_in(chunk: Vector2i) -> Dictionary[Vector2i, Vector2i]:
 		if gatherables.has(tile):
 			found[tile] = gatherables[tile]
 	return found
+
+
+## What is left of the roads in one chunk: tile -> column of the sheet, plus 16
+## for each step of damage.
+func get_roads_in(_chunk: Vector2i) -> Dictionary[Vector2i, int]:
+	return {}
+
+
+## What lies flat on the ground of one chunk: tile -> WorldDressing.Detail.
+func get_details_in(_chunk: Vector2i) -> Dictionary[Vector2i, int]:
+	return {}
+
+
+func has_road(_tile: Vector2i) -> bool:
+	return false
+
+
+func has_railway(_tile: Vector2i) -> bool:
+	return false
 
 
 ## The deposit covering a whole footprint, or null if any tile differs.

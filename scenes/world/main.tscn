@@ -49,6 +49,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/worker_assigner.tscn" id="45"]
 [ext_resource type="Script" path="res://scripts/entities/enemy_manager.gd" id="46"]
 [ext_resource type="Script" path="res://scripts/entities/combat_view.gd" id="47"]
+[ext_resource type="Script" path="res://scripts/systems/prop_manager.gd" id="48"]
 
 [sub_resource type="ShaderMaterial" id="weather"]
 shader = ExtResource("38")
@@ -121,6 +122,12 @@ script = ExtResource("27")
 runner = NodePath("../SimulationRunner")
 view_parent = NodePath("../Entities")
 
+[node name="PropManager" type="Node" parent="." node_paths=PackedStringArray("runner", "world_manager", "view_parent")]
+script = ExtResource("48")
+runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
+view_parent = NodePath("../Entities")
+
 [node name="WorkerManager" type="Node" parent="." node_paths=PackedStringArray("runner", "view_parent")]
 script = ExtResource("43")
 runner = NodePath("../SimulationRunner")
@@ -145,7 +152,7 @@ script = ExtResource("33")
 runner = NodePath("../SimulationRunner")
 world_manager = NodePath("../WorldManager")
 
-[node name="ActionEffects" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player", "placer", "survival_panel", "world_manager", "gatherable_manager", "ruin_manager")]
+[node name="ActionEffects" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player", "placer", "survival_panel", "world_manager", "gatherable_manager", "ruin_manager", "prop_manager")]
 script = ExtResource("32")
 runner = NodePath("../SimulationRunner")
 player = NodePath("../Entities/Player")
@@ -154,6 +161,7 @@ survival_panel = NodePath("../Interface/SurvivalPanel")
 world_manager = NodePath("../WorldManager")
 gatherable_manager = NodePath("../GatherableManager")
 ruin_manager = NodePath("../RuinManager")
+prop_manager = NodePath("../PropManager")
 
 [node name="WeatherView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "shimmer")]
 material = SubResource("weather")

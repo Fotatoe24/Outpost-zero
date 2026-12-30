@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RuinDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ruin_house.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_wood"
+id = &"house"
+display_name = "Ruined house"
+is_small = true
+items = Dictionary[StringName, int]({
+&"food": 1,
+&"wood": 3,
+&"scrap": 2
+})
+sprite = ExtResource("2")

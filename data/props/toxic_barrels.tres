@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barrels_toxic.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"mine"
+hit_effect = &"fx_spark"
+id = &"toxic_barrels"
+display_name = "Toxic barrels"
+sprite = ExtResource("2")
+map_color = Color(0.7216, 0.7882, 0.2471, 1)
+seconds = 4.0
+items = Dictionary[StringName, int]({
+&"scrap": 3
+})
+harm_radius = 1.5
+harm = 2.0
+yard_share = 5

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tires.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
+id = &"tires"
+display_name = "Tires"
+sprite = ExtResource("2")
+seconds = 2.0
+items = Dictionary[StringName, int]({
+&"scrap": 1
+})
+roadside_share = 8
+yard_share = 8

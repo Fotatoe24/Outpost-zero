@@ -15,6 +15,8 @@ signal supply_used(item: ItemDefinition)
 signal item_consumed(item: ItemDefinition)
 signal item_gathered(item_id: StringName)
 signal ruin_searched(ruin: RuinData.Ruin)
+## The prop is still there while this is emitted.
+signal prop_dismantled(prop: PropData.Prop)
 ## Someone answered the Beacon. Only the first time.
 signal help_called
 ## The player set out for another shelter. Time then passes quickly.
@@ -42,6 +44,7 @@ var player_settings: PlayerSettings = load("res://data/player.tres")
 var gatherables: GatherableData
 var gathering: Gathering
 var ruins: RuinData
+var props: PropData
 var exploration := Exploration.new()
 var exploration_settings: ExplorationSettings = load("res://data/exploration.tres")
 var markers := MapMarkers.new()
@@ -105,12 +108,14 @@ func _init(p_world_data: WorldData) -> void:
 	player_position = Vector2(world_data.start_tile) + Vector2(0.5, 0.5)
 	gatherables = GatherableData.new(world_data)
 	ruins = RuinData.new(world_data)
+	props = PropData.new(world_data)
 	buildings.world_data = world_data
 	exploration.map_size = world_data.size
 	gathering = Gathering.new(
-		gatherables, world_data, buildings, player_inventory, ruins, exploration_settings.search_seconds
+		gatherables, world_data, buildings, player_inventory, ruins, props, exploration_settings.search_seconds
 	)
 	gathering.ruin_searched.connect(_on_ruin_searched)
+	gathering.prop_dismantled.connect(_on_prop_dismantled)
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
 	buildings.building_rotated.connect(_on_building_changed)
@@ -118,8 +123,9 @@ func _init(p_world_data: WorldData) -> void:
 	research.changed.connect(_on_research_changed)
 	research.finished.connect(_on_research_finished)
 	weather.changed.connect(_on_weather_changed)
-	path_finder = PathFinder.new(buildings, gatherables, ruins)
+	path_finder = PathFinder.new(buildings, gatherables, ruins, props)
 	workers = Workers.new(buildings, machines, player_inventory, clock, path_finder)
+	workers.road_speed = player_settings.road_speed
 	workers.arrived.connect(func(_worker: Worker) -> void: progress.add(ObjectiveProgress.WORKER_ARRIVED))
 	workers.changed.connect(_on_workers_changed)
 	workers.speed_changed.connect(_on_worker_speed_changed)
@@ -181,9 +187,12 @@ func tick() -> void:
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 		item_gathered.emit(gathered)
 	gatherables.tick(buildings, _is_anyone_on)
+	# Toxic barrels hurt whoever is too near.
+	var harmful: PropData.Prop = props.get_harmful_at(player_position)
 	survival.tick(
 		clock.is_night() or weather.is_cold(), _is_warm(), is_sleeping,
-		region.water_rate * weather.get_water_rate(), region.warmth_rate * weather.get_warmth_rate()
+		region.water_rate * weather.get_water_rate(), region.warmth_rate * weather.get_warmth_rate(),
+		harmful.definition.harm if harmful != null else 0.0
 	)
 	_use_supplies()
 	_count_hands_free()
@@ -207,7 +216,9 @@ func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	if not buildings.can_place(definition, tile):
 		return false
 	for covered: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, definition.footprint)):
-		if gatherables.is_blocked(covered) or ruins.get_at(covered) != null or not exploration.is_explored(covered):
+		if gatherables.is_blocked(covered) or ruins.get_at(covered) != null or props.get_at(covered) != null:
+			return false
+		if not exploration.is_explored(covered):
 			return false
 	return not definition.is_drill() or world_data.get_deposit_under(Rect2i(tile, definition.footprint)) != null
 
@@ -459,6 +470,12 @@ func get_region() -> RegionDefinition:
 	return world_data.get_region(Vector2i(player_position.floor()).clamp(Vector2i.ZERO, world_data.size - Vector2i.ONE))
 
 
+## How fast the player walks compared to normal.
+func get_walk_speed() -> float:
+	var is_on_road: bool = path_finder.is_on_road(Vector2i(player_position.floor()))
+	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0)
+
+
 ## Null if the generator has no fuel.
 func get_power_network(generator: MachineState) -> PowerSolver.Network:
 	return _power.get_network(generator)
@@ -514,6 +531,7 @@ func to_dictionary() -> Dictionary:
 	saved["gatherables"] = gatherables.to_array()
 	saved["changed_gatherables"] = gatherables.get_changed()
 	saved["ruins"] = ruins.to_array()
+	saved["removed_props"] = props.to_array()
 	saved["explored"] = exploration.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
@@ -569,6 +587,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	gatherables.copy_from(loaded.gatherables)
 	gathering.reset()
 	ruins.copy_from(loaded.ruins)
+	props.copy_from(loaded.props)
 	exploration.copy_from(loaded.exploration)
 	_seen_from = Vector2i(-1, -1)
 	clock.ticks = loaded.clock.ticks
@@ -598,6 +617,7 @@ func _change_world(new_world: WorldData) -> void:
 	gathering.world_data = new_world
 	gatherables.change_world(new_world)
 	ruins.change_world(new_world)
+	props.change_world(new_world)
 	world_changed.emit()
 
 
@@ -612,6 +632,8 @@ func _read(saved: Dictionary) -> bool:
 	if not gatherables.read(saved.get("gatherables")) or not buildings.load_dictionary(saved):
 		return false
 	if not ruins.read(saved.get("ruins"), world_data, buildings, story.settings.last_tower) or not saved.has("explored"):
+		return false
+	if not props.read(saved.get("removed_props"), buildings):
 		return false
 	if is_older and saved["missing_gatherables"] == null:
 		_leave_out_new_gatherables()
@@ -817,6 +839,8 @@ func _add_last_tower() -> void:
 		var is_free: bool = Grid.get_footprint_tiles(Rect2i(tile, settings.last_tower.footprint).grow(1)).all(
 			func(near: Vector2i) -> bool:
 				if buildings.get_at(near) != null or ruins.get_at(near) != null:
+					return false
+				if props.get_at(near) != null or world_data.has_road(near):
 					return false
 				return gatherables.find_in_layout(near) == null and world_data.get_deposit_index(near) < 0
 		)
@@ -1079,11 +1103,21 @@ func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
 	progress.add(ObjectiveProgress.SEARCHED_RUIN)
 	if ruin.is_added:
 		story.find_last_log()
-	else:
+	elif not ruin.definition.is_small:
 		story.search_ruin(ruin.definition.kind, _get_logs_per_ruin())
 	if ruin.definition.kind == RuinDefinition.Kind.TOWER:
 		story.happen(Story.TOWER_SEARCHED)
 	ruin_searched.emit(ruin)
+
+
+## Its items count as gathered.
+func _on_prop_dismantled(prop: PropData.Prop) -> void:
+	for item_id: StringName in prop.definition.items:
+		var amount: int = prop.definition.items[item_id]
+		player_inventory.add(item_id, amount)
+		progress.add(ObjectiveProgress.get_gathered_key(item_id), amount)
+	prop_dismantled.emit(prop)
+	props.remove(prop)
 
 
 func _on_building_added(building: PlacedBuilding) -> void:

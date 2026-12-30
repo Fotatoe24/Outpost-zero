@@ -7,6 +7,7 @@ extends Control
 signal clicked(tile: Vector2i, spot: Spot)
 signal right_clicked(tile: Vector2i, spot: Spot)
 
+const SMALL_RUIN_SCALE := 0.6
 const ZOOM_STEP := 1.25
 ## Pixels the mouse can move in a click before it is a drag.
 const DRAG_START := 5.0
@@ -17,6 +18,8 @@ class Spot:
 	var kind: MapMarker.Kind
 	var name: String
 	var area: Rect2i
+	## Of its sign, compared to others.
+	var scale: float = 1.0
 	var icon: Texture2D
 	## Only for shelters and markers.
 	var shelter: PlacedBuilding
@@ -153,7 +156,7 @@ func _draw() -> void:
 	draw_polyline(corners, Color(UiColors.DIM, 0.5), 1.0)
 	for spot: Spot in _get_spots():
 		var center: Vector2 = grid_to_view(spot.get_center())
-		MapMarker.draw_on(self, spot.kind, center, _get_marker_side(), spot.icon)
+		MapMarker.draw_on(self, spot.kind, center, _get_marker_side() * spot.scale, spot.icon)
 		if shows_names and spot.marker != null:
 			_draw_name(spot.name, center + Vector2(_get_marker_side() / 2.0 + 3.0, 0.0))
 	MapMarker.draw_on(self, MapMarker.Kind.PLAYER, grid_to_view(runner.simulation.player_position), _get_marker_side())
@@ -178,10 +181,11 @@ func _get_spots() -> Array[Spot]:
 			_add_spot(spots, kind, deposit.display_name, patch).icon = ItemCatalog.find(deposit.item_id).icon
 	for ruin: RuinData.Ruin in simulation.ruins.get_all():
 		if _is_shown(ruin.get_footprint()) and simulation.exploration.is_any_explored(ruin.get_footprint()):
-			if ruin.is_searched:
-				_add_spot(spots, MapMarker.Kind.SEARCHED_RUIN, "%s (searched)" % ruin.definition.display_name, ruin.get_footprint())
-			else:
-				_add_spot(spots, MapMarker.Kind.RUIN, ruin.definition.display_name, ruin.get_footprint())
+			var kind: MapMarker.Kind = MapMarker.Kind.SEARCHED_RUIN if ruin.is_searched else MapMarker.Kind.RUIN
+			var text: String = "%s (searched)" if ruin.is_searched else "%s"
+			var spot: Spot = _add_spot(spots, kind, text % ruin.definition.display_name, ruin.get_footprint())
+			if ruin.definition.is_small:
+				spot.scale = SMALL_RUIN_SCALE
 	for shelter: PlacedBuilding in simulation.get_shelters():
 		if _is_shown(shelter.get_footprint()):
 			_add_spot(spots, MapMarker.Kind.SHELTER, shelter.definition.display_name, shelter.get_footprint()).shelter = shelter

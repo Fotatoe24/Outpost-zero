@@ -7,6 +7,7 @@ script = ExtResource("1")
 starting_items = Dictionary[StringName, int]({})
 reach = 3.0
 gather_reach = 1.0
+road_speed = 1.2
 travel_reach = 3.0
 travel_seconds = 60.0
 travel_speed = 120

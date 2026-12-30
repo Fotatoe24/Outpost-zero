@@ -28,6 +28,7 @@ func _run() -> void:
 	_test_hauler()
 	_test_hauler_times()
 	_test_ways()
+	_test_roads()
 	_test_removals()
 	_test_far_away()
 	_test_nothing_lost()
@@ -394,6 +395,36 @@ func _test_ways() -> void:
 		if not is_found or not PathFinder.is_beside(tile, goal):
 			_expect(false, "a way from %s to %s" % [from, goal.position])
 	print("Longest search: %.1f ms" % (longest / 1000.0))
+
+
+## A Hauler between a yard and the road, around the fence and everything in it.
+func _test_roads() -> void:
+	for world_seed: int in [1, 2, 3]:
+		var world: GeneratedWorld = GeneratedWorld.create(world_seed)
+		var simulation := Simulation.new(world)
+		simulation.workers.turn_on()
+		simulation.free_building = true
+		var yard: Rect2i = world.dressing.yards[0]
+		simulation.exploration.reveal(yard.get_center(), 60)
+		var worker: Worker = _add_worker(simulation, yard.position - Vector2i(6, 6))
+		var from: MachineState = _place(simulation, &"storage", yard.get_center())
+		var to: MachineState = _place(simulation, &"storage", yard.end + Vector2i(6, 6))
+		from.input.add(&"coal", 12)
+		simulation.workers.assign(worker, _job(&"hauler"), [from.building.id, to.building.id], &"coal")
+		var is_free: bool = true
+		var fastest: Array[float] = [0.0, 0.0]
+		for index: int in 2400:
+			var before: Vector2 = worker.position
+			var is_on_road: bool = simulation.path_finder.is_on_road(worker.get_tile())
+			_keep_fed(simulation)
+			_tick(simulation, 1)
+			is_free = is_free and (worker.at != Worker.NOWHERE or not simulation.is_solid(worker.get_tile()))
+			fastest[int(is_on_road)] = maxf(fastest[int(is_on_road)], worker.position.distance_to(before))
+			if to.input.get_total() == 12:
+				break
+		_expect(to.input.get_total() == 12 and is_free, "seed %d: a Hauler brings 12 out of a yard, around everything" % world_seed)
+		if fastest[1] > 0.0:
+			_expect(is_equal_approx(fastest[1], 1.2 * fastest[0]), "and is 20% faster on the road")
 
 
 func _test_removals() -> void:

@@ -1,9 +1,10 @@
 class_name Gathering
 extends RefCounted
 ## The player gathering by hand, from the nearest tree, rock or scrap pile, or
-## else from a deposit. Also searches ruins.
+## else from a deposit. Also searches ruins and dismantles props.
 
 signal ruin_searched(ruin: RuinData.Ruin)
+signal prop_dismantled(prop: PropData.Prop)
 
 const NO_TILE := Vector2i(-1, -1)
 
@@ -24,19 +25,21 @@ var _gatherables: GatherableData
 var _buildings: BuildingData
 var _inventory: Inventory
 var _ruins: RuinData
+var _props: PropData
 ## Ticks to search a ruin.
 var _search_duration: int
 
 
 func _init(
 	gatherables: GatherableData, p_world_data: WorldData, buildings: BuildingData, inventory: Inventory,
-	ruins: RuinData, search_seconds: float
+	ruins: RuinData, props: PropData, search_seconds: float
 ) -> void:
 	_gatherables = gatherables
 	world_data = p_world_data
 	_buildings = buildings
 	_inventory = inventory
 	_ruins = ruins
+	_props = props
 	_search_duration = maxi(1, roundi(search_seconds * Simulation.TICKS_PER_SECOND))
 
 
@@ -59,6 +62,17 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 			progress = 0.0
 			ruin_searched.emit(_ruins.get_at(target))
 		return &""
+	var prop: PropData.Prop = _props.get_at(target)
+	if prop != null:
+		duration = maxi(1, roundi(prop.definition.seconds * Simulation.TICKS_PER_SECOND))
+		progress += speed
+		if progress >= duration:
+			progress = 0.0
+			prop_dismantled.emit(prop)
+			# It is gone now.
+			target = _find_target(position, reach)
+			is_busy = target != NO_TILE
+		return &""
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
 	var deposit: DepositDefinition = world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
 	var seconds: float = gatherable.definition.seconds_per_item if gatherable != null else deposit.hand_seconds
@@ -79,11 +93,27 @@ func get_target_ruin() -> RuinData.Ruin:
 	return _ruins.get_at(target)
 
 
+## Null if the target isn't a prop.
+func get_target_prop() -> PropData.Prop:
+	return _props.get_at(target)
+
+
+## All tiles of the target.
+func get_target_footprint() -> Rect2i:
+	if get_target_ruin() != null:
+		return get_target_ruin().get_footprint()
+	if get_target_prop() != null:
+		return get_target_prop().get_footprint()
+	return Rect2i(target, Vector2i.ONE)
+
+
 ## How what is on a tile looks when it is gathered. Null if nothing is there.
 func get_target_definition(tile: Vector2i) -> GatherTargetDefinition:
 	var ruin: RuinData.Ruin = _ruins.get_at(tile)
 	if ruin != null:
 		return ruin.definition
+	if _props.get_at(tile) != null:
+		return _props.get_at(tile).definition
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(tile)
 	if gatherable != null:
 		return gatherable.definition
@@ -105,7 +135,7 @@ func _can_gather(tile: Vector2i, position: Vector2, reach: float) -> bool:
 
 ## Whether there is something on a tile, rather than in the ground.
 func _is_object(tile: Vector2i) -> bool:
-	return _gatherables.is_blocked(tile) or _ruins.can_search(tile)
+	return _gatherables.is_blocked(tile) or _ruins.can_search(tile) or _props.get_at(tile) != null
 
 
 func _is_open_deposit(tile: Vector2i) -> bool:

@@ -5,6 +5,8 @@ extends Node
 
 const UNEXPLORED_COLOR := Color("0f1115")
 const BUILDING_COLOR := Color("d8d2c4")
+const ROAD_COLOR := Color("2b2d33")
+const RAIL_COLOR := Color("a8895f")
 const BELT_COLOR := Color("938d82")
 
 @export var runner: SimulationRunner
@@ -18,6 +20,7 @@ func _ready() -> void:
 	simulation.exploration.replaced.connect(_draw_all)
 	simulation.buildings.building_added.connect(_on_building_changed)
 	simulation.buildings.building_removed.connect(_on_building_changed)
+	simulation.props.removed.connect(func(prop: PropData.Prop) -> void: _redraw(prop.get_footprint()))
 	_draw_all()
 
 
@@ -50,8 +53,19 @@ func _get_color(tile: Vector2i) -> Color:
 	var deposit: int = simulation.world_data.get_deposit_index(tile)
 	if deposit >= 0:
 		return DepositCatalog.get_all()[deposit].map_color
+	var prop: PropData.Prop = simulation.props.get_at(tile)
+	if prop != null:
+		return prop.definition.map_color
+	if simulation.world_data.has_railway(tile):
+		return RAIL_COLOR
+	if simulation.world_data.has_road(tile):
+		return ROAD_COLOR
 	return simulation.world_data.get_region(tile).map_color
 
 
 func _on_building_changed(building: PlacedBuilding) -> void:
-	_draw_tiles(Grid.get_footprint_tiles(building.get_footprint()).filter(runner.simulation.exploration.is_explored))
+	_redraw(building.get_footprint())
+
+
+func _redraw(footprint: Rect2i) -> void:
+	_draw_tiles(Grid.get_footprint_tiles(footprint).filter(runner.simulation.exploration.is_explored))

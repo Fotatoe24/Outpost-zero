@@ -33,6 +33,7 @@ func setup(runner: SimulationRunner) -> void:
 	_runner = runner
 	_runner.simulation.item_gathered.connect(_on_item_gathered.unbind(1))
 	_runner.simulation.ruin_searched.connect(_on_ruin_searched)
+	_runner.simulation.prop_dismantled.connect(_on_item_gathered.unbind(1))
 
 
 ## Call once per physics frame. `direction` is where the player walks, or zero.
@@ -45,7 +46,7 @@ func animate(direction: Vector2, delta: float) -> void:
 		_action = &""
 		_stop_swinging()
 		_face(direction)
-		_walk_time += delta * _runner.simulation.research.walk_speed
+		_walk_time += delta * _runner.simulation.get_walk_speed()
 		_show_time(&"walk", _walk_time)
 		_idle_time = 0.0
 		return
@@ -110,8 +111,7 @@ func _swing_tool() -> void:
 	var tile: Vector2i = gathering.target
 	var definition: GatherTargetDefinition = gathering.get_target_definition(tile)
 	var ruin: RuinData.Ruin = gathering.get_target_ruin()
-	var footprint: Rect2i = ruin.get_footprint() if ruin != null else Rect2i(tile, Vector2i.ONE)
-	_face_point(Grid.get_footprint_center(footprint))
+	_face_point(Grid.get_footprint_center(gathering.get_target_footprint()))
 
 	# Searching a ruin is never faster than normal.
 	var per_tick: float = 1.0 if ruin != null else gathering.speed

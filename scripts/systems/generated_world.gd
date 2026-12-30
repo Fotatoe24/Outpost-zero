@@ -26,7 +26,14 @@ class Chunk:
 	var deposits := PackedByteArray()
 	## Tile -> index into GatherableCatalog, and sprite variant.
 	var gatherables: Dictionary[Vector2i, Vector2i] = {}
+	## Tile -> column of the sheet, plus 16 for each step of damage.
+	var roads: Dictionary[Vector2i, int] = {}
+	## Tile -> WorldDressing.Detail.
+	var details: Dictionary[Vector2i, int] = {}
 
+
+## Null in worlds from before version 24 of the save format, which have no roads.
+var dressing: WorldDressing
 
 var _settings: WorldSettings
 var _chunks: Dictionary[Vector2i, Chunk] = {}
@@ -51,6 +58,11 @@ static func create(p_seed: int) -> GeneratedWorld:
 	return GeneratedWorld.new((load("res://data/world.tres") as WorldSettings).size, p_seed)
 
 
+func _init(p_size: Vector2i, p_seed: int, p_generator: int = DRESSED) -> void:
+	generator = p_generator
+	super(p_size, p_seed)
+
+
 static func get_random_seed() -> int:
 	return randi_range(0, MAX_NEW_SEED)
 
@@ -71,8 +83,23 @@ func get_gatherables_in(chunk: Vector2i) -> Dictionary[Vector2i, Vector2i]:
 	return _get_chunk(chunk).gatherables
 
 
+func get_roads_in(chunk: Vector2i) -> Dictionary[Vector2i, int]:
+	return _get_chunk(chunk).roads
+
+
+func get_details_in(chunk: Vector2i) -> Dictionary[Vector2i, int]:
+	return _get_chunk(chunk).details
+
+
+func has_road(tile: Vector2i) -> bool:
+	return has_tile(tile) and _get_chunk(Grid.tile_to_chunk(tile)).roads.has(tile)
+
+
+func has_railway(tile: Vector2i) -> bool:
+	return dressing != null and dressing.has_railway(tile)
+
+
 func _generate() -> void:
-	generator = GENERATED
 	start_tile = size / 2
 	_settings = load("res://data/world.tres")
 	var random := RandomNumberGenerator.new()
@@ -88,6 +115,12 @@ func _generate() -> void:
 	for tile: Vector2i in ruins:
 		_clear_areas.append(Rect2i(tile, ruins[tile].footprint).grow(_settings.place_clearance))
 	_count_plant_chances()
+	if generator == DRESSED:
+		dressing = WorldDressing.new(self, _ash_index)
+		props = dressing.props
+		var house: RuinDefinition = (load("res://data/dressing.tres") as DressingSettings).house
+		for tile: Vector2i in dressing.houses:
+			ruins[tile] = house
 
 
 func _plan_regions(random: RandomNumberGenerator) -> void:
@@ -331,6 +364,8 @@ func _create_chunk(chunk: Vector2i) -> Chunk:
 		var from: int = (y + 1) * around.size.x + 1
 		created.regions.append_array(regions.slice(from, from + Grid.CHUNK_SIZE))
 	_grow_plants(created, around, regions)
+	if dressing != null:
+		dressing.pave(created, around, regions)
 	return created
 
 
@@ -381,6 +416,8 @@ func _grow_plants(created: Chunk, around: Rect2i, regions: PackedByteArray) -> v
 			if wishes[index + width - 1] > wish or wishes[index + width] > wish or wishes[index + width + 1] > wish:
 				continue
 			var tile: Vector2i = around.position + Vector2i(x, y)
+			if dressing != null and not dressing.is_overgrown(tile):
+				continue
 			created.gatherables[tile] = _choose_plant(tile, regions[index], totals[regions[index]])
 
 

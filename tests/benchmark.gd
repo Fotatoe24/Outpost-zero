@@ -3,6 +3,7 @@ extends SceneTree
 ## in loaded chunks and most of it on the screen, and then with 40 enemies. Not a test, because the numbers
 ## depend on the computer. Needs a window:
 ## godot --path . -s res://tests/benchmark.gd
+## With a seed after --, it runs in that new world, with its roads and props.
 
 const MACHINES := 300
 const BELTS := 500
@@ -26,7 +27,11 @@ func _run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(1920, 1080)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	_main = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.is_empty():
+		_main = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
+	else:
+		_main = MainMenu.create_game(GeneratedWorld.create(int(args[0])))
 	root.add_child(_main)
 	_runner = _main.get_node("SimulationRunner")
 	_simulation = _runner.simulation
@@ -61,7 +66,7 @@ func _run() -> void:
 ## Woods, stones and deposits don't matter, so everything is placed directly.
 func _build() -> void:
 	var data: BuildingData = _simulation.buildings
-	var center: Vector2i = WorldData.START_TILE
+	var center: Vector2i = _simulation.world_data.start_tile
 	_simulation.exploration.reveal(center, 200)
 	_simulation.free_building = true
 	var ids: Array[StringName] = [&"smelter", &"assembler", &"generator", &"smelter", &"water_purifier", &"workbench", &"storage"]

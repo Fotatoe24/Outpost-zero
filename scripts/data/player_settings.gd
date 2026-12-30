@@ -8,6 +8,8 @@ extends Resource
 @export var reach: float = 3.0
 ## How far away things can be gathered, in tiles.
 @export var gather_reach: float = 1.0
+## How fast people are on roads, compared to normal.
+@export var road_speed: float = 1.2
 ## How near a shelter must be to travel to another one, in tiles.
 @export var travel_reach: float = 3.0
 ## Game seconds that travelling 100 tiles takes, and how fast they pass.

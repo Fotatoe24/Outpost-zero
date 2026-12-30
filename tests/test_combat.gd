@@ -30,6 +30,7 @@ func _run() -> void:
 	_test_light()
 	_test_workers()
 	_test_far_away()
+	_test_world_with_roads()
 	_test_gun_turret()
 	_test_shock_turret()
 	_test_floodlight()
@@ -387,6 +388,32 @@ func _test_far_away() -> void:
 	_expect(_run_until(simulation, func() -> bool: return smelter.building.is_broken(), 900), "an attack 150 tiles from the player breaks a smelter")
 
 
+## Props are in the way everywhere, but attacks still come from every side, and
+## leave the props alone.
+func _test_world_with_roads() -> void:
+	for world_seed: int in [1, 2, 3]:
+		var world: GeneratedWorld = GeneratedWorld.create(world_seed)
+		# At the start, and in the middle of a yard.
+		for place: Vector2i in [world.start_tile, world.dressing.yards[0].get_center()]:
+			for side: String in Combat.SIDES:
+				var simulation := Simulation.new(world)
+				simulation.combat.set_difficulty(&"normal")
+				simulation.free_building = true
+				simulation.exploration.reveal(place, 60)
+				var smelter: MachineState = null
+				for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(place, Vector2i.ONE).grow(4)):
+					if smelter == null and simulation.can_place(BuildingCatalog.find(&"smelter"), tile):
+						smelter = _place(simulation, &"smelter", tile)
+				simulation.combat.send_group(side, smelter.building, 0.3)
+				var mites: Array[Enemy] = simulation.combat.enemies.duplicate()
+				var is_free: Array[bool] = [true]
+				var has_come: bool = _run_until(simulation, func() -> bool:
+					for mite: Enemy in mites:
+						is_free[0] = is_free[0] and simulation.props.get_at(mite.get_tile()) == null
+					return smelter.building.is_broken(), 1100)
+				_expect(has_come and is_free[0] and simulation.props._removed.is_empty(), "seed %d, %s, from the %s: %d mites walk around everything and break the smelter" % [world_seed, place, side, mites.size()])
+
+
 func _test_gun_turret() -> void:
 	var simulation := _create()
 	var turret: MachineState = _place(simulation, &"gun_turret", Vector2i(60, 60))
@@ -704,9 +731,12 @@ func _test_saves() -> void:
 
 
 func _test_old_saves() -> void:
-	for save: String in ["save_v4", "save_v12", "save_v20_generated", "save_v22", "save_v22_generated"]:
+	for save: String in ["save_v4", "save_v12", "save_v20_generated", "save_v22", "save_v22_generated", "save_v23", "save_v23_generated"]:
 		var simulation := Simulation.new(WorldData.new())
 		_expect(SaveManager.load_game(simulation, "res://tests/data/%s.json" % save) == OK, "%s loads" % save)
+		if save.begins_with("save_v23"):
+			_expect(simulation.combat.difficulty.id == &"normal" and simulation.combat.damaged.size() == 1 and simulation.combat.enemies.size() == 6, "with its attack and damage")
+			continue
 		_expect(simulation.combat.difficulty.id == &"peaceful" and simulation.combat.damaged.values().is_empty(), "peaceful, and nothing is damaged")
 		if save.begins_with("save_v22"):
 			_expect(simulation.workers.get_all().size() == 1 and simulation.workers.get_all()[0].job != null, "with its worker and their job")

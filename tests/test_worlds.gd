@@ -10,10 +10,18 @@ const SEED_COUNT := 200
 ## What _get_fingerprint() gives for some seeds. Saves only hold the seed, so if
 ## these change, so do the worlds that people play in.
 const FINGERPRINTS: Dictionary[int, String] = {
+	1: "7417e803c1ac4534e0498c0b40ea540316b1e02f4b0b620f1edd20cff0b38e35",
+	2: "abe9c7b95f5ff824b9b5025322d206d98bf13483237366ff19a433a200b15a87",
+	3: "98d319e0a1f34d0037432c27e3a2075b8a4e4104310760ead3dd7acaec1120a9",
+}
+## The same for worlds from before there were roads, with generator 2.
+const BARE_FINGERPRINTS: Dictionary[int, String] = {
 	1: "82a290d653b84c37f12b500fe4573ed0804a32186a24e4f7dfba30fab3e2c9d9",
 	2: "e350bf2eeb57e8062755766bbd6422ab31b4ae9434fa164545597d29ea9eef07",
 	3: "e85ee500bdebb90e7bb070552c52dfc323ca16ed3f83e2b421595d874488dce7",
 }
+## Land within this many tiles of anything people left counts as not open.
+const NEAR_PEOPLE := 8
 const PATCH_SEED_COUNT := 50
 const PLANTS: Array[StringName] = [&"tree", &"rock", &"scrap_pile", &"berry_bush"]
 
@@ -34,6 +42,15 @@ class Report:
 	var far_area: float = 0.0
 	var near_rich: float = 0.0
 	var far_rich: float = 0.0
+	## How far the nearest road is from the start, and the share of ruins on one.
+	var road_distance: float = INF
+	var linked_ruins: float = 0.0
+	var open_land: float = 0.0
+	var solid_land: float = 0.0
+	## Share of road tiles that are broken or gone, in the ash and elsewhere.
+	var broken_in_ash: float = 0.0
+	var broken_elsewhere: float = 0.0
+	var counts: Dictionary[StringName, int] = {}
 
 
 var _failures: int = 0
@@ -57,6 +74,9 @@ func _run() -> void:
 		_test_order()
 		_test_same_forever()
 		_test_differences()
+		_test_dressing_rules()
+		_test_dismantling()
+		_test_bare_worlds()
 		_test_free_tile()
 		_test_saves()
 		await _test_in_game()
@@ -102,6 +122,27 @@ func _test_seeds() -> void:
 	_expect(far_rich > 2.0 * near_rich, "and more often rich: %d%% and %d%%" % [near_rich * 100.0, far_rich * 100.0])
 
 
+	_print_dressing()
+
+
+func _print_dressing() -> void:
+	var get_least := func(get_value: Callable) -> float: return -_get_most(func(report: Report) -> float: return -get_value.call(report))
+	var get_linked := func(report: Report) -> float: return report.linked_ruins
+	var get_open := func(report: Report) -> float: return report.open_land
+	_expect(_get_most(func(report: Report) -> float: return report.road_distance) <= 25.0, "a road within 25 tiles of the start")
+	_expect(get_least.call(get_linked) > 0.5, "roads link %d%% of the ruins, at least %d%%" % [_get_average(get_linked) * 100.0, get_least.call(get_linked) * 100.0])
+	_expect(absf(_get_average(get_open) - 0.6) < 0.06 and get_least.call(get_open) > 0.5, "%d%% to %d%% of the land is open, %d%% on average" % [get_least.call(get_open) * 100.0, _get_most(get_open) * 100.0, _get_average(get_open) * 100.0])
+	var in_ash: float = _get_average(func(report: Report) -> float: return report.broken_in_ash)
+	var elsewhere: float = _get_average(func(report: Report) -> float: return report.broken_elsewhere)
+	_expect(in_ash > 3.0 * elsewhere, "%d%% of the roads in the ash are broken, and %d%% of others" % [in_ash * 100.0, elsewhere * 100.0])
+	var ranges: Dictionary[StringName, String] = {}
+	for id: StringName in _reports[0].counts:
+		var get_count := func(report: Report) -> float: return report.counts[id]
+		ranges[id] = "%d-%d" % [get_least.call(get_count), _get_most(get_count)]
+		_expect(get_least.call(get_count) > 0, "every world has %s" % id) if id != &"water_tower" else null
+	print("      in each world: %s" % ranges)
+
+
 func _get_most(get_value: Callable) -> float:
 	return _reports.map(get_value).max()
 
@@ -140,7 +181,11 @@ func _examine(index_in_part: int) -> void:
 				report.problems.append("plants touch at %s" % tile)
 		if world.get_deposit_index(tile) >= 0:
 			report.problems.append("a plant on a deposit at %s" % tile)
+	_examine_props(world, tiles, plants, report)
 	for tile: Vector2i in world.ruins:
+		if world.ruins[tile].is_small:
+			_expect_free(world, tiles, Rect2i(tile, world.ruins[tile].footprint), report)
+			continue
 		report.distances[&"ruin"] = minf(report.distances.get(&"ruin", INF), tile.distance_to(world.start_tile))
 		report.ruin_count += 1
 		report.ash_ruins += int(world.get_region(tile).id == &"ash")
@@ -160,6 +205,86 @@ func _examine(index_in_part: int) -> void:
 	for tile: Vector2i in world.ruins:
 		if not _is_reached(tiles, width, Rect2i(tile, world.ruins[tile].footprint)):
 			report.problems.append("ruin at %s can't be reached" % tile)
+	for tile: Vector2i in world.props:
+		if not _is_reached(tiles, width, _get_prop_area(world, tile)):
+			report.problems.append("prop at %s can't be reached" % tile)
+
+
+func _get_prop_area(world: GeneratedWorld, tile: Vector2i) -> Rect2i:
+	var definition: PropDefinition = PropCatalog.get_all()[world.props[tile].x]
+	return Rect2i(tile, definition.get_footprint(definition.can_turn() and world.props[tile].y == 1))
+
+
+## Marks an area as solid.
+func _expect_free(world: GeneratedWorld, tiles: PackedByteArray, area: Rect2i, report: Report) -> void:
+	for tile: Vector2i in Grid.get_footprint_tiles(area):
+		var index: int = tile.y * world.size.x + tile.x
+		if not world.has_tile(tile) or tiles[index] == 1 or world.get_deposit_index(tile) >= 0 or world.has_railway(tile):
+			report.problems.append("something else at %s" % tile)
+			return
+		tiles[index] = 1
+
+
+func _examine_props(world: GeneratedWorld, tiles: PackedByteArray, plants: Dictionary[Vector2i, Vector2i], report: Report) -> void:
+	var dressing: WorldDressing = world.dressing
+	var solid: int = 0
+	var areas: Array[Rect2i] = dressing.railways.duplicate()
+	for definition: PropDefinition in PropCatalog.get_all():
+		report.counts[definition.id] = 0
+	for tile: Vector2i in world.props:
+		var area: Rect2i = _get_prop_area(world, tile)
+		var definition: PropDefinition = PropCatalog.get_all()[world.props[tile].x]
+		_expect_free(world, tiles, area, report)
+		areas.append(area)
+		solid += area.get_area()
+		report.counts[definition.id] += 1
+		if area.grow(8).has_point(world.start_tile) or definition.harm > 0.0 and area.grow(30).has_point(world.start_tile):
+			report.problems.append("%s near the start at %s" % [definition.id, tile])
+		if definition.sheet_rows == 0:
+			for near: Vector2i in Grid.get_footprint_tiles(area.grow(1)):
+				if world.props.has(near) and near != tile:
+					report.problems.append("%s at %s touches something" % [definition.id, tile])
+	for tile: Vector2i in dressing.houses:
+		areas.append(Rect2i(tile, Vector2i(2, 2)))
+	report.counts[&"houses"] = dressing.houses.size()
+	report.counts[&"yards"] = dressing.yards.size()
+	report.counts[&"railways"] = dressing.railways.size()
+	report.solid_land = float(solid) / tiles.size()
+	# Broken ones count, those that are gone don't.
+	var planned: Array[int] = [0, 0]
+	var broken: Array[int] = [0, 0]
+	for y: int in world.size.y / Grid.CHUNK_SIZE:
+		for x: int in world.size.x / Grid.CHUNK_SIZE:
+			var chunk := Vector2i(x, y)
+			var paved: Dictionary[Vector2i, int] = world.get_roads_in(chunk)
+			for tile: Vector2i in Grid.get_footprint_tiles(Grid.get_chunk_area(chunk)) if not paved.is_empty() else ([] as Array[Vector2i]):
+				if dressing.was_road(tile):
+					var kind: int = int(world.get_region(tile).id == &"ash")
+					planned[kind] += 1
+					broken[kind] += int(paved.get(tile, 32) >= 32)
+					if plants.has(tile):
+						report.problems.append("a plant on the road at %s" % tile)
+	report.broken_elsewhere = float(broken[0]) / maxi(planned[0], 1)
+	report.broken_in_ash = float(broken[1]) / maxi(planned[1], 1)
+	for road: WorldDressing.Road in dressing.roads:
+		areas.append(road.area)
+		var last: Vector2i = road.area.end - Vector2i.ONE
+		report.road_distance = minf(report.road_distance, world.start_tile.distance_to(world.start_tile.clamp(road.area.position, last)))
+	var ruins: int = 0
+	for tile: Vector2i in world.ruins:
+		if not world.ruins[tile].is_small:
+			ruins += 1
+			var area := Rect2i(tile, world.ruins[tile].footprint)
+			report.linked_ruins += float(dressing.roads.any(func(road: WorldDressing.Road) -> bool: return PathFinder.get_gap(area, road.area) <= 4))
+	report.linked_ruins /= ruins
+	var near_people := PackedByteArray()
+	near_people.resize(tiles.size())
+	for area: Rect2i in areas:
+		var around: Rect2i = area.grow(NEAR_PEOPLE).intersection(Rect2i(Vector2i.ZERO, world.size))
+		for y: int in range(around.position.y, around.end.y):
+			for x: int in range(around.position.x, around.end.x):
+				near_people[y * world.size.x + x] = 1
+	report.open_land = float(near_people.count(0)) / tiles.size()
 
 
 func _examine_patches(world: GeneratedWorld, tiles: PackedByteArray, report: Report) -> void:
@@ -290,7 +415,8 @@ func _test_order() -> void:
 
 func _describe_chunk(world: GeneratedWorld, chunk: Vector2i) -> String:
 	var made: GeneratedWorld.Chunk = world._get_chunk(chunk)
-	return "%s %s %s" % [made.regions.hex_encode(), made.deposits.hex_encode(), made.gatherables]
+	var text: String = "%s %s %s" % [made.regions.hex_encode(), made.deposits.hex_encode(), made.gatherables]
+	return text if world.dressing == null else "%s %s %s" % [text, made.roads, made.details]
 
 
 ## All patches and ruins, and some chunks at the start and elsewhere.
@@ -298,6 +424,8 @@ func _get_fingerprint(world: GeneratedWorld) -> String:
 	var parts := PackedStringArray([str(world.patches)])
 	for tile: Vector2i in world.ruins:
 		parts.append("%s %s" % [tile, world.ruins[tile].id])
+	if world.dressing != null:
+		parts.append(str(world.props))
 	for chunk: Vector2i in [Vector2i(0, 0), Vector2i(7, 7), Vector2i(8, 8), Vector2i(9, 7), Vector2i(3, 12), Vector2i(15, 15)]:
 		parts.append(_describe_chunk(world, chunk))
 	return "\n".join(parts).sha256_text()
@@ -307,6 +435,134 @@ func _test_same_forever() -> void:
 	for world_seed: int in FINGERPRINTS:
 		var found: String = _get_fingerprint(GeneratedWorld.create(world_seed))
 		_expect(found == FINGERPRINTS[world_seed], "seed %d: the same world as ever (%s)" % [world_seed, found])
+	for world_seed: int in BARE_FINGERPRINTS:
+		var world := GeneratedWorld.new(Vector2i(512, 512), world_seed, WorldData.GENERATED)
+		_expect(_get_fingerprint(world) == BARE_FINGERPRINTS[world_seed] and world.props.is_empty(), "seed %d: and without roads for older saves" % world_seed)
+
+
+## What can be built on, how fast people are, and what hurts.
+func _test_dressing_rules() -> void:
+	var simulation := Simulation.new(GeneratedWorld.create(5))
+	var world: GeneratedWorld = simulation.world_data
+	simulation.free_building = true
+	simulation.exploration.reveal(world.start_tile, 512)
+	var storage: BuildingDefinition = BuildingCatalog.find(&"storage")
+	var road: Vector2i = Vector2i.ZERO
+	var decal: Vector2i = Vector2i.ZERO
+	var rail: Vector2i = Vector2i.ZERO
+	for y: int in 16:
+		for x: int in 16:
+			for tile: Vector2i in world.get_roads_in(Vector2i(x, y)):
+				if simulation.props.get_at(tile) == null:
+					road = tile
+			for tile: Vector2i in world.get_details_in(Vector2i(x, y)):
+				if world.has_railway(tile):
+					rail = tile
+				elif not world.has_road(tile):
+					decal = tile
+	for tile: Vector2i in [road, decal, rail]:
+		_expect(simulation.can_place(storage, tile) and not simulation.is_solid(tile), "roads, decals and rails can be built and walked on: %s" % tile)
+	simulation.player_position = Vector2(road) + Vector2(0.5, 0.5)
+	_expect(is_equal_approx(simulation.get_walk_speed(), 1.2), "20% faster on a road")
+	simulation.place_building(storage, road, 0)
+	_expect(simulation.get_walk_speed() == 1.0, "but not where something was built on it")
+	var is_solid: bool = true
+	for tile: Vector2i in world.props:
+		for covered: Vector2i in Grid.get_footprint_tiles(simulation.props.get_at(tile).get_footprint()):
+			is_solid = is_solid and simulation.is_solid(covered) and simulation.path_finder.is_closed(covered) and not simulation.can_place(storage, covered)
+	_expect(is_solid, "every prop is solid for all and can't be built on")
+	var toxic: PropData.Prop = null
+	for tile: Vector2i in world.props:
+		if simulation.props.get_at(tile).definition.id == &"toxic_barrels":
+			toxic = simulation.props.get_at(tile)
+	simulation.player_position = Vector2(toxic.tile) + Vector2(-1.0, 0.5)
+	_run_ticks(simulation, 50)
+	_expect(absf(simulation.survival.get_value(Survival.Need.HEALTH) - 90.0) < 1.0, "toxic barrels take 2 health per second: %.1f left" % simulation.survival.get_value(Survival.Need.HEALTH))
+	simulation.player_position = Vector2(toxic.tile) + Vector2(-2.0, 0.5)
+	var health: float = simulation.survival.get_value(Survival.Need.HEALTH)
+	_run_ticks(simulation, 20)
+	_expect(simulation.survival.get_value(Survival.Need.HEALTH) >= health, "but not from farther away")
+
+
+## Every kind, with what it gives, and saves without them.
+func _test_dismantling() -> void:
+	var simulation := Simulation.new(GeneratedWorld.create(5))
+	var kinds: Dictionary[StringName, bool] = {}
+	var places: Array[Vector2i] = []
+	for tile: Vector2i in simulation.world_data.props:
+		var prop: PropData.Prop = simulation.props.get_at(tile)
+		if prop == null or kinds.has(prop.definition.id):
+			continue
+		kinds[prop.definition.id] = true
+		places.append(tile)
+		var area: Rect2i = prop.get_footprint()
+		var beside: Vector2i = area.position
+		for near: Vector2i in Grid.get_footprint_tiles(area.grow(1)):
+			if PathFinder.is_beside(near, area) and not simulation.is_solid(near) and simulation.props.get_harmful_at(Vector2(near) + Vector2(0.5, 0.5)) == null:
+				beside = near
+		var before: Dictionary[StringName, int] = {}
+		for item: ItemDefinition in ItemCatalog.get_all():
+			before[item.id] = simulation.player_inventory.get_count(item.id)
+		# Nothing else is nearer than right at the middle of its edge.
+		simulation.player_position = (Vector2(beside) + Vector2(0.5, 0.5)).clamp(Vector2(area.position) - Vector2(0.1, 0.1), Vector2(area.end) + Vector2(0.1, 0.1))
+		simulation.is_gathering = true
+		var ticks: int = 0
+		while simulation.props.get_at(tile) != null and ticks < 400:
+			simulation.survival.set_all(100)
+			simulation.tick()
+			ticks += 1
+		simulation.is_gathering = false
+		_run_ticks(simulation, 1)
+		var is_paid: bool = prop.definition.items.keys().all(func(id: StringName) -> bool:
+			return id in [&"scrap", &"wood", &"steel"] and simulation.player_inventory.get_count(id) == before[id] + prop.definition.items[id])
+		_expect(is_paid and ticks <= prop.definition.seconds * 10 + 10 and not simulation.is_solid(tile), "%s gives %s in %.1f s" % [prop.definition.display_name, prop.definition.items, ticks / 10.0])
+	_expect(kinds.size() == PropCatalog.get_all().size(), "all %d kinds" % kinds.size())
+	_expect(simulation.progress.has_counted(ObjectiveProgress.get_gathered_key(&"scrap")), "it counts as gathering")
+	_run_ticks(simulation, 3200)
+	_expect(places.all(func(tile: Vector2i) -> bool: return simulation.props.get_at(tile) == null), "none return")
+	SaveManager.save_game(simulation, SAVE_PATH)
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	_expect(saved["removed_props"].size() == places.size(), "saves only hold those that are gone")
+	for world: GeneratedWorld in [GeneratedWorld.create(5), GeneratedWorld.create(6)]:
+		var loaded := Simulation.new(world)
+		_expect(SaveManager.load_game(loaded, SAVE_PATH) == OK and _to_text(loaded) == _to_text(simulation), "and load over world %d" % world.world_seed)
+		_expect(places.all(func(tile: Vector2i) -> bool: return not loaded.is_solid(tile)) and loaded.props._by_tile.size() == simulation.props._by_tile.size(), "with the same props")
+	var running := Simulation.new(GeneratedWorld.create(5))
+	var text: String = _to_text(running)
+	var other: Vector2i = running.world_data.props.keys().filter(func(tile: Vector2i) -> bool: return not places.has(tile))[0]
+	var damages: Dictionary[String, Callable] = {
+		"no list": func(contents: Dictionary) -> void: contents.erase("removed_props"),
+		"a prop that isn't there": func(contents: Dictionary) -> void: contents["removed_props"][0] = [256.0, 256.0],
+		"one twice": func(contents: Dictionary) -> void: contents["removed_props"].append(contents["removed_props"][0]),
+		"half a place": func(contents: Dictionary) -> void: contents["removed_props"][0] = [3.5, 2.0],
+		"a building on one": func(contents: Dictionary) -> void:
+			var building: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/save_v23_generated.json"))["buildings"][0]
+			building["id"] = 1.0
+			building["x"] = float(other.x)
+			building["y"] = float(other.y)
+			contents["buildings"] = [building],
+	}
+	for damage: String in damages:
+		var contents: Dictionary = saved.duplicate(true)
+		damages[damage].call(contents)
+		_expect(not running.load_dictionary(contents) and _to_text(running) == text, "rejects %s and changes nothing" % damage)
+	DirAccess.remove_absolute(SAVE_PATH)
+
+
+## Games from before there were roads keep their world.
+func _test_bare_worlds() -> void:
+	for save: String in ["save_v18_generated", "save_v20_generated", "save_v21_generated", "save_v22_generated", "save_v23_generated"]:
+		var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/%s.json" % save))
+		var simulation := Simulation.new(GeneratedWorld.create(int(old["world"]["seed"])))
+		_expect(SaveManager.load_game(simulation, "res://tests/data/%s.json" % save) == OK, "%s loads over the same seed with roads" % save)
+		var world: WorldData = simulation.world_data
+		var chunk: Vector2i = Grid.tile_to_chunk(world.start_tile)
+		_expect(world.generator == WorldData.GENERATED and world.props.is_empty() and world.get_roads_in(chunk).is_empty() and world.get_details_in(chunk).is_empty(), "without roads or props")
+		_expect(world.ruins.values().all(func(ruin: RuinDefinition) -> bool: return not ruin.is_small), "or houses")
+		SaveManager.save_game(simulation, SAVE_PATH)
+		var again := Simulation.new(WorldData.new())
+		_expect(SaveManager.load_game(again, SAVE_PATH) == OK and _to_text(again) == _to_text(simulation) and again.world_data.generator == WorldData.GENERATED, "and stays so when saved again")
+	DirAccess.remove_absolute(SAVE_PATH)
 
 
 ## Regions, patches and ruins, not only plants.
@@ -377,7 +633,7 @@ func _test_saves() -> void:
 	simulation.is_gathering = false
 	SaveManager.save_game(simulation, SAVE_PATH)
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	_expect(saved["world"] == {"generator": 2.0, "width": 512.0, "height": 512.0, "seed": 42.0}, "saves the seed: %s" % saved["world"])
+	_expect(saved["world"] == {"generator": 3.0, "width": 512.0, "height": 512.0, "seed": 42.0}, "saves the seed: %s" % saved["world"])
 	_expect(saved["ruins"].size() == 1 and saved["explored"].size() < 16 and saved["gatherables"].size() in range(1, 10), "and only what was changed or visited")
 	_expect(simulation.world_data._chunks.size() < 20, "only %d of 256 chunks were made" % simulation.world_data._chunks.size())
 	for world: WorldData in [simulation.world_data, WorldData.new(), GeneratedWorld.create(42), GeneratedWorld.create(43)]:
@@ -393,7 +649,7 @@ func _test_saves() -> void:
 	_expect(loaded.buildings.get_all().size() == 3 and loaded.ruins.get_searched_count() == 1 and loaded.markers.get_all().is_empty(), "with its shelters and its searched ruin, and no markers")
 	var before: String = _to_text(loaded)
 	var damages: Dictionary[String, Callable] = {
-		"an unknown generator": func(contents: Dictionary) -> void: contents["world"]["generator"] = 3.0,
+		"an unknown generator": func(contents: Dictionary) -> void: contents["world"]["generator"] = 4.0,
 		"no generator": func(contents: Dictionary) -> void: contents["world"].erase("generator"),
 		"a ruin that isn't there": func(contents: Dictionary) -> void: contents["ruins"][0]["x"] += 3.0,
 		"another ruin there": func(contents: Dictionary) -> void: contents["ruins"][0]["id"] = "nothing",
@@ -438,6 +694,7 @@ func _test_in_game() -> void:
 	await _wait(3)
 	_expect(ruins._views[ruin].visible, "and appears when the player gets there")
 	var manager: BuildingManager = main.get_node("BuildingManager")
+	await _test_props_in_game(main)
 	_expect(manager.load_game("res://tests/data/save_v16.json") == OK and ruins._views.size() == 8, "loading an older game shows its ruins")
 	await _wait(3)
 	var other := Simulation.new(GeneratedWorld.create(9))
@@ -447,6 +704,37 @@ func _test_in_game() -> void:
 	_expect(world_manager.get_loaded_chunks().all(simulation.world_data.has_chunk) and world_manager.is_chunk_loaded(Vector2i(8, 8)), "with the right chunks")
 	main.free()
 	DirAccess.remove_absolute(SAVE_PATH)
+
+
+## The pictures of props come and go with their chunks, and fences close up.
+func _test_props_in_game(main: Node) -> void:
+	var simulation: Simulation = (main.get_node("SimulationRunner") as SimulationRunner).simulation
+	var player: Player = main.get_node("Entities/Player")
+	var props: PropManager = main.get_node("PropManager")
+	var panel: SurvivalPanel = main.get_node("Interface/SurvivalPanel")
+	var fence: PropData.Prop = null
+	for tile: Vector2i in simulation.world_data.props:
+		var prop: PropData.Prop = simulation.props.get_at(tile)
+		if prop.definition.sheet_rows > 0 and simulation.props.get_neighbors(prop) == 5:
+			fence = prop
+	player.move_to(Vector2(fence.tile) + Vector2(0.5, 1.4))
+	await _wait(15)
+	_expect(props._views.has(fence) and props._views[fence].visible and props._views[fence]._sprite.frame_coords == Vector2i(5, fence.damage), "a fence shows its neighbors")
+	_expect(props._views.size() < 700, "%d of %d props have views" % [props._views.size(), simulation.world_data.props.size()])
+	var next: PropData.Prop = simulation.props.get_at(fence.tile + Vector2i.RIGHT)
+	var target: PropData.Prop = simulation.gathering.get_target_prop()
+	_expect(target != null and panel._message.begins_with("Hold E to dismantle the"), "says so: %s" % panel._message)
+	Input.action_press("gather")
+	for index: int in 200:
+		if simulation.props.get_at(target.tile) != target:
+			break
+		await _wait(1)
+	_expect(not props._views.has(target) and simulation.props.get_at(target.tile) == null, "holding E dismantles it")
+	Input.action_release("gather")
+	await _wait(2)
+	simulation.props.remove(next) if simulation.props.get_at(next.tile) == next else null
+	await _wait(1)
+	_expect(simulation.props.get_at(fence.tile) == null or props._views[fence]._sprite.frame_coords.x & 1 == 0, "and the fence ends there")
 
 
 func _run_ticks(simulation: Simulation, count: int) -> void:

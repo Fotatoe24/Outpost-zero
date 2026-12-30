@@ -40,6 +40,10 @@ const FIGHT_HINT := "Hold E to fight."
 const REPAIR_HINT := "Hold E to repair the %s."
 const NO_REPAIR_HINT := "The %s is damaged. Repairs need a %s."
 const DAMAGED_ICON := preload("res://assets/sprites/status_damaged.png")
+const TOXIC_ICON := preload("res://assets/sprites/barrels_toxic.png")
+## Their name.
+const TOXIC_WARNING := "%s hurt you! Step away, or hold E to dismantle them."
+const DISMANTLE_HINT := "Hold E to dismantle the %s."
 const SEARCH_HINT := "Hold E to search the %s."
 const NOTICE_SECONDS := 10.0
 const DEATH_SECONDS := 8.0
@@ -137,6 +141,11 @@ func _get_message(simulation: Simulation) -> String:
 	var warning: int = simulation.survival.get_warning()
 	_is_hint = false
 	_is_urgent = simulation.survival.is_losing_health()
+	var harmful: PropData.Prop = simulation.props.get_harmful_at(simulation.player_position)
+	if harmful != null:
+		_is_urgent = true
+		_icon = TOXIC_ICON
+		return TOXIC_WARNING % harmful.definition.display_name
 	if _is_urgent:
 		_icon = ICONS[Survival.Need.HEALTH]
 		return LOSING_HEALTH + WARNINGS[warning]
@@ -168,6 +177,11 @@ func _get_message(simulation: Simulation) -> String:
 		_is_hint = true
 		_icon = RUIN_ICON
 		return SEARCH_HINT % ruin.definition.display_name.to_lower()
+	var prop: PropData.Prop = simulation.gathering.get_target_prop()
+	if prop != null and not simulation.is_gathering:
+		_is_hint = true
+		_icon = null
+		return DISMANTLE_HINT % prop.definition.display_name.to_lower()
 	return ""
 
 

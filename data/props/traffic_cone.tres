@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/traffic_cone.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
+id = &"traffic_cone"
+display_name = "Traffic cone"
+sprite = ExtResource("2")
+seconds = 1.0
+items = Dictionary[StringName, int]({
+&"scrap": 1
+})
+roadside_share = 4
+on_road_share = 14

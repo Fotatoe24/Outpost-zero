@@ -24,6 +24,7 @@ var _texts: Array[Text] = []
 func _ready() -> void:
 	runner.simulation.item_gathered.connect(_on_item_gathered)
 	runner.simulation.ruin_searched.connect(_on_ruin_searched)
+	runner.simulation.prop_dismantled.connect(_on_prop_dismantled)
 	runner.simulation.combat.picked_up.connect(_on_picked_up)
 
 
@@ -73,7 +74,15 @@ func _on_picked_up(drop: Combat.Drop) -> void:
 
 
 func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
-	var place: Vector2 = Grid.get_footprint_center(ruin.get_footprint()) - Vector2(0.0, START_HEIGHT)
-	for item_id: StringName in ruin.definition.items:
-		_add(item_id, ruin.definition.items[item_id], place)
+	_add_all(ruin.definition.items, ruin.get_footprint())
+
+
+func _on_prop_dismantled(prop: PropData.Prop) -> void:
+	_add_all(prop.definition.items, prop.get_footprint())
+
+
+func _add_all(items: Dictionary[StringName, int], footprint: Rect2i) -> void:
+	var place: Vector2 = Grid.get_footprint_center(footprint) - Vector2(0.0, START_HEIGHT)
+	for item_id: StringName in items:
+		_add(item_id, items[item_id], place)
 		place.y -= LINE_HEIGHT

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="DressingSettings" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/dressing_settings.gd" id="1"]
+[ext_resource type="Resource" path="res://data/ruins/house.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+start_road_distance = Vector2i(12, 24)
+road_places = Array[Vector2]([Vector2(0.15, 0.36), Vector2(0.64, 0.85)])
+road_leg = Vector2i(50, 130)
+road_wander = 20
+longest_link = 64
+road_damage = Vector3i(25, 7, 0)
+road_damage_in_ash = Vector3i(35, 35, 14)
+railway_count = Vector2i(1, 2)
+railway_start_distance = 16
+rail_damage = Vector2i(10, 0)
+rail_damage_in_ash = Vector2i(45, 12)
+pylon_line_count = Vector2i(2, 3)
+pylon_spacing = 13
+yard_count = Vector2i(26, 34)
+yard_side = Vector2i(9, 15)
+yard_distance = 3
+yard_gate = 3
+yard_tiles_per_prop = 9
+wooden_share = 0.35
+fence_damage = Vector2i(30, 8)
+house = ExtResource("2")
+house_group_count = Vector2i(12, 16)
+houses_per_group = Vector2i(2, 4)
+house_distance = 3
+house_gap = 4
+lamp_spacing = 11
+roadside_spacing = Vector2i(9, 20)
+on_road_spacing = Vector2i(22, 50)
+toxic_start_distance = 45
+start_clearance = 14
+place_clearance = 2
+road_decals = Array[int]([2, 1, 3, 3])
+road_decals_in_ash = Array[int]([2, 0, 9, 1])
+roadside_decals = Array[int]([0, 1, 4, 7])
+roadside_decals_in_ash = Array[int]([1, 0, 9, 1])
+yard_decals = Array[int]([5, 2, 7, 8])

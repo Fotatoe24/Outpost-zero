@@ -26,7 +26,8 @@ extends RefCounted
 ## 20: adds the weather. 21: adds the story.
 ## 22: adds the workers.
 ## 23: adds enemies and damage.
-const VERSION := 23
+## 24: adds the props the player dismantled. The worlds of older games have none.
+const VERSION := 24
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.
 const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}
@@ -157,6 +158,8 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 23:
 		# Games that started without enemies stay peaceful.
 		contents["combat"] = null
+	if version < 24:
+		contents["removed_props"] = []
 
 
 ## Version 16 had one text for the whole map, with one bit per tile. Returns false

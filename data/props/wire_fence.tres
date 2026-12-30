@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fence_chain.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"mine"
+hit_effect = &"fx_spark"
+id = &"wire_fence"
+display_name = "Wire fence"
+sprite = ExtResource("2")
+sheet_rows = 2
+seconds = 1.5
+items = Dictionary[StringName, int]({
+&"scrap": 1
+})

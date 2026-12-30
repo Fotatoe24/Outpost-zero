@@ -17,6 +17,7 @@ const HEAVY_TILES := 4
 @export var world_manager: WorldManager
 @export var gatherable_manager: GatherableManager
 @export var ruin_manager: RuinManager
+@export var prop_manager: PropManager
 
 var _sleep := EffectSprite.new(AnimationCatalog.find(&"fx_sleep"))
 
@@ -51,18 +52,26 @@ func _show(point: Vector2, id: StringName) -> void:
 
 func _on_struck(tile: Vector2i, effect: StringName) -> void:
 	var ruin: RuinData.Ruin = runner.simulation.ruins.get_at(tile)
+	var prop: PropData.Prop = runner.simulation.props.get_at(tile)
 	if ruin != null:
 		ruin_manager.shake(ruin)
-		# The part of it nearest to the player.
-		var area := Rect2(ruin.get_footprint()).grow(-0.5)
-		var nearest: Vector2 = Grid.screen_to_grid(player.global_position).clamp(area.position, area.end)
-		_show(Grid.grid_to_screen(nearest) + Vector2(0.0, -HIT_HEIGHT), effect)
+		_show_nearest(ruin.get_footprint(), effect)
+	elif prop != null:
+		prop_manager.shake(prop)
+		_show_nearest(prop.get_footprint(), effect)
 	elif runner.simulation.gatherables.get_at(tile) != null:
 		gatherable_manager.shake(tile)
 		_show(Grid.tile_to_screen(tile) + Vector2(0.0, -HIT_HEIGHT), effect)
 	else:
 		world_manager.shake_deposit(tile)
 		_show(Grid.tile_to_screen(tile), effect)
+
+
+## On the part of something large that is nearest to the player.
+func _show_nearest(footprint: Rect2i, effect: StringName) -> void:
+	var area := Rect2(footprint).grow(-0.5)
+	var nearest: Vector2 = Grid.screen_to_grid(player.global_position).clamp(area.position, area.end)
+	_show(Grid.grid_to_screen(nearest) + Vector2(0.0, -HIT_HEIGHT), effect)
 
 
 func _on_placed(building: PlacedBuilding) -> void:

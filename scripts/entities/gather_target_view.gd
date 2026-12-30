@@ -4,6 +4,8 @@ extends Node2D
 
 const COLOR := Color("7be07b")
 const BAR_BACK_COLOR := Color(0.0, 0.0, 0.0, 0.7)
+## So that it stays in view above pylons, in pixels.
+const HIGHEST_BAR := 90.0
 const BAR_SIZE := Vector2(32.0, 5.0)
 
 @export var runner: SimulationRunner
@@ -24,8 +26,7 @@ func _process(_delta: float) -> void:
 	var gathering: Gathering = runner.simulation.gathering
 	visible = gathering.target != Gathering.NO_TILE
 	if visible:
-		var ruin: RuinData.Ruin = gathering.get_target_ruin()
-		var footprint: Rect2i = ruin.get_footprint() if ruin != null else Rect2i(gathering.target, Vector2i.ONE)
+		var footprint: Rect2i = gathering.get_target_footprint()
 		position = Grid.get_footprint_center(footprint)
 		if footprint.size != _size:
 			_size = footprint.size
@@ -50,6 +51,9 @@ func _draw_bar() -> void:
 	var ruin: RuinData.Ruin = gathering.get_target_ruin()
 	if ruin != null:
 		top = Grid.TILE_SIZE.y - ruin.definition.sprite.get_height()
+	elif gathering.get_target_prop() != null:
+		var front: float = Grid.get_footprint_outline(_size)[2].y
+		top = maxf(front - gathering.get_target_prop().get_height(), -HIGHEST_BAR)
 	elif gatherable != null:
 		top = Grid.HALF_TILE.y - gatherable.definition.sprites[gatherable.variant].get_height()
 	var corner := Vector2(-BAR_SIZE.x / 2.0, top - BAR_SIZE.y)

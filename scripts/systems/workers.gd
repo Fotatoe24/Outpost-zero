@@ -44,6 +44,8 @@ var _next_arrival: int = 0
 ## IDs of the buildings with beds.
 var _homes: Dictionary[int, bool] = {}
 ## Building ID -> how much faster it is now, for those with help.
+## Of people on roads, compared to normal.
+var road_speed: float = 1.0
 var _speeds: Dictionary[int, float] = {}
 var _are_speeds_outdated: bool = false
 
@@ -420,6 +422,8 @@ func _walk_to(worker: Worker, id: int) -> bool:
 		speed *= settings.run_speed
 	elif worker.job != null:
 		speed *= worker.job.walk_speed
+	if _path_finder.is_on_road(worker.get_tile()):
+		speed *= road_speed
 	var left_over: float = speed / Simulation.TICKS_PER_SECOND
 	while left_over > 0.0 and not worker.path.is_empty():
 		if _path_finder.is_solid(worker.path[0]):

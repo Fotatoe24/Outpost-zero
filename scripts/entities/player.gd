@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if not direction.is_zero_approx():
 		_look_at_offset(Vector2.ZERO)
-	velocity = direction * ISOMETRIC_SCALE * SPEED * runner.simulation.research.walk_speed
+	velocity = direction * ISOMETRIC_SCALE * SPEED * runner.simulation.get_walk_speed()
 	move_and_slide()
 	global_position = runner.simulation.world_data.clamp_to_map(global_position, MAP_MARGIN)
 	runner.simulation.player_position = Grid.screen_to_grid(global_position)
