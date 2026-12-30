@@ -17,7 +17,7 @@
 - Numbers live in data.
 - Old saves must load.
 - Give plans in under 10 lines.
-- While working, run only the related tests. Run all tests once before committing.
+- After a task, run only the tests for the systems it changed, plus the save test (`tests/test_exploration.gd` for old saves, and `tests/test_worlds.gd` for generated worlds). Run all tests and the full playthrough only when the user says "full test".
 - Commit locally, never push unless asked.
 - Keep final replies under 10 lines: what changed and how to test it.
 

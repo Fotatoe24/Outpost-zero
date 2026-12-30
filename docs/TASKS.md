@@ -3,7 +3,8 @@
 ## How to work
 - Work on the branch `auto`. Do the tasks in order, one at a time. Follow CLAUDE.md.
 - No plan approval needed. Choose the simplest option and note the choice under the task.
-- After each task: run the related tests, then all tests once, update CLAUDE.md if behavior changed, tick the box, and make one local commit.
+- After each task: run only the tests for the systems it changed, plus the save test, update CLAUDE.md if behavior changed, tick the box, and make one local commit.
+- Run all tests and the full playthrough only when I say "full test".
 - Never push, merge, delete saves, change files outside this project, or install anything.
 - Don't weaken or delete a test to make it pass.
 - No new art or sound files. If one is missing, use an existing sprite and list it under "Art needed".
