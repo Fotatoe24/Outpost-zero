@@ -147,6 +147,7 @@ func tick() -> void:
 			elif machine.building.get_power_use() > 0:
 				consumers.append(machine)
 	_power.solve(generators, batteries, _poles.values(), consumers)
+	_listen_to_power(generators, consumers)
 	for machine: MachineState in machines.values():
 		if not machine.is_storage() and machine.tick():
 			_count_products(machine)
@@ -757,6 +758,24 @@ func _estimate_story() -> void:
 	for ruin: RuinData.Ruin in ruins.get_all():
 		if ruin.is_searched:
 			story.recall_ruin(ruin.definition.kind, _get_logs_per_ruin())
+			if ruin.definition.kind == RuinDefinition.Kind.TOWER:
+				story.recall(Story.TOWER_SEARCHED)
+	if progress.has_counted(ObjectiveProgress.CALLED_FOR_HELP):
+		story.recall(Story.BEACON_POWERED)
+
+
+## For the story, until both have happened.
+func _listen_to_power(generators: Array[MachineState], consumers: Array[MachineState]) -> void:
+	if not story.has_happened(Story.GENERATORS_RUNNING) and generators.size() >= story.settings.generators_heard:
+		var running: int = 0
+		for generator: MachineState in generators:
+			running += int(generator.status == MachineState.Status.WORKING and not generator.definition.needs_daylight)
+		if running >= story.settings.generators_heard:
+			story.happen(Story.GENERATORS_RUNNING)
+	if not story.has_happened(Story.BEACON_POWERED):
+		for machine: MachineState in consumers:
+			if machine.definition.is_beacon and machine.status == MachineState.Status.WORKING:
+				story.happen(Story.BEACON_POWERED)
 
 
 ## Whether conveyors have brought both food and clean water to a shelter.
@@ -958,6 +977,8 @@ func _respawn_player() -> void:
 		if amount > 0:
 			lost[item_id] = amount
 			player_inventory.remove(item_id, amount)
+	if story.has_happened(ObjectiveProgress.get_made_key(&"steel")):
+		story.happen(Story.DIED_AFTER_STEEL)
 	survival.set_all(survival_settings.respawn_needs)
 	_restart_hands_free()
 	_is_surviving_night = false
@@ -987,6 +1008,8 @@ func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
 		exploration.reveal(ruin.tile, ruin.definition.reveal_radius)
 	progress.add(ObjectiveProgress.SEARCHED_RUIN)
 	story.search_ruin(ruin.definition.kind, _get_logs_per_ruin())
+	if ruin.definition.kind == RuinDefinition.Kind.TOWER:
+		story.happen(Story.TOWER_SEARCHED)
 	ruin_searched.emit(ruin)
 
 

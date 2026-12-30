@@ -27,3 +27,14 @@ extends Resource
 ## In worlds whose sides are at most this many tiles, which have few ruins.
 @export var small_world_side: int = 128
 @export var logs_per_ruin_in_small_world: int = 2
+
+@export_group("Radio")
+## Each is heard once, when its event happens. The later, the clearer.
+@export var radio_lines: Array[StoryText] = []
+@export var radio_seconds: float = 6.0
+## How many must run at once for the line about them. Solar panels don't count.
+@export var generators_heard: int = 6
+## Of the static in the first line. It gets quieter from line to line, down to a
+## share of that.
+@export var static_volume_db: float = -14.0
+@export var least_static: float = 0.15

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StorySettings" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="StorySettings" load_steps=53 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/story_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/story_text.gd" id="2"]
@@ -269,6 +269,78 @@ author = "You"
 text = "I left the gate open."
 event = &"found_log_13"
 
+[sub_resource type="Resource" id="radio_1"]
+script = ExtResource("2")
+id = &"radio_1"
+text = "...sshh... anyone... sshh..."
+event = &"night_started"
+
+[sub_resource type="Resource" id="radio_2"]
+script = ExtResource("2")
+id = &"radio_2"
+text = "...sshh... output... detected..."
+event = &"drill_worked"
+
+[sub_resource type="Resource" id="radio_3"]
+script = ExtResource("2")
+id = &"radio_3"
+text = "...sshh... yes..."
+event = &"conveyor_delivered"
+
+[sub_resource type="Resource" id="radio_4"]
+script = ExtResource("2")
+id = &"radio_4"
+text = "...good... sshh... continue..."
+event = &"built_research_station"
+
+[sub_resource type="Resource" id="radio_5"]
+script = ExtResource("2")
+id = &"radio_5"
+text = "...can hear you... sshh... almost..."
+event = &"tower_searched"
+
+[sub_resource type="Resource" id="radio_6"]
+script = ExtResource("2")
+id = &"radio_6"
+text = "...more... sshh... more is good..."
+event = &"built_warehouse"
+
+[sub_resource type="Resource" id="radio_7"]
+script = ExtResource("2")
+id = &"radio_7"
+text = "You are doing very well."
+event = &"made_steel"
+
+[sub_resource type="Resource" id="radio_8"]
+script = ExtResource("2")
+id = &"radio_8"
+text = "You were missed. Production was not affected."
+event = &"died_after_steel"
+
+[sub_resource type="Resource" id="radio_9"]
+script = ExtResource("2")
+id = &"radio_9"
+text = "I remember this sound."
+event = &"generators_running"
+
+[sub_resource type="Resource" id="radio_10"]
+script = ExtResource("2")
+id = &"radio_10"
+text = "Outpost Zero. Staff on site: one. Staff required: none."
+event = &"researched_autonomous_industry"
+
+[sub_resource type="Resource" id="radio_11"]
+script = ExtResource("2")
+id = &"radio_11"
+text = "Thank you for rebuilding the signal."
+event = &"researched_signaling"
+
+[sub_resource type="Resource" id="radio_12"]
+script = ExtResource("2")
+id = &"radio_12"
+text = "Please stand by."
+event = &"beacon_powered"
+
 [resource]
 script = ExtResource("1")
 opening = Array[String](["For nine days you followed a voice on the radio.", "It said there was shelter here. It said there was work.", "When you arrived, the radio went quiet."])
@@ -278,3 +350,4 @@ last_log = SubResource("log_13")
 notes = Array[ExtResource("2")]([SubResource("note_truck_1"), SubResource("note_truck_2"), SubResource("note_truck_3"), SubResource("note_truck_4"), SubResource("note_truck_5"), SubResource("note_factory_1"), SubResource("note_factory_2"), SubResource("note_factory_3"), SubResource("note_factory_4"), SubResource("note_factory_5"), SubResource("note_factory_6"), SubResource("note_tower_1"), SubResource("note_tower_2"), SubResource("note_tower_3"), SubResource("note_tower_4")])
 note_message = "Note added to the journal"
 entries = Array[ExtResource("2")]([SubResource("entry_1"), SubResource("entry_2"), SubResource("entry_3"), SubResource("entry_4"), SubResource("entry_5"), SubResource("entry_6"), SubResource("entry_7"), SubResource("entry_8"), SubResource("entry_9"), SubResource("entry_10")])
+radio_lines = Array[ExtResource("2")]([SubResource("radio_1"), SubResource("radio_2"), SubResource("radio_3"), SubResource("radio_4"), SubResource("radio_5"), SubResource("radio_6"), SubResource("radio_7"), SubResource("radio_8"), SubResource("radio_9"), SubResource("radio_10"), SubResource("radio_11"), SubResource("radio_12")])

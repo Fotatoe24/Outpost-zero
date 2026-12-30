@@ -3,8 +3,8 @@ extends SceneTree
 ## of every version, the journal, the opening and the setting. In a window, a
 ## folder after -- gets pictures.
 
-const SAVE_PATH := "user://test_story.json"
-
+## Of its own, because this may run twice at once.
+var _save_path: String = "user://test_story_%d.json" % OS.get_process_id()
 var _failures: int = 0
 var _main: Node
 var _simulation: Simulation
@@ -19,11 +19,13 @@ func _run() -> void:
 	_test_texts()
 	_test_ruins()
 	_test_entries()
+	_test_radio()
 	_test_saves()
 	_test_old_saves()
 	await _wait(1)
 	await _test_in_game()
 	await _test_opening()
+	await _test_radio_in_game()
 	print("%d failures" % _failures)
 	quit(_failures)
 
@@ -42,6 +44,9 @@ func _test_texts() -> void:
 		_expect(plain.contains(". %s\n" % note.text), "note: %s" % note.text)
 	for entry: StoryText in _settings.entries:
 		_expect(document.contains("| %s |\n" % entry.text) or document.contains("\"%s\"" % entry.text), "entry: %s" % entry.text)
+	for line: StoryText in _settings.radio_lines:
+		_expect(document.contains("| %s |\n" % line.text), "radio: %s" % line.text)
+	_expect(_settings.radio_lines.size() == 12, "12 lines on the radio")
 	_expect(document.contains("\"%s\"" % _settings.note_message), "the message for notes")
 	_expect(_settings.opening.size() == 3 and _settings.logs.size() == 12 and _settings.entries.size() == 10, "3 lines, 12 logs and 10 entries")
 	var counts: Array[int] = [0, 0, 0]
@@ -123,19 +128,149 @@ func _test_entries() -> void:
 	_expect(_get_entries(simulation).size() == 7, "each only once")
 
 
+## Every event, in the order of the document.
+func _test_radio() -> void:
+	var simulation := Simulation.new(WorldData.new())
+	simulation.free_building = true
+	simulation.exploration.reveal(Vector2i(64, 64), 40)
+	var spoken: Array[String] = []
+	var clarities: Array[float] = []
+	simulation.story.line_spoken.connect(func(text: String, clarity: float) -> void:
+		spoken.append(text)
+		clarities.append(clarity))
+	var generators: Array[MachineState] = []
+	var events: Array[Callable] = [
+		func() -> void: simulation.clock.ticks = 4199,
+		func() -> void:
+			simulation.clock.ticks = 6100
+			_place(simulation, &"drill", Vector2i(56, 62))
+			generators.append(_place_near(simulation, &"generator", Vector2i(58, 60)))
+			generators[0].input.add(&"coal", 50),
+		func() -> void: simulation._on_item_delivered(generators[0], &"coal"),
+		func() -> void: _place_near(simulation, &"research_station", Vector2i(70, 60)),
+		func() -> void: simulation._on_ruin_searched(simulation.ruins.get_all()[6]),
+		func() -> void: _place_near(simulation, &"warehouse", Vector2i(74, 60)),
+		func() -> void:
+			var smelter: MachineState = _place_near(simulation, &"smelter", Vector2i(60, 60))
+			simulation.set_recipe(smelter, smelter.definition.get_recipes()[2])
+			smelter.input.add(&"iron_ingot", 2)
+			smelter.input.add(&"coal", 1),
+		func() -> void: simulation.survival.set_all(0),
+		func() -> void:
+			simulation.exploration.reveal(Vector2i(64, 64), 60)
+			# Too far apart to share a network, so each has to run.
+			for index: int in 6:
+				_place_near(simulation, &"smelter", Vector2i(30 + index * 14, 92)).input.add(&"iron_ore", 50)
+				simulation.machines.values().back().input.add(&"coal", 50)
+				generators.append(_place_near(simulation, &"generator", Vector2i(30 + index * 14, 89)))
+				generators.back().input.add(&"coal", 50),
+		func() -> void: simulation._on_research_finished(TechnologyCatalog.find(&"autonomous_industry")),
+		func() -> void: simulation._on_research_finished(TechnologyCatalog.find(&"signaling")),
+		func() -> void:
+			_place_near(simulation, &"advanced_generator", Vector2i(60, 70)).input.add(&"coal", 50)
+			_place_near(simulation, &"beacon", Vector2i(63, 70)),
+	]
+	for index: int in events.size():
+		events[index].call()
+		for tick: int in 700:
+			if index != 7:
+				simulation.survival.set_all(100)
+			simulation.tick()
+			if spoken.size() > index and index != 7:
+				break
+		_expect(spoken.size() == index + 1 and spoken.back() == _settings.radio_lines[index].text, "radio: %s" % [spoken.back() if not spoken.is_empty() else "nothing"])
+	var is_clearer: bool = true
+	for index: int in clarities.size() - 1:
+		is_clearer = is_clearer and clarities[index + 1] > clarities[index]
+	_expect(is_clearer and clarities.back() == 1.0, "clearer each time: %s" % [clarities])
+	for tick: int in 100:
+		simulation.tick()
+	_expect(spoken.size() == 12, "and each only once")
+
+	# Dying before there is steel says nothing.
+	var early := Simulation.new(WorldData.new())
+	early.story.line_spoken.connect(func(text: String, _clarity: float) -> void: _expect(false, "nothing should be said: %s" % text))
+	early.survival.set_all(0)
+	for tick: int in 700:
+		early.tick()
+	_expect(early.markers.get_all().size() > 0, "radio: silent after a death without steel")
+
+
+func _test_radio_in_game() -> void:
+	GameSettings.set_story(true)
+	_main = MainMenu.create_game(WorldData.new())
+	root.add_child(_main)
+	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	var line: StoryLine = bar._story_line
+	var story: Story = _simulation.story
+	await _wait(5)
+	story.happen(Story.NIGHT_STARTED)
+	story.happen(Story.DRILL_WORKED)
+	await _wait(5)
+	_expect(line.visible and line.text == "...sshh... anyone... sshh..." and line._static.playing and line._static.stream is AudioStreamWAV, "radio: the first line, with static")
+	await _wait(60)
+	var loud: float = line._static.volume_db
+	_expect(absf(loud - linear_to_db(line._lines[0].static_share) - _settings.static_volume_db) < 0.1, "as loud as the data says: %.1f dB" % loud)
+	await _save_picture("radio")
+	await _wait(280)
+	_expect(line.visible and line.text == "...sshh... anyone... sshh...", "still there after 5.8 s")
+	await _wait(20)
+	_expect(line.visible and line.text == "...sshh... output... detected...", "then the second one")
+	await _wait(60)
+	_expect(line._static.volume_db < loud, "with less static")
+	# A need at 0 drains health.
+	_simulation.survival.set_all(100)
+	_simulation.survival.change(Survival.Need.WATER, -100)
+	await _wait(3)
+	_expect(bar.is_warning_urgent() and not line.visible, "a health warning takes its place")
+	await _wait(40)
+	_expect(not line._static.playing, "without static")
+	await _save_picture("radio_warning")
+	_simulation.survival.set_all(100)
+	await _wait(5)
+	_expect(not bar.is_warning_urgent() and line.visible and line.text == "...sshh... output... detected...", "then it is said again")
+	await _press(KEY_J)
+	await _wait(3)
+	_expect(not line.visible, "it also waits behind a screen")
+	await _press(KEY_J)
+	await _wait(355)
+	_expect(line.visible, "and gets its whole 6 seconds")
+	await _wait(20)
+	_expect(not line.visible and line._lines.is_empty(), "then nothing more")
+	# The longest one.
+	var longest: String = _settings.radio_lines[9].text
+	story.line_spoken.emit(longest, 1.0)
+	await _wait(5)
+	var box: Rect2 = line.get_global_rect()
+	_expect(line.visible and box.size.x <= StoryLine.MOST_WIDTH and box.end.y <= bar._tab_row.get_global_rect().position.y, "the longest fits: %s" % box)
+	await _save_picture("radio_long")
+	GameSettings.set_story(false)
+	await _wait(370)
+	story.happen(Story.CONVEYOR_DELIVERED)
+	await _wait(5)
+	_expect(not line.visible and story.has_happened(Story.CONVEYOR_DELIVERED), "without the story the radio is silent")
+	GameSettings.set_story(true)
+	await _wait(5)
+	_expect(not line.visible, "also about what happened meanwhile")
+	_main.free()
+	DirAccess.remove_absolute(GameSettings.path)
+
+
 func _test_saves() -> void:
 	for world: WorldData in [GeneratedWorld.create(3), WorldData.new()]:
 		var simulation := Simulation.new(world)
 		for index: int in 5:
 			simulation._on_ruin_searched(simulation.ruins.get_all()[index])
 		simulation.tick()
-		_expect(SaveManager.save_game(simulation, SAVE_PATH) == OK, "saves")
+		_expect(SaveManager.save_game(simulation, _save_path) == OK, "saves")
 		var loaded := Simulation.new(world)
 		loaded.story.log_found.connect(func(_log: StoryText) -> void: _expect(false, "loading announces nothing"))
+		loaded.story.line_spoken.connect(func(_text: String, _clarity: float) -> void: _expect(false, "nor says anything"))
 		loaded.story.recall_ruin(RuinDefinition.Kind.TOWER, 9)
-		_expect(SaveManager.load_game(loaded, SAVE_PATH) == OK and _to_text(loaded) == _to_text(simulation), "loading gives the same state, instead of the one before")
+		_expect(SaveManager.load_game(loaded, _save_path) == OK and _to_text(loaded) == _to_text(simulation), "loading gives the same state, instead of the one before")
 		_expect(loaded.story.get_found_logs() == simulation.story.get_found_logs() and loaded.story.get_found_logs().size() == mini(5 * simulation._get_logs_per_ruin(), 12), "with the same logs")
-	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
 	var damages: Dictionary[String, Callable] = {
 		"no story": func(contents: Dictionary) -> void: contents.erase("story"),
 		"a number": func(contents: Dictionary) -> void: contents["story"] = 3.0,
@@ -152,7 +287,7 @@ func _test_saves() -> void:
 		_expect(not running.load_dictionary(contents) and _to_text(running) == before, "rejects %s and changes nothing" % damage)
 	saved["story"]["found"].append("log_of_a_later_version")
 	_expect(running.load_dictionary(saved), "but not a log it doesn't know")
-	DirAccess.remove_absolute(SAVE_PATH)
+	DirAccess.remove_absolute(_save_path)
 
 
 ## Version 20 was written with a finished Beacon, 3 searched ruins and a death,
@@ -174,7 +309,7 @@ func _test_old_saves() -> void:
 
 
 func _test_in_game() -> void:
-	GameSettings.path = "user://test_story.cfg"
+	GameSettings.path = _save_path.replace(".json", ".cfg")
 	GameSettings.load_and_apply()
 	(load("res://scenes/ui/theme.tres") as Theme).default_font_size = 9 if DisplayServer.get_name() == "headless" else 16
 	root.size = Vector2i(1152, 648)
@@ -298,6 +433,16 @@ func _place(simulation: Simulation, id: StringName, tile: Vector2i) -> MachineSt
 	var building: PlacedBuilding = simulation.place_building(BuildingCatalog.find(id), tile, 0)
 	_expect(building != null, "%s fits at %s" % [id, tile])
 	return simulation.machines[building.id]
+
+
+## On the nearest free place.
+func _place_near(simulation: Simulation, id: StringName, near: Vector2i) -> MachineState:
+	var definition: BuildingDefinition = BuildingCatalog.find(id)
+	var best := Vector2i(-1, -1)
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(near, Vector2i.ONE).grow(6)):
+		if simulation.can_place(definition, tile) and (best.x < 0 or tile.distance_squared_to(near) < best.distance_squared_to(near)):
+			best = tile
+	return _place(simulation, id, best)
 
 
 func _to_text(simulation: Simulation) -> String:

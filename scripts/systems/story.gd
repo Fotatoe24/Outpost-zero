@@ -6,6 +6,8 @@ extends RefCounted
 ## A main log was found.
 signal log_found(log: StoryText)
 signal note_found(note: StoryText)
+## The radio says something. `clarity` is above 0, and 1 without disturbance.
+signal line_spoken(text: String, clarity: float)
 
 ## What the simulation reports, besides the counters of ObjectiveProgress and
 ## get_found_key().
@@ -14,6 +16,11 @@ const DRILL_WORKED := &"drill_worked"
 const CONVEYOR_DELIVERED := &"conveyor_delivered"
 ## By conveyor, with both food and clean water.
 const SHELTER_FED := &"shelter_fed"
+const TOWER_SEARCHED := &"tower_searched"
+const DIED_AFTER_STEEL := &"died_after_steel"
+## As many as StorySettings.generators_heard, at once.
+const GENERATORS_RUNNING := &"generators_running"
+const BEACON_POWERED := &"beacon_powered"
 const VISITED_PREFIX := "visited_"
 
 var settings: StorySettings = load("res://data/story.tres")
@@ -26,7 +33,7 @@ var _known_events: Dictionary[StringName, bool] = {}
 
 
 func _init() -> void:
-	for text: StoryText in settings.entries:
+	for text: StoryText in settings.entries + settings.radio_lines:
 		_known_events[text.event] = true
 
 
@@ -41,7 +48,12 @@ static func get_found_key(text_id: StringName) -> StringName:
 ## Call whenever something happens that a text could wait for. Only the first time
 ## counts.
 func happen(event: StringName) -> void:
+	if has_happened(event):
+		return
 	recall(event)
+	for line: StoryText in settings.radio_lines:
+		if line.event == event:
+			line_spoken.emit(line.text, _get_clarity())
 
 
 ## Like happen(), but for what happened long ago, so nothing is said about it.
@@ -139,6 +151,14 @@ func read(saved: Variant) -> bool:
 	for text: StoryText in settings.logs + settings.notes:
 		known_texts[text.id] = true
 	return _read_names(saved.get("found"), known_texts, _found) and _read_names(saved.get("events"), _known_events, _events)
+
+
+## Grows with every line that has been on the radio.
+func _get_clarity() -> float:
+	var spoken: int = 0
+	for line: StoryText in settings.radio_lines:
+		spoken += int(has_happened(line.event))
+	return float(spoken) / settings.radio_lines.size()
 
 
 func _find_log(log: StoryText) -> void:
