@@ -70,13 +70,13 @@ Nothing is missing, but weather has no icons (the clock shows its name) and no s
 ## Stopped
 
 ## Report
-All 8 tasks are done. Every test passed after tasks 1 to 6, and after 7 and 8 those of what they changed. The full playthrough has not run since task 6.
+All 8 tasks are done. Every test passed in a full test after task 8, with the playthroughs, which play without weather.
 
 - **Balance:** the bot goes from a new game to the finished Beacon in 3:00:41 of game time, 2:12:37 of real time (sleep passes at 10x).
 - **Gaps over 10 minutes:** 11:03 before Metallurgy (iron ingots, a night), 17:12 before Signaling (steel, nights) and 25:37 before the Beacon is done (steel 9 min, nights 9 min, the Beacon itself 7 min).
 - **Performance:** 300 machines and 500 conveyors at 1920x1080, before > after, lowest of two runs. Day: 75 > 143 FPS at 1x, 41 > 99 at 10x. Night: 65 > 129 at 1x, 39 > 80 at 10x. One tick: 3.7 > 2.9 ms (slowest).
 - **Worlds (task 5):** all 12 old test saves (versions 4 to 16) and a new game have the same ground, plants, ruins and explored tiles as before, tile by tile. 7 screenshots from before and after are identical.
-- **New worlds (task 6):** in 200 seeds everything can be reached. The bot finished the Beacon in seeds 1, 2 and 3 after 4:40:51, 4:34:53 and 4:50:01 of game time, with a small factory. A new game starts in 1.2 s. Old saves still have exactly the same world.
+- **New worlds (task 6):** in 200 seeds everything can be reached. The bot finished the Beacon in seeds 1, 2 and 3 after 4:32:13, 4:40:02 and 4:50:01 of game time, with a small factory. A new game starts in 1.0 s. Old saves still have exactly the same world.
 - **Weather (task 8):** a factory on solar panels alone stops in a dust storm, and with charged batteries or a fueled generator never. A careful bot kept at least 95 health through all four kinds in 9 days, and 45 when it had no wood left after a cold snap.
 - **Branches:** `main` (with its own commit of task 1, 31efd80) is merged into `auto`.
 
