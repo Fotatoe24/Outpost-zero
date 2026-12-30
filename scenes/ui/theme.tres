@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=42 format=3 uid="uid://455jibodbxrw"]
+[gd_resource type="Theme" load_steps=43 format=3 uid="uid://455jibodbxrw"]
 
 [ext_resource type="Texture2D" uid="uid://by6qyq40snx12" path="res://assets/ui_kit/textures/bar_fill.png" id="bar_fill"]
 [ext_resource type="Texture2D" uid="uid://dq3txtjrcpgm1" path="res://assets/ui_kit/textures/bar_frame.png" id="bar_frame"]
@@ -254,6 +254,17 @@ texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
+[sub_resource type="StyleBoxTexture" id="message"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("panel")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+
 [resource]
 default_font = ExtResource("text")
 default_font_size = 16
@@ -344,6 +355,8 @@ LockedSlot/styles/hover = SubResource("slot_hover")
 LockedSlot/styles/hover_pressed = SubResource("slot_locked")
 LockedSlot/styles/normal = SubResource("slot_locked")
 LockedSlot/styles/pressed = SubResource("slot_locked")
+MessagePanel/base_type = &"PanelContainer"
+MessagePanel/styles/panel = SubResource("message")
 OutlinedLabel/base_type = &"Label"
 OutlinedLabel/colors/font_outline_color = Color(0.0588235, 0.0627451, 0.0745098, 1)
 OutlinedLabel/constants/outline_size = 5

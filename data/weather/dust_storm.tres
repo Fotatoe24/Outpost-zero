@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/weather_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/status_no_power.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"dust_storm"
 display_name = "Dust storm"
+icon = ExtResource("2")
 tip = "Solar panels will make only 30%: get batteries charged, or a generator with fuel."
 solar_share = 0.3
 tint = Color(0.62, 0.45, 0.24, 0.3)

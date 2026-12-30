@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/weather_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_water.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"rain"
 display_name = "Rain"
+icon = ExtResource("2")
 tip = "Water Collectors will work twice as fast: empty them, so that they have room."
 rain_rate = 2.0
 tint = Color(0.16, 0.24, 0.36, 0.24)

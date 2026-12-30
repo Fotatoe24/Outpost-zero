@@ -7,6 +7,8 @@ extends Resource
 @export var display_name: String
 ## How the player can prepare, shown with every warning.
 @export var tip: String
+## Shown with the warnings.
+@export var icon: Texture2D
 
 @export_group("Effects")
 ## Share of their power that solar panels make.

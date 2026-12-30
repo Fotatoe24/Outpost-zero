@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/build_bar.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/build_tooltip.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/message_panel.gd" id="3"]
 
 [node name="BuildBar" type="Control"]
 layout_mode = 3
@@ -26,33 +27,105 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 1
 
-[node name="Warning" type="Label" parent="Layout"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(380, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"OutlinedLabel"
-theme_override_colors/font_color = Color(1, 0.6, 0.4, 1)
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="Status" type="Label" parent="Layout"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(380, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"OutlinedLabel"
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-autowrap_mode = 2
-
 [node name="Tooltip" parent="Layout" instance=ExtResource("2")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
+
+[node name="WarningPanel" type="PanelContainer" parent="Layout" node_paths=PackedStringArray("label", "icon", "badge", "sign_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"MessagePanel"
+script = ExtResource("3")
+label = NodePath("Row/Warning")
+icon = NodePath("Row/Icon")
+badge = NodePath("Row/Badge")
+sign_label = NodePath("Row/Badge/Sign")
+
+[node name="Row" type="HBoxContainer" parent="Layout/WarningPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Layout/WarningPanel/Row"]
+visible = false
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="PanelContainer" parent="Layout/WarningPanel/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyBadge"
+
+[node name="Sign" type="Label" parent="Layout/WarningPanel/Row/Badge"]
+layout_mode = 2
+theme_type_variation = &"StrongLabel"
+theme_override_colors/font_color = Color(0.909804, 0.74902, 0.270588, 1)
+horizontal_alignment = 1
+
+[node name="Warning" type="Label" parent="Layout/WarningPanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"StrongLabel"
+theme_override_colors/font_color = Color(1, 0.7, 0.5, 1)
+autowrap_mode = 2
+
+[node name="StatusPanel" type="PanelContainer" parent="Layout" node_paths=PackedStringArray("label", "icon", "badge", "sign_label")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"MessagePanel"
+script = ExtResource("3")
+label = NodePath("Row/Status")
+icon = NodePath("Row/Icon")
+badge = NodePath("Row/Badge")
+sign_label = NodePath("Row/Badge/Sign")
+
+[node name="Row" type="HBoxContainer" parent="Layout/StatusPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Layout/StatusPanel/Row"]
+visible = false
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Badge" type="PanelContainer" parent="Layout/StatusPanel/Row"]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"KeyBadge"
+
+[node name="Sign" type="Label" parent="Layout/StatusPanel/Row/Badge"]
+layout_mode = 2
+theme_type_variation = &"StrongLabel"
+theme_override_colors/font_color = Color(0.909804, 0.74902, 0.270588, 1)
+horizontal_alignment = 1
+
+[node name="Status" type="Label" parent="Layout/StatusPanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"StrongLabel"
+autowrap_mode = 2
 
 [node name="Gap" type="Control" parent="Layout"]
 custom_minimum_size = Vector2(0, 8)

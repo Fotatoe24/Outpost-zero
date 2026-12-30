@@ -291,8 +291,8 @@ func _test_in_game() -> void:
 		_set_next(_simulation.weather, definition.id, now + 6002, 1200)
 		_warnings.clear()
 		await _wait(30)
-		_expect(_warnings.size() == 1 and _warnings[0].begins_with("%s tomorrow at " % definition.display_name) and _warnings[0].ends_with(definition.tip), "%s: told a day ahead: %s" % [definition.id, _warnings])
-		_expect(panel._weather.visible and panel._weather_name.text == definition.display_name and panel._weather_time.text == "Day %d, %s" % [_simulation.clock.get_day_at(now + 6002), _simulation.clock.get_time_text_at(now + 6002)], "%s: the clock shows %s" % [definition.id, panel._weather_time.text])
+		_expect(_warnings.size() == 1 and _warnings[0].begins_with("%s in 10 minutes. " % definition.display_name) and _warnings[0].ends_with(definition.tip), "%s: told a day ahead: %s" % [definition.id, _warnings])
+		_expect(panel._weather.visible and panel._weather_name.text == definition.display_name and panel._weather_time.text in ["in 9:59", "in 10:00"], "%s: the box shows %s %s" % [definition.id, panel._weather_name.text, panel._weather_time.text])
 		await _save_picture(folder, "%s_forecast" % definition.id)
 		panel._notice_timer.stop()
 		await _wait(3)
@@ -301,15 +301,52 @@ func _test_in_game() -> void:
 		await _wait(30)
 		_expect(_warnings == ["%s in 1 minute. %s" % [definition.display_name, definition.tip]], "%s: told again: %s" % [definition.id, _warnings])
 		panel._notice_timer.stop()
-		_simulation.weather.next.start = _simulation.clock.ticks + 2
-		await _wait(240)
+		_simulation.weather.next.start = _simulation.clock.ticks + 12
+		await _wait(3)
+		_expect(panel._weather_time.text in ["in 0:01", "in 0:02"], "%s: counts down to the start, %s" % [definition.id, panel._weather_time.text])
+		var before: Image = await _get_picture()
+		await _wait(300)
+		_check_look(definition, before, await _get_picture())
 		_expect(view.visible and view.get_shown() == definition and view._strength == 1.0, "%s: can be seen" % definition.id)
-		_expect(panel._weather_time.text == "1:57 left" or panel._weather_time.text == "1:56 left" or panel._weather_time.text == "1:58 left", "%s: %s" % [definition.id, panel._weather_time.text])
+		_expect(panel._weather_name.text == definition.display_name + "," and panel._weather_time.text in ["1:55 left", "1:56 left", "1:57 left"], "%s: %s" % [definition.id, panel._weather_time.text])
 		await _save_picture(folder, definition.id)
 		_end(_simulation)
 		await _wait(200)
 		_expect(not view.visible, "%s: gone afterwards" % definition.id)
 		_simulation.survival.set_all(100)
+
+
+## Null without a window.
+func _get_picture() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+
+## The weather must change the color of the ground, and its particles must stand
+## out from it.
+func _check_look(definition: WeatherDefinition, before: Image, after: Image) -> void:
+	if after == null:
+		return
+	# Around the player, where there is only ground.
+	var area := Rect2i(after.get_size() / 4, after.get_size() / 2)
+	var changed: int = 0
+	var bright: int = 0
+	var middle: float = 0.0
+	for y: int in range(area.position.y, area.end.y, 2):
+		for x: int in range(area.position.x, area.end.x, 2):
+			var color: Color = after.get_pixel(x, y)
+			var old: Color = before.get_pixel(x, y)
+			changed += int(absf(color.r - old.r) + absf(color.g - old.g) + absf(color.b - old.b) > 0.06)
+			middle += color.get_luminance() - old.get_luminance()
+	var count: int = (area.size.x / 2) * (area.size.y / 2)
+	middle /= count
+	for y: int in range(area.position.y, area.end.y, 2):
+		for x: int in range(area.position.x, area.end.x, 2):
+			bright += int(after.get_pixel(x, y).get_luminance() - before.get_pixel(x, y).get_luminance() - middle > 0.06)
+	_expect(changed > count / 2, "%s: tints %d%% of the ground" % [definition.id, 100 * changed / count])
+	_expect(bright > count / 1000, "%s: particles on %.1f%% of it" % [definition.id, 100.0 * bright / count])
 
 
 func _save_picture(folder: String, picture: String) -> void:

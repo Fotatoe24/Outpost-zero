@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/weather_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_warmth.png" id="2"]
 
 [resource]
 script = ExtResource("1")
 id = &"cold_snap"
 display_name = "Cold snap"
+icon = ExtResource("2")
 tip = "Warmth will drop twice as fast, also by day: have wood for a campfire, and stay near it or a shelter."
 warmth_rate = 2.0
 is_cold = true

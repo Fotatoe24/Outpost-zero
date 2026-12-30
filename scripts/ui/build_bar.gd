@@ -1,7 +1,7 @@
 class_name BuildBar
 extends Control
-## Tabs with a slot for each building, which the keys 1 to 9 pick. A tooltip, a
-## warning and a short status message appear above them.
+## Tabs with a slot for each building, which the keys 1 to 9 pick. A warning, a
+## short status message and a tooltip appear above them.
 
 signal building_selected(definition: BuildingDefinition)
 ## The player tried something that isn't possible.
@@ -31,11 +31,13 @@ var _shown: BuildingDefinition.Category
 @onready var _tooltip: BuildTooltip = %Tooltip
 @onready var _warning: Label = %Warning
 @onready var _status: Label = %Status
+@onready var _warning_panel: MessagePanel = %WarningPanel
+@onready var _status_panel: MessagePanel = %StatusPanel
 @onready var _status_timer: Timer = %StatusTimer
 
 
 func _ready() -> void:
-	_status_timer.timeout.connect(_status.hide)
+	_status_timer.timeout.connect(_status_panel.clear)
 	var numbers: Dictionary[BuildingDefinition.Category, int] = {}
 	for category: BuildingDefinition.Category in CATEGORY_NAMES:
 		_tabs[category] = _create_tab(category)
@@ -84,10 +86,10 @@ func show_category(shown: BuildingDefinition.Category) -> void:
 		_slots[definition].visible = definition.category == shown
 
 
-## Stays until it is changed. Pass an empty text to clear it.
-func show_warning(message: String) -> void:
-	_warning.text = message
-	_warning.visible = not message.is_empty()
+## Stays until it is changed. Pass an empty text to clear it. Urgent ones get a red
+## border.
+func show_warning(message: String, icon: Texture2D = null, is_urgent: bool = false) -> void:
+	_warning_panel.show_message(message, icon, MessagePanel.INFO, is_urgent)
 
 
 ## Pass null to clear the selection.
@@ -96,15 +98,14 @@ func show_selection(selected: BuildingDefinition) -> void:
 		_slots[definition].set_pressed_no_signal(definition == selected)
 
 
-func show_status(message: String) -> void:
-	_status.text = message
-	_status.show()
+func show_status(message: String, sign_text: String = MessagePanel.INFO) -> void:
+	_status_panel.show_message(message, null, sign_text)
 	_status_timer.start(STATUS_SECONDS)
 
 
 ## A status message for something that isn't possible.
 func show_error(message: String) -> void:
-	show_status(message)
+	show_status(message, MessagePanel.PROBLEM)
 	refused.emit()
 
 

@@ -278,6 +278,10 @@ func _check_survival(size: Vector2i) -> void:
 			_simulation.survival.set_all(100)
 			_simulation.survival.change(need, value - 100.0)
 			await _check("%s: %s at %d" % [size, Survival.NAMES[need], value])
+			var warning: MessagePanel = _main.get_node("Interface/BuildBar/%WarningPanel")
+			var is_about_health: bool = value == 0.0 or need == Survival.Need.HEALTH
+			_expect(warning.icon.texture != null and warning.is_urgent() == is_about_health, "%s: with an icon, red border %s" % [size, is_about_health])
+			await _save_screenshot("%d_warning_%s_%d" % [size.x, Survival.NAMES[need], value])
 	_simulation.survival.set_all(100)
 	for time: int in [3900, 5000]:
 		_simulation.clock.ticks = time
@@ -385,8 +389,8 @@ func _check(situation: String) -> void:
 		"build bar": _main.get_node("Interface/BuildBar/Layout/Panel"),
 		"tabs": _main.get_node("Interface/BuildBar/%Tabs"),
 		"tooltip": _main.get_node("Interface/BuildBar/%Tooltip"),
-		"status message": _main.get_node("Interface/BuildBar/%Status"),
-		"warning": _main.get_node("Interface/BuildBar/%Warning"),
+		"status message": _main.get_node("Interface/BuildBar/%StatusPanel"),
+		"warning": _main.get_node("Interface/BuildBar/%WarningPanel"),
 		"needs": _main.get_node("Interface/SurvivalPanel/Panel"),
 		"minimap": _main.get_node("Interface/Minimap/Panel"),
 		"death message": _main.get_node("Interface/SurvivalPanel/%Death"),
