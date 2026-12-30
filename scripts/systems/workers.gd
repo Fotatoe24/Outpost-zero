@@ -11,7 +11,7 @@ signal left(worker: Worker)
 signal went_hungry(worker: Worker)
 ## A building of the job was removed.
 signal job_lost(worker: Worker, job: WorkerJob)
-## Someone came or left, or has another job.
+## Someone came or left, or has another job, or workers were turned on.
 signal changed
 ## A machine has more or less help than before.
 signal speed_changed(building_id: int)
@@ -66,6 +66,7 @@ func _init(
 func turn_on() -> void:
 	is_on = true
 	_next_arrival = maxi(settings.first_day - 1, _clock.get_day()) * _clock.get_day_ticks()
+	changed.emit()
 
 
 func get_all() -> Array[Worker]:
@@ -164,14 +165,14 @@ func clear() -> void:
 	_update_speeds()
 
 
-## The buildings must already be the same.
+## The buildings must already be the same. Emit `changed` once everything is
+## loaded.
 func copy_from(other: Workers) -> void:
 	is_on = other.is_on
 	_all = other._all
 	_waiting = other._waiting
 	_next_arrival = other._next_arrival
 	_update_speeds()
-	changed.emit()
 
 
 func to_dictionary() -> Dictionary:

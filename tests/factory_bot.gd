@@ -331,6 +331,6 @@ func _wait_until_done(count: int) -> void:
 
 func _get_first_ids(count: int) -> Array[StringName]:
 	var ids: Array[StringName] = []
-	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all().slice(0, count):
+	for objective: ObjectiveDefinition in _simulation.progress.get_objectives().slice(0, count):
 		ids.append(objective.id)
 	return ids

@@ -8,6 +8,12 @@ var _failures: int = 0
 var _world_data := WorldData.new()
 ## Objective ID -> function that does it, from nothing, in a given simulation.
 var _actions: Dictionary[StringName, Callable] = {
+	&"welcome_worker": func(simulation: Simulation) -> void: _welcome(simulation, 1),
+	&"give_jobs": func(simulation: Simulation) -> void:
+		_welcome(simulation, 3)
+		for index: int in 3:
+			var smelter: MachineState = _build(simulation, &"smelter", Vector2i(61 + index * 3, 69))
+			simulation.workers.assign(simulation.workers.get_all()[index], simulation.workers.settings.jobs[0], [smelter.building.id]),
 	&"gather_wood": func(simulation: Simulation) -> void: _gather(simulation, &"wood", 20),
 	&"build_workbench": func(simulation: Simulation) -> void: _build(simulation, &"workbench", Vector2i(65, 65)),
 	&"gather_stone_and_scrap": func(simulation: Simulation) -> void:
@@ -159,7 +165,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 32 and _actions.size() == 32, "32 objectives, all tested")
+	_expect(all.size() == 34 and _actions.size() == 34, "34 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -492,7 +498,7 @@ func _test_interface() -> void:
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		for goal: ObjectiveGoal in objective.goals:
 			simulation.progress.add(goal.counter, goal.amount)
-	await _wait(28 * 185)
+	await _wait(30 * 185)
 	_expect(panel._title.text == "Continue.", "after the last one")
 	_write(JSON.parse_string(_to_text(_create())).merged({"version": 9.0}))
 	(main.get_node("BuildingManager") as BuildingManager).load_game(SAVE_PATH)
@@ -506,6 +512,20 @@ func _create() -> Simulation:
 	var simulation := Simulation.new(_world_data)
 	simulation.free_building = true
 	return simulation
+
+
+## Until this many workers are here.
+func _welcome(simulation: Simulation, count: int) -> void:
+	if not simulation.workers.is_on:
+		simulation.workers.turn_on()
+	var shelter: MachineState = _build(simulation, &"shelter", Vector2i(61, 72))
+	while simulation.workers.get_all().size() < count:
+		shelter.input.add(&"food", 10)
+		shelter.input.add(&"clean_water", 10)
+		simulation.workers._next_arrival = 0
+		while simulation.clock.is_night():
+			simulation.clock.ticks += 1
+		simulation.workers.tick()
 
 
 func _is_done(simulation: Simulation, id: StringName) -> bool:

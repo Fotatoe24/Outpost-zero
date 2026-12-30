@@ -99,6 +99,11 @@ func show_warning(message: String, icon: Texture2D = null, is_urgent: bool = fal
 	_warning_panel.show_message(message, icon, MessagePanel.INFO, is_urgent)
 
 
+## A line of the story, or about a worker, that waits for the others.
+func show_news(message: String, seconds: float) -> void:
+	_story_line.add(message, seconds)
+
+
 ## Pass null to clear the selection.
 func show_selection(selected: BuildingDefinition) -> void:
 	for definition: BuildingDefinition in _slots:

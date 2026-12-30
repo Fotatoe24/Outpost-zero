@@ -1,7 +1,7 @@
 class_name StoryLine
 extends Label
 ## Small lines of the story above the other messages, one after another: what the
-## radio says, and that a note was found. Waits while something more important is
+## radio says, that a note was found, and news about workers. Waits while something more important is
 ## there.
 
 ## Longer ones continue on the next line, as in MessagePanel.
@@ -30,13 +30,19 @@ var _until_flicker: float = 0.0
 var _static := RadioStatic.new()
 
 
+## Only for players who want the story.
+func _add_story(line_text: String, seconds: float, static_share: float = 0.0) -> void:
+	if GameSettings.has_story():
+		add(line_text, seconds, static_share)
+
+
 func setup(runner: SimulationRunner, build_bar: BuildBar) -> void:
 	_runner = runner
 	_build_bar = build_bar
 	var story: Story = runner.simulation.story
-	story.note_found.connect(func(_note: StoryText) -> void: _add(story.settings.note_message, story.settings.note_seconds))
+	story.note_found.connect(func(_note: StoryText) -> void: _add_story(story.settings.note_message, story.settings.note_seconds))
 	story.line_spoken.connect(func(line: String, clarity: float) -> void:
-		_add(line, story.settings.radio_seconds, lerpf(1.0, story.settings.least_static, clarity)))
+		_add_story(line, story.settings.radio_seconds, lerpf(1.0, story.settings.least_static, clarity)))
 	add_child(_static)
 	hide()
 
@@ -58,9 +64,8 @@ func _process(delta: float) -> void:
 			_flicker(delta)
 
 
-func _add(line_text: String, seconds: float, static_share: float = 0.0) -> void:
-	if not GameSettings.has_story():
-		return
+## Shown after the others, with or without the story.
+func add(line_text: String, seconds: float, static_share: float = 0.0) -> void:
 	var line := Line.new()
 	line.text = line_text
 	line.seconds = seconds

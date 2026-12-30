@@ -63,6 +63,7 @@ func _check_size(size: Vector2i) -> void:
 	_expect(root.size == size, "%s: window has that size" % size)
 	var progress := ObjectiveProgress.new()
 	_simulation.progress.copy_from(progress)
+	_simulation.progress.has_workers = true
 	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
 		_simulation.player_inventory.add(&"wood", 1)
 		await _check("%s: objective %s" % [size, objective.id])

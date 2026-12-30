@@ -28,6 +28,8 @@ var settings: StorySettings = load("res://data/story.tres")
 var is_over: bool = false
 ## Since the ending.
 var mornings: int = 0
+## People who work here, with the player. Set by the simulation.
+var staff: int = 1
 
 ## IDs of the logs and notes found, in that order.
 var _found: Dictionary[StringName, bool] = {}
@@ -57,7 +59,7 @@ func happen(event: StringName) -> void:
 	recall(event)
 	for line: StoryText in settings.radio_lines:
 		if line.event == event:
-			line_spoken.emit(line.text, _get_clarity())
+			line_spoken.emit(fill(line.text), _get_clarity())
 
 
 ## Like happen(), but for what happened long ago, so nothing is said about it.
@@ -85,7 +87,12 @@ func pass_morning() -> void:
 	if is_over:
 		mornings += 1
 		if mornings <= settings.morning_lines.size():
-			line_spoken.emit(settings.morning_lines[mornings - 1], 1.0)
+			line_spoken.emit(fill(settings.morning_lines[mornings - 1]), 1.0)
+
+
+## Puts in how many people work here.
+func fill(text: String) -> String:
+	return text.format({"staff": settings.staff_words[mini(staff, settings.staff_words.size()) - 1]})
 
 
 func is_found(text: StoryText) -> bool:

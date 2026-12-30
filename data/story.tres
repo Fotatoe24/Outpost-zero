@@ -327,7 +327,7 @@ event = &"generators_running"
 [sub_resource type="Resource" id="radio_10"]
 script = ExtResource("2")
 id = &"radio_10"
-text = "Outpost Zero. Staff on site: one. Staff required: none."
+text = "Outpost Zero. Staff on site: {staff}. Staff required: none."
 event = &"researched_autonomous_industry"
 
 [sub_resource type="Resource" id="radio_11"]
@@ -356,6 +356,7 @@ answered = "Someone answered."
 outpost_online = "Outpost %d. Online."
 resume = "Good morning. Production will resume."
 thanks = "Thank you for your cooperation."
-morning_lines = Array[String](["Output is up four percent.", "Outpost 31 has requested crates.", "Outpost 31 has sent crates.", "Staff on site: one. You may rest. It will continue.", "A tower has gone quiet. This is not a failure."])
+morning_lines = Array[String](["Output is up four percent.", "Outpost 31 has requested crates.", "Outpost 31 has sent crates.", "Staff on site: {staff}. You may rest. It will continue.", "A tower has gone quiet. This is not a failure."])
 objective_text = "Continue."
 last_tower = ExtResource("3")
+staff_words = Array[String](["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"])

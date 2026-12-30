@@ -117,6 +117,8 @@ func _init(p_world_data: WorldData) -> void:
 	weather.changed.connect(_on_weather_changed)
 	path_finder = PathFinder.new(buildings, gatherables, ruins)
 	workers = Workers.new(buildings, machines, player_inventory, clock, path_finder)
+	workers.arrived.connect(func(_worker: Worker) -> void: progress.add(ObjectiveProgress.WORKER_ARRIVED))
+	workers.changed.connect(_on_workers_changed)
 	workers.speed_changed.connect(_on_worker_speed_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
@@ -293,6 +295,19 @@ func apply_settings(machine: MachineState, settings: Dictionary) -> void:
 ## What a building gathers from, or would if it stood there. Null for others.
 func get_gather_area(definition: BuildingDefinition, footprint: Rect2i) -> GatherArea:
 	return GatherArea.new(gatherables, buildings, definition, footprint) if definition.is_gatherer() else null
+
+
+## What a hauler could take from a building: what is inside, and what may come.
+## In the order of the catalog.
+func get_items_to_haul(machine: MachineState) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for item: ItemDefinition in ItemCatalog.get_all():
+		var may_come: bool = machine.produces.has(item.id)
+		if machine.is_storage():
+			may_come = machine.can_hold(item.id) and (progress.seen_items.has(item.id) or not machine.input.item_limits.is_empty())
+		if may_come or machine.output.get_count(item.id) > 0:
+			ids.append(item.id)
+	return ids
 
 
 ## Moves up to `amount` items from the player into a machine.
@@ -554,6 +569,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	# Older saves don't say, so the player stays, but not in another world.
 	if saved["player_position"] != null or is_other_world:
 		player_position = loaded.player_position
+	workers.changed.emit()
 	return true
 
 
@@ -1130,6 +1146,12 @@ func _on_weather_changed() -> void:
 	for machine: MachineState in machines.values():
 		if machine.definition.collects_rain:
 			_apply_effects_to(machine)
+
+
+func _on_workers_changed() -> void:
+	progress.has_workers = workers.is_on
+	progress.set_count(ObjectiveProgress.WORKERS_WITH_JOBS, workers.count_jobs())
+	story.staff = 1 + workers.get_all().size()
 
 
 func _on_worker_speed_changed(building_id: int) -> void:

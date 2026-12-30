@@ -39,6 +39,9 @@ extends Resource
 @export var static_volume_db: float = -14.0
 @export var least_static: float = 0.15
 
+## For {staff} in what the radio says: one person, two, and so on.
+@export var staff_words: Array[String] = []
+
 @export_group("Ending")
 ## The texts, in order. Times are seconds since the ending began.
 @export var answered: String

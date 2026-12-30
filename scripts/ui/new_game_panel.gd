@@ -1,14 +1,16 @@
 class_name NewGamePanel
 extends Control
-## Shows the seed of the world of a new game, and whether it has weather. The
-## player can change both.
+## Shows the seed of the world of a new game, and whether it has weather and
+## workers. The player can change all of them.
 
-signal chosen(world_seed: int, has_weather: bool)
+signal chosen(world_seed: int, has_weather: bool, has_workers: bool)
 
 var _has_weather: bool = true
+var _has_workers: bool = true
 
 @onready var _seed: LineEdit = %Seed
 @onready var _weather: Button = %Weather
+@onready var _workers: Button = %Workers
 @onready var _start: Button = %Start
 
 
@@ -19,6 +21,7 @@ func _ready() -> void:
 	_start.pressed.connect(_choose)
 	(%Random as Button).pressed.connect(_pick_random)
 	_weather.pressed.connect(func() -> void: _set_weather(not _has_weather))
+	_workers.pressed.connect(func() -> void: _set_workers(not _has_workers))
 	(%Cancel as Button).pressed.connect(hide)
 	(%Title as TitleBar).closed.connect(hide)
 	hide()
@@ -34,12 +37,18 @@ func _input(event: InputEvent) -> void:
 func open() -> void:
 	_pick_random()
 	_set_weather(true)
+	_set_workers(true)
 	show()
 
 
 func _set_weather(is_on: bool) -> void:
 	_has_weather = is_on
 	_weather.text = "Weather: %s" % ("On" if is_on else "Off")
+
+
+func _set_workers(is_on: bool) -> void:
+	_has_workers = is_on
+	_workers.text = "Workers: %s" % ("On" if is_on else "Off")
 
 
 func _pick_random() -> void:
@@ -63,4 +72,4 @@ func _on_text_changed(text: String) -> void:
 func _choose() -> void:
 	if not _seed.text.is_empty():
 		hide()
-		chosen.emit(int(_seed.text), _has_weather)
+		chosen.emit(int(_seed.text), _has_weather, _has_workers)

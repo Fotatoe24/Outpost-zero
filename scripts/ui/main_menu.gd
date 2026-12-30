@@ -45,18 +45,20 @@ func start(slot: int) -> void:
 	_open(game)
 
 
-func start_new(world_seed: int, has_weather: bool) -> void:
-	var game: Node = create_game(GeneratedWorld.create(world_seed), has_weather)
+func start_new(world_seed: int, has_weather: bool, has_workers: bool) -> void:
+	var game: Node = create_game(GeneratedWorld.create(world_seed), has_weather, has_workers)
 	(game.get_node("OpeningScreen") as OpeningScreen).is_wanted = true
 	_open(game)
 
 
 ## The game scene with a new game in a world.
-static func create_game(world: WorldData, has_weather: bool = false) -> Node:
+static func create_game(world: WorldData, has_weather: bool = false, has_workers: bool = false) -> Node:
 	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
 	var simulation := Simulation.new(world)
 	if has_weather:
 		simulation.turn_on_weather()
+	if has_workers:
+		simulation.workers.turn_on()
 	(game.get_node("SimulationRunner") as SimulationRunner).simulation = simulation
 	_move_player(game)
 	return game
@@ -83,12 +85,12 @@ func _open(game: Node) -> void:
 	(game.get_node("BuildingManager") as BuildingManager).place_player()
 
 
-func _ask_for_new_game(world_seed: int, has_weather: bool) -> void:
+func _ask_for_new_game(world_seed: int, has_weather: bool, has_workers: bool) -> void:
 	var autosave: SaveSlots.Summary = SaveSlots.get_summary(SaveSlots.AUTOSAVE)
 	if autosave == null:
-		start_new(world_seed, has_weather)
+		start_new(world_seed, has_weather, has_workers)
 		return
 	_confirm.ask(
 		"The new game will replace the autosave (%s).\nSaves in slots are kept." % autosave.get_text(),
-		"Start new game", start_new.bind(world_seed, has_weather)
+		"Start new game", start_new.bind(world_seed, has_weather, has_workers)
 	)

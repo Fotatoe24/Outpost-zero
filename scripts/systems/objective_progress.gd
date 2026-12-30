@@ -19,6 +19,9 @@ const CALLED_FOR_HELP := &"called_for_help"
 const GENERATOR := &"generator"
 const SHELTER := &"shelter"
 const DIED := &"died"
+const WORKER_ARRIVED := &"worker_arrived"
+## At the same time.
+const WORKERS_WITH_JOBS := &"workers_with_jobs"
 const SEARCHED_RUIN := &"searched_ruin"
 const MADE_PREFIX := "made_"
 const CONVEYED_PREFIX := "conveyed_"
@@ -26,6 +29,8 @@ const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
 ## Items the player has had at least once.
 var seen_items: Dictionary[StringName, bool] = {}
+## Whether this game has workers. Set by the simulation.
+var has_workers: bool = false
 
 var _counts: Dictionary[StringName, int] = {}
 ## Counter -> tick numbers of what it counted in the last minute. Only for
@@ -103,9 +108,16 @@ func set_count(counter: StringName, amount: int) -> void:
 		_announce_reached()
 
 
+## Those that are possible in this game, in order.
+func get_objectives() -> Array[ObjectiveDefinition]:
+	return ObjectiveCatalog.get_all().filter(
+		func(objective: ObjectiveDefinition) -> bool: return has_workers or not objective.needs_workers
+	)
+
+
 ## The first objective that isn't done, or null after the last one.
 func get_current() -> ObjectiveDefinition:
-	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+	for objective: ObjectiveDefinition in get_objectives():
 		if not is_done(objective):
 			return objective
 	return null

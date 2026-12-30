@@ -11,3 +11,5 @@ extends Resource
 ## Counters of buildings. A save from before version 6 that has all of them has
 ## done this objective. If empty, it always has to be done.
 @export var old_save_buildings: Array[StringName] = []
+## Left out in games without workers.
+@export var needs_workers: bool = false

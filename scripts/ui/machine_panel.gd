@@ -414,6 +414,12 @@ func _describe_battery() -> String:
 func _get_notes() -> Array[String]:
 	var simulation: Simulation = runner.simulation
 	var notes: Array[String] = []
+	var helper: Worker = simulation.workers.get_helper(_machine.building.id)
+	if helper != null:
+		notes.append(simulation.workers.settings.helper_note.format({
+			"job": helper.job.display_name, "name": helper.person.name,
+			"status": simulation.workers.describe_status(helper).to_lower()
+		}))
 	if _machine.research != null and _machine.research.current != null:
 		notes.append("Researching %s" % _machine.research.current.display_name)
 	if _machine.is_battery():

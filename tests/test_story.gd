@@ -48,14 +48,14 @@ func _test_texts() -> void:
 	for entry: StoryText in _settings.entries:
 		_expect(document.contains("| %s |\n" % entry.text) or document.contains("\"%s\"" % entry.text), "entry: %s" % entry.text)
 	for line: StoryText in _settings.radio_lines:
-		_expect(document.contains("| %s |\n" % line.text), "radio: %s" % line.text)
+		_expect(document.contains("| %s |\n" % Story.new().fill(line.text)), "radio: %s" % line.text)
 	_expect(_settings.radio_lines.size() == 12, "12 lines on the radio")
 	for text: String in [_settings.answered, _settings.resume, _settings.thanks]:
 		_expect(document.contains("Text: **%s**" % text), "ending: %s" % text)
 	for number: int in [2, 3, 4]:
 		_expect(document.contains("*%s*" % (_settings.outpost_online % number)), "ending: outpost %d" % number)
 	for index: int in _settings.morning_lines.size():
-		_expect(document.contains("  %d. %s\n" % [index + 1, _settings.morning_lines[index]]), "morning: %s" % _settings.morning_lines[index])
+		_expect(document.contains("  %d. %s\n" % [index + 1, Story.new().fill(_settings.morning_lines[index])]), "morning: %s" % _settings.morning_lines[index])
 	_expect(_settings.morning_lines.size() == 5 and document.contains("only says \"%s\"" % _settings.objective_text), "5 mornings, and what the objectives say")
 	_expect(document.contains("\"%s\"" % _settings.note_message), "the message for notes")
 	_expect(_settings.opening.size() == 3 and _settings.logs.size() == 12 and _settings.entries.size() == 10, "3 lines, 12 logs and 10 entries")
@@ -188,7 +188,7 @@ func _test_radio() -> void:
 			simulation.tick()
 			if spoken.size() > index and index != 7:
 				break
-		_expect(spoken.size() == index + 1 and spoken.back() == _settings.radio_lines[index].text, "radio: %s" % [spoken.back() if not spoken.is_empty() else "nothing"])
+		_expect(spoken.size() == index + 1 and spoken.back() == simulation.story.fill(_settings.radio_lines[index].text), "radio: %s" % [spoken.back() if not spoken.is_empty() else "nothing"])
 	var is_clearer: bool = true
 	for index: int in clarities.size() - 1:
 		is_clearer = is_clearer and clarities[index + 1] > clarities[index]
@@ -290,7 +290,7 @@ func _test_after_ending() -> void:
 		var count: int = simulation.ruins.get_all().size()
 		for morning: int in 4:
 			_pass_morning(simulation)
-		_expect(spoken == _settings.morning_lines and simulation.ruins.get_all().size() == count, "after five the radio is silent, and there is only one tower")
+		_expect(spoken == _get_morning_lines(simulation) and simulation.ruins.get_all().size() == count, "after five the radio is silent, and there is only one tower")
 		_expect(SaveManager.save_game(simulation, _save_path) == OK, "saved with an unsearched tower")
 		var loaded := Simulation.new(WorldData.new())
 		_expect(SaveManager.load_game(loaded, _save_path) == OK and _to_text(loaded) == _to_text(simulation) and loaded.ruins.get_added().tile == tower.tile, "and loaded")
@@ -315,6 +315,12 @@ func _test_after_ending() -> void:
 		SaveManager.save_game(Simulation.new(world), _save_path)
 		_expect(SaveManager.load_game(simulation, _save_path) == OK and simulation.ruins.get_added() == null and not simulation.story.is_over, "a new game has none")
 	DirAccess.remove_absolute(_save_path)
+
+
+func _get_morning_lines(simulation: Simulation) -> Array[String]:
+	var lines: Array[String] = []
+	lines.assign(_settings.morning_lines.map(simulation.story.fill))
+	return lines
 
 
 func _pass_morning(simulation: Simulation) -> void:

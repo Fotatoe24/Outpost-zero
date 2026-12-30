@@ -51,7 +51,7 @@ func _update_visibility() -> void:
 
 
 func _refresh() -> void:
-	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
+	var all: Array[ObjectiveDefinition] = _progress.get_objectives()
 	var current: ObjectiveDefinition = _progress.get_current()
 	var is_message: bool = not _story.is_over and not _messages.is_empty()
 	var is_finished: bool = _story.is_over or current == null

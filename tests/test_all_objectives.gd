@@ -110,7 +110,7 @@ func _run() -> void:
 	_check(32)
 
 	var expected: Array[StringName] = []
-	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+	for objective: ObjectiveDefinition in _simulation.progress.get_objectives():
 		expected.append(objective.id)
 	_expect(_completed.size() == expected.size(), "all objectives completed")
 	for id: StringName in MAYBE_EARLY:

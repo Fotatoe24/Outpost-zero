@@ -164,8 +164,13 @@ func _face_point(point: Vector2) -> void:
 
 
 func _face(direction: Vector2) -> void:
-	_row = roundi(Vector2.DOWN.angle_to(Vector2(absf(direction.x), direction.y)) / -(PI / 4.0))
+	_row = get_row(direction)
 	flip_h = direction.x < 0.0
+
+
+## The row of a sheet for a direction on the ground. Left mirrors right.
+static func get_row(direction: Vector2) -> int:
+	return roundi(Vector2.DOWN.angle_to(Vector2(absf(direction.x), direction.y)) / -(PI / 4.0))
 
 
 func _show_time(id: StringName, time: float) -> void:

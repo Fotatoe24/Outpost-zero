@@ -8,10 +8,14 @@ const NIGHT := 4200
 
 var _save_path: String = "user://test_workers_%d.json" % OS.get_process_id()
 var _failures: int = 0
+var _main: Node
+var _simulation: Simulation
 var _settings: WorkerSettings = load("res://data/workers.tres")
 
 
 func _initialize() -> void:
+	root.size = Vector2i(1280, 720)
+	GameSettings.path = "user://test_workers_settings_%d.cfg" % OS.get_process_id()
 	_run()
 
 
@@ -28,6 +32,12 @@ func _run() -> void:
 	_test_nothing_lost()
 	_test_saves()
 	_test_old_saves()
+	_test_objectives()
+	_test_staff()
+	await _wait(1)
+	await _test_in_game()
+	await _test_without_workers()
+	DirAccess.remove_absolute(GameSettings.path)
 	print("%d failures" % _failures)
 	quit(_failures)
 
@@ -549,6 +559,286 @@ func _test_old_saves() -> void:
 		_tick(old, 1)
 	_expect(old.clock.get_day() == day + 1 and old.clock.is_morning(), "the first worker comes the next morning")
 	DirAccess.remove_absolute(_save_path)
+
+
+func _test_objectives() -> void:
+	var simulation := _create(false)
+	_expect(simulation.progress.get_objectives().size() == 32, "32 objectives without workers")
+	simulation.workers.turn_on()
+	_expect(simulation.progress.get_objectives().size() == 34, "34 with them")
+	var workers: Array[Worker] = []
+	for index: int in 3:
+		workers.append(_add_worker(simulation, Vector2i(60, 60)))
+	_expect(_is_done(simulation, &"welcome_worker") and not _is_done(simulation, &"give_jobs"), "welcoming one is an objective")
+	for index: int in 3:
+		_expect(not _is_done(simulation, &"give_jobs"), "%d jobs are not enough" % index)
+		simulation.workers.assign(workers[index], _job(&"operator"), [_place(simulation, &"smelter", Vector2i(66 + index * 3, 60)).building.id])
+	_expect(_is_done(simulation, &"give_jobs"), "3 jobs are")
+	simulation.workers.assign(workers[0], null)
+	_expect(_is_done(simulation, &"give_jobs"), "and stay so")
+
+
+func _is_done(simulation: Simulation, id: StringName) -> bool:
+	return simulation.progress.get_objectives().any(func(objective: ObjectiveDefinition) -> bool:
+		return objective.id == id and simulation.progress.is_done(objective))
+
+
+## The radio counts everyone.
+func _test_staff() -> void:
+	var simulation := _create()
+	var spoken: Array[String] = []
+	simulation.story.line_spoken.connect(func(text: String, _clarity: float) -> void: spoken.append(text))
+	for index: int in 3:
+		_add_worker(simulation, Vector2i(60, 60))
+	simulation._on_research_finished(TechnologyCatalog.find(&"autonomous_industry"))
+	_expect(spoken.back() == "Outpost Zero. Staff on site: four. Staff required: none.", spoken.back())
+	simulation.story.end()
+	simulation.story.mornings = 3
+	simulation.story.pass_morning()
+	_expect(spoken.back() == "Staff on site: four. You may rest. It will continue.", spoken.back())
+	SaveManager.save_game(simulation, _save_path)
+	var loaded := Simulation.new(WorldData.new())
+	SaveManager.load_game(loaded, _save_path)
+	_expect(loaded.story.staff == 4 and loaded.progress.has_workers, "also after loading")
+	for index: int in 6:
+		_add_worker(simulation, Vector2i(56 - index / 3 * 4, 60))
+	_expect(simulation.story.fill("{staff}") == "ten", "ten with all nine")
+	DirAccess.remove_absolute(_save_path)
+
+
+func _test_in_game() -> void:
+	_main = MainMenu.create_game(WorldData.new(), false, true)
+	root.add_child(_main)
+	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
+	var screen: WorkersScreen = _main.get_node("Interface/WorkersScreen")
+	var assigner: WorkerAssigner = _main.get_node("Interface/WorkerAssigner")
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	var manager: WorkerManager = _main.get_node("WorkerManager")
+	var player: Player = _main.get_node("Entities/Player")
+	await _wait(3)
+	await _press(KEY_P)
+	_expect(screen.visible and screen._nobody.visible and screen._nobody.text.begins_with("Nobody yet"), "P opens the list, which says how someone comes")
+	await _save_picture("nobody")
+	await _press(KEY_P)
+	_expect(not screen.visible, "and closes it")
+	_simulation.free_building = true
+	_simulation.exploration.reveal(Vector2i(64, 64), 30)
+	for gatherable: GatherableData.Gatherable in _simulation.gatherables.get_all():
+		if Rect2i(52, 52, 26, 26).has_point(gatherable.tile):
+			_simulation.gatherables.set_exists(gatherable.tile, false)
+	var shelter: MachineState = _place(_simulation, &"shelter", Vector2i(60, 60))
+	var smelter: MachineState = _place(_simulation, &"smelter", Vector2i(66, 61))
+	smelter.input.add(&"iron_ore", 20)
+	smelter.input.add(&"coal", 20)
+	_place(_simulation, &"generator", Vector2i(69, 61)).input.add(&"coal", 20)
+	var farm: MachineState = _place(_simulation, &"farm", Vector2i(60, 66))
+	farm.input.add(&"water", 10)
+	_place(_simulation, &"farm", Vector2i(63, 67)).input.add(&"water", 10)
+	var storage: MachineState = _place(_simulation, &"storage", Vector2i(66, 66))
+	storage.input.add(&"coal", 60)
+	storage.input.add(&"wood", 5)
+	var campfire: MachineState = _place(_simulation, &"campfire", Vector2i(70, 66))
+	player.move_to(Vector2(65.5, 64.5))
+	shelter.input.add(&"food", 10)
+	shelter.input.add(&"clean_water", 10)
+	_simulation.clock.ticks = 2 * DAY - 2
+	await _wait(20)
+	_expect(bar._story_line.visible and bar._story_line.text == "Mara: The radio said there was shelter here. It said please.", "Mara says her line")
+	await _save_picture("arrival")
+	for index: int in 2:
+		_add_worker(_simulation, Vector2i(60, 60))
+	var workers: Array[Worker] = _simulation.workers.get_all()
+	await _wait(60)
+	var places: Dictionary[Vector2, bool] = {}
+	for worker: Worker in workers:
+		places[manager._views[worker].position.round()] = true
+	_expect(places.size() == 3 and manager._views.values().all(func(view: WorkerView) -> bool: return view.visible), "three people, beside each other")
+
+	# An operator, with real clicks.
+	await _press(KEY_P)
+	_expect(screen._rows.size() == 3 and screen._count.text == "3 / 9", "the list has all three")
+	_expect(_shows(screen, workers[0], "No job", "Waiting for a job"), "with job and status")
+	await _click_button(screen, "Assign", 0)
+	_expect(screen._question.text == "What should Mara do?" and screen._choices.get_child_count() == 4, "Assign asks for a job")
+	await _save_picture("choice")
+	await _click_control(screen._choices.get_child(0))
+	_expect(not screen.visible and assigner.visible and assigner._prompt.text == "Click a machine for Mara", "then for a machine")
+	await _click_building(farm)
+	_expect(workers[0].job == null and assigner.visible and bar._status.text == "An operator needs a machine that makes items", "a farm is refused")
+	await _move_to(smelter)
+	await _save_picture("assigning")
+	await _click_building(smelter)
+	_expect(workers[0].targets == [smelter.building.id] and not assigner.visible, "the smelter is right")
+	_expect(not (_main.get_node("Interface/MachinePanel") as MachinePanel).visible, "the click doesn't open its window")
+	# A farmer.
+	await _press(KEY_P)
+	await _click_button(screen, "Assign", 1)
+	await _click_control(screen._choices.get_child(1))
+	await _click_building(farm)
+	_expect(workers[1].is_kind(WorkerJob.Kind.FARMER), "Jonah is a farmer")
+	# A hauler, with a choice of items.
+	await _press(KEY_P)
+	await _click_button(screen, "Assign", 2)
+	await _click_control(screen._choices.get_child(2))
+	await _click_building(storage)
+	_expect(screen.visible and screen._question.text == "What should Petra carry?" and screen._items.get_child_count() == 2, "asks what to carry")
+	await _save_picture("items")
+	await _click_control(screen._items.get_child(0))
+	_expect(assigner.visible and assigner._prompt.text == "Click where Petra brings the wood", assigner._prompt.text)
+	await _click_building(smelter)
+	_expect(bar._status.text == "It takes no wood" and assigner.visible, "a smelter takes no wood")
+	await _click_building(campfire)
+	_expect(_simulation.workers.describe_job(workers[2]) == "Hauler: wood, Storage > Campfire", _simulation.workers.describe_job(workers[2]))
+	await _wait(12)
+	var view: WorkerView = manager._views[workers[2]]
+	var is_walking: bool = view.frame_coords.x < 4 or view.frame_coords.x >= 8
+	_expect(workers[2].is_moving() and is_walking and view.texture == _job(&"hauler").sheets[0], "she walks in a hauler's clothes")
+	while workers[2].carried == 0:
+		await _wait(1)
+	await _wait(3)
+	_expect(view.frame_coords.x >= 8, "with a crate")
+	await _save_picture("hauling")
+	await _wait(200)
+	var operator: WorkerView = manager._views[workers[0]]
+	_expect(workers[0].is_on_duty and operator.frame_coords.x >= 8, "the operator works")
+	_expect(campfire.input.get_count(&"wood") > 0 and view.visible, "and the campfire has wood")
+	await _save_picture("working")
+	await _press(KEY_P)
+	_expect(_shows(screen, workers[0], "Operator: Smelter", "Working"), "the list says who works")
+	await _save_picture("list")
+	await _click_button(screen, "Petra", 0)
+	_expect(not screen.visible and player.get_camera_point().distance_to(Grid.grid_to_screen(workers[2].position)) < 60.0, "clicking a name shows where they are")
+	player.move_to(Vector2(65.5, 64.5))
+	await _wait(3)
+	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
+	if DisplayServer.get_name() == "headless":
+		await _click_building(smelter)
+	else:
+		# It looks for the real mouse.
+		panel._open(smelter)
+		await _wait(2)
+	_expect(panel.visible and panel._notes.text.contains("Operator: Mara, working"), "the smelter's window shows its operator: %s" % panel._notes.text)
+	await _save_picture("machine")
+	panel.close()
+
+	# Stopping in between, and all nine in the list.
+	assigner.start(workers[0], _job(&"operator"))
+	await _press(KEY_ESCAPE)
+	_expect(not assigner.visible and not paused and workers[0].job != null, "Esc stops assigning, without the menu")
+	for index: int in 6:
+		_add_worker(_simulation, Vector2i(56, 56 + index / 3 * 4))
+	shelter.input.clear()
+	workers[1].meal_ticks = 1
+	for index: int in 900:
+		if workers[1].status == Worker.HUNGRY:
+			break
+		await _wait(1)
+	await _press(KEY_P)
+	_expect(screen._rows.size() == 9 and screen._rows[workers[1]].status.modulate == UiColors.RED, "nine rows, with problems in red")
+	var panel_area: Rect2 = (screen.get_node("Panel") as Control).get_global_rect()
+	# Without a window, texts are higher.
+	_expect(DisplayServer.get_name() == "headless" or root.get_visible_rect().encloses(panel_area), "and they fit: %s in %s" % [panel_area, root.get_visible_rect()])
+	await _save_picture("nine")
+	await _press(KEY_J)
+	_expect(not screen.visible and (_main.get_node("Interface/JournalScreen") as Control).visible, "J goes to the journal")
+	await _press(KEY_P)
+	_expect(screen.visible and not (_main.get_node("Interface/JournalScreen") as Control).visible, "and P back")
+	await _press(KEY_P)
+	shelter.input.add(&"food", 10)
+	shelter.input.add(&"clean_water", 10)
+	_simulation.clock.ticks = 2 * DAY + NIGHT
+	await _wait(600)
+	_expect(workers[0].status == Worker.SLEEPING and not operator.visible, "at night they are in the shelter")
+	SaveManager.save_game(_simulation, _save_path)
+	(_main.get_node("BuildingManager") as BuildingManager).load_game(_save_path)
+	await _wait(5)
+	_expect(manager._views.size() == 9 and _simulation.workers.get_all().all(func(worker: Worker) -> bool: return manager._views.has(worker)), "loading shows the loaded ones")
+	(_main.get_node("BuildingManager") as BuildingManager).load_game("res://tests/data/save_v21.json")
+	await _wait(5)
+	_expect(manager._views.is_empty(), "and none in an older game")
+	await _press(KEY_F1)
+	await _wait(3)
+	await _save_picture("controls")
+	_main.free()
+	DirAccess.remove_absolute(_save_path)
+
+
+func _test_without_workers() -> void:
+	_main = MainMenu.create_game(WorldData.new())
+	root.add_child(_main)
+	var screen: WorkersScreen = _main.get_node("Interface/WorkersScreen")
+	await _wait(2)
+	await _press(KEY_P)
+	_expect(screen.visible and screen._nobody.text == "This game has no workers.", "a game without workers says so")
+	_main.free()
+
+
+func _shows(screen: WorkersScreen, worker: Worker, job: String, status: String) -> bool:
+	return screen._rows[worker].job.text == job and screen._rows[worker].status.text == status
+
+
+func _click_button(screen: WorkersScreen, text: String, index: int) -> void:
+	var buttons: Array[Node] = screen._list.find_children("", "Button", true, false).filter(func(button: Button) -> bool: return button.text == text)
+	await _click_control(buttons[index])
+
+
+func _click_control(control: Control) -> void:
+	await _wait(2)
+	await _click(control.get_global_rect().get_center())
+
+
+func _move_to(machine: MachineState) -> void:
+	await _wait(2)
+	var point: Vector2 = Grid.get_footprint_center(machine.building.get_footprint())
+	await _move_mouse((_main as Node2D).get_canvas_transform() * point)
+
+
+func _click_building(machine: MachineState) -> void:
+	await _wait(2)
+	await _click((_main as Node2D).get_canvas_transform() * Grid.get_footprint_center(machine.building.get_footprint()))
+
+
+## In the units of the interface.
+func _move_mouse(point: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = root.get_final_transform() * point
+	event.global_position = event.position
+	Input.parse_input_event(event)
+	await _wait(2)
+
+
+func _click(point: Vector2) -> void:
+	await _move_mouse(point)
+	for is_pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = is_pressed
+		event.position = root.get_final_transform() * point
+		event.global_position = event.position
+		Input.parse_input_event(event)
+		await _wait(2)
+
+
+func _press(keycode: Key) -> void:
+	for is_pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = keycode
+		event.pressed = is_pressed
+		Input.parse_input_event(event)
+		await _wait(2)
+
+
+func _save_picture(picture: String) -> void:
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	if not arguments.is_empty() and DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [arguments[0], picture])
+
+
+func _wait(frames: int) -> void:
+	for index: int in frames:
+		await physics_frame
+		await process_frame
 
 
 func _create(has_workers: bool = true) -> Simulation:

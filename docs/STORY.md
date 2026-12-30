@@ -140,6 +140,8 @@ Up to nine people come to the shelters to work, in this order. Each says one lin
 | Noor | I used to count crates for a living. Nobody ever asked for the number. |
 | Emil | I asked the voice on the radio who was in charge. It thanked me for coming. |
 
+In both lines about the staff on site, "one" is the number of people who really are there: the player and the workers.
+
 ## Ending
 
 When the Beacon finishes. About 40 seconds. Any key skips to the results.

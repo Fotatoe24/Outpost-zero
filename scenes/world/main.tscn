@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=49 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/travel_fade.tscn" id="fade"]
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
@@ -44,6 +44,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/log_panel.tscn" id="40"]
 [ext_resource type="PackedScene" path="res://scenes/ui/journal_screen.tscn" id="41"]
 [ext_resource type="PackedScene" path="res://scenes/ui/opening_screen.tscn" id="42"]
+[ext_resource type="Script" path="res://scripts/entities/worker_manager.gd" id="43"]
+[ext_resource type="PackedScene" path="res://scenes/ui/workers_screen.tscn" id="44"]
+[ext_resource type="PackedScene" path="res://scenes/ui/worker_assigner.tscn" id="45"]
 
 [sub_resource type="ShaderMaterial" id="weather"]
 shader = ExtResource("38")
@@ -116,6 +119,11 @@ script = ExtResource("27")
 runner = NodePath("../SimulationRunner")
 view_parent = NodePath("../Entities")
 
+[node name="WorkerManager" type="Node" parent="." node_paths=PackedStringArray("runner", "view_parent")]
+script = ExtResource("43")
+runner = NodePath("../SimulationRunner")
+view_parent = NodePath("../Entities")
+
 [node name="MapPicture" type="Node" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("28")
 runner = NodePath("../SimulationRunner")
@@ -178,7 +186,7 @@ always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), 
 
 [node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner", "screens") instance=ExtResource("6")]
 runner = NodePath("../../SimulationRunner")
-screens = [NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../ControlsPanel")]
+screens = [NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../WorkersScreen"), NodePath("../ControlsPanel")]
 
 [node name="Hud" parent="Interface" node_paths=PackedStringArray("runner", "overview") instance=ExtResource("9")]
 overview = NodePath("../FactoryOverview")
@@ -235,6 +243,25 @@ placer = NodePath("../../BuildingPlacer")
 [node name="LogPanel" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("40")]
 runner = NodePath("../../SimulationRunner")
 
+[node name="WorkerAssigner" parent="Interface" node_paths=PackedStringArray("runner", "building_manager", "build_bar", "placer") instance=ExtResource("45")]
+runner = NodePath("../../SimulationRunner")
+building_manager = NodePath("../../BuildingManager")
+build_bar = NodePath("../BuildBar")
+placer = NodePath("../../BuildingPlacer")
+
+[node name="WorkersScreen" parent="Interface" node_paths=PackedStringArray("runner", "player", "build_bar", "overview", "machine_panel", "research_screen", "map_screen", "journal_screen", "log_panel", "placer", "assigner") instance=ExtResource("44")]
+runner = NodePath("../../SimulationRunner")
+player = NodePath("../../Entities/Player")
+build_bar = NodePath("../BuildBar")
+overview = NodePath("../FactoryOverview")
+machine_panel = NodePath("../MachinePanel")
+research_screen = NodePath("../ResearchScreen")
+map_screen = NodePath("../MapScreen")
+journal_screen = NodePath("../JournalScreen")
+log_panel = NodePath("../LogPanel")
+placer = NodePath("../../BuildingPlacer")
+assigner = NodePath("../WorkerAssigner")
+
 [node name="ControlsPanel" parent="Interface" node_paths=PackedStringArray("runner") instance=ExtResource("16")]
 runner = NodePath("../../SimulationRunner")
 
@@ -244,7 +271,7 @@ building_manager = NodePath("../../BuildingManager")
 placer = NodePath("../../BuildingPlacer")
 build_bar = NodePath("../BuildBar")
 autosaver = NodePath("../../Autosaver")
-panels = [NodePath("../FactoryOverview"), NodePath("../MachinePanel"), NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../LogPanel"), NodePath("../ControlsPanel")]
+panels = [NodePath("../FactoryOverview"), NodePath("../MachinePanel"), NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../WorkersScreen"), NodePath("../WorkerAssigner"), NodePath("../LogPanel"), NodePath("../ControlsPanel")]
 
 [node name="TravelFade" parent="." node_paths=PackedStringArray("runner", "build_bar") instance=ExtResource("fade")]
 runner = NodePath("../SimulationRunner")

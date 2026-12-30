@@ -154,6 +154,9 @@ func _test_main_menu() -> void:
 	await _click(panel._weather)
 	_expect(panel._weather.text == "Weather: Off", "and can be turned off")
 	await _click(panel._weather)
+	_expect(panel._workers.text == "Workers: On", "workers are on at first")
+	await _click(panel._workers)
+	_expect(panel._workers.text == "Workers: Off", "and can be turned off")
 	await _click(panel._start)
 	var game: Node = current_scene
 	var opening: OpeningScreen = game.get_node("OpeningScreen")
@@ -162,6 +165,7 @@ func _test_main_menu() -> void:
 	_expect(not paused, "any key skips it")
 	await _wait(70)
 	_expect(not opening.visible, "and the game appears")
+	_expect(not _get_simulation().workers.is_on and _get_simulation().weather.is_on, "with weather, but without workers")
 	_expect(game.name == "Main" and _get_simulation().buildings.get_all().is_empty(), "starts at once without an autosave")
 	var world: WorldData = _get_simulation().world_data
 	_expect(world.is_generated() and world.world_seed == 4711 and world.size == Vector2i(512, 512), "in the world of the typed seed")

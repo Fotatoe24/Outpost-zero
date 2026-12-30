@@ -39,7 +39,7 @@ func _run() -> void:
 		_report("--- %s" % String(stage).trim_prefix("_").replace("_", " "))
 		await call(stage)
 	var left: Array[StringName] = []
-	for objective: ObjectiveDefinition in ObjectiveCatalog.get_all():
+	for objective: ObjectiveDefinition in _simulation.progress.get_objectives():
 		if not _simulation.progress.is_done(objective):
 			left.append(objective.id)
 	_expect(left.is_empty(), "every objective done %s" % [left])
