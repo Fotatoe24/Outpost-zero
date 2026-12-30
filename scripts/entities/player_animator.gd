@@ -31,6 +31,7 @@ var _carried: float = 0.0
 
 func setup(runner: SimulationRunner) -> void:
 	_runner = runner
+	material = GearColors.create_material()
 	_runner.simulation.item_gathered.connect(_on_item_gathered.unbind(1))
 	_runner.simulation.ruin_searched.connect(_on_ruin_searched)
 	_runner.simulation.prop_dismantled.connect(_on_item_gathered.unbind(1))
@@ -178,4 +179,5 @@ func _show_time(id: StringName, time: float) -> void:
 
 func _show_frame(animation: SheetAnimation, column: int) -> void:
 	animation.show_on(self)
+	GearColors.update(material, _runner.simulation.gear, animation.tool)
 	frame_coords = Vector2i(column, _row if animation.row_count > 1 else 0)

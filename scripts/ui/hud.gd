@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## The player's items and their weight, the objective, the most important keys, the simulation
+## The player's items and their weight, worn gear, the objective, the most important keys, the simulation
 ## speed and whether building is free.
 
 @export var runner: SimulationRunner
@@ -11,6 +11,8 @@ var _slots: Dictionary[StringName, ItemSlot] = {}
 @onready var _items: HBoxContainer = %Items
 @onready var _weight: Control = %Weight
 @onready var _weight_text: Label = %WeightText
+@onready var _worn: Control = %Worn
+@onready var _worn_text: Label = %WornText
 @onready var _speed: Label = %Speed
 @onready var _free_building: Label = %FreeBuilding
 @onready var _sleeping: Label = %Sleeping
@@ -54,3 +56,15 @@ func _process(_delta: float) -> void:
 		if gear.is_overloaded():
 			_weight_text.text += ", walking slower"
 			_weight_text.modulate = UiColors.RED
+	_show_worn(gear)
+
+
+## What needs a repair soon.
+func _show_worn(gear: Gear) -> void:
+	var texts: Array[String] = []
+	for slot: StringName in Gear.SLOTS:
+		var piece: Gear.Piece = gear.get_worn(slot)
+		if piece != null and gear.is_low(piece):
+			texts.append("%s %d%%" % [piece.item.display_name, floori(piece.get_condition())])
+	_worn.visible = not texts.is_empty()
+	_worn_text.text = ", ".join(texts)

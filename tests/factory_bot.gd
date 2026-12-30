@@ -55,7 +55,7 @@ func _check(_count: int) -> void:
 	pass
 
 
-## The first 14 objectives.
+## The first 15 objectives.
 func _play_opening() -> void:
 	# The panel would cover some of the tiles to click.
 	await _press(KEY_O)
@@ -72,18 +72,20 @@ func _play_opening() -> void:
 	await _build(&"water_collector", COLLECTOR)
 	_check(4)
 	await _gather(&"stone", 110)
-	await _gather(&"scrap", 74)
+	await _gather(&"scrap", 79)
 	_check(5)
-	await _gather(&"wood", 65)
+	await _gather(&"wood", 67)
 	await _gather(&"food", 6)
 	await _go_home()
+	await _make_axe()
+	_check(6)
 	await _build(&"generator", GENERATOR)
 	await _build(&"smelter", SMELTER)
-	_check(6)
+	_check(7)
 	await _mine(&"coal", 24)
 	await _go_home()
 	await _insert(GENERATOR, &"coal")
-	_check(7)
+	_check(8)
 	# Ten wood keep the campfire going until after the night.
 	await _insert(CAMPFIRE, &"wood")
 	# 18 components, so 36 ingots, in batches that fit the smelter.
@@ -94,16 +96,16 @@ func _play_opening() -> void:
 		await _wait_until(func() -> bool: return _machine(SMELTER).output.get_total() == batch)
 		await _take(SMELTER, &"iron_ingot")
 		if not _completed.has(&"craft_components"):
-			_check(8)
+			_check(9)
 		await _insert(WORKBENCH, &"iron_ingot")
 		await _wait_until(func() -> bool: return _machine(WORKBENCH).input.get_total() == 0)
 		await _take(WORKBENCH, &"mechanical_component")
-		_check(9)
+		_check(10)
 
 	await _build(&"drill", IRON_DRILLS[0])
-	_check(10)
-	await _build(&"shelter", SHELTER)
 	_check(11)
+	await _build(&"shelter", SHELTER)
+	_check(12)
 	await _walk_to(BESIDE_SHELTER)
 	await _press(KEY_T)
 	await _wait_until(_simulation.clock.is_night)
@@ -115,18 +117,18 @@ func _play_opening() -> void:
 	_set_key(KEY_E, false)
 	var slept_seconds: float = (_ticks - started) / 60.0
 	_expect(_simulation.clock.get_day() == day + 1 and slept_seconds < 25.0, "slept until morning in %.0f s" % slept_seconds)
-	_check(12)
+	_check(13)
 	# The generator burned most of its coal in the meantime.
 	await _mine(&"coal", 20)
 	await _go_home()
 	await _insert(GENERATOR, &"coal")
 	await _drag_conveyors([Vector2i(60, 61), Vector2i(61, 61), Vector2i(61, 60)])
-	await _wait_until_done(13)
-	_check(13)
-	await _build(&"storage", STORAGE)
-	await _drag_conveyors([Vector2i(63, 60), STORAGE])
 	await _wait_until_done(14)
 	_check(14)
+	await _build(&"storage", STORAGE)
+	await _drag_conveyors([Vector2i(63, 60), STORAGE])
+	await _wait_until_done(15)
+	_check(15)
 
 
 ## Needs a second generator, because the drill and the smelter leave only 10 kW.
@@ -241,6 +243,18 @@ func _craft(item_id: StringName, ingredient: StringName, amount: int) -> void:
 		await _wait_fast(func() -> bool: return _machine(WORKBENCH).input.get_total() < 2)
 		await _go_home()
 		await _take(WORKBENCH, item_id)
+
+
+## At the Workbench, which makes components again afterwards, and puts it on.
+func _make_axe() -> void:
+	await _change_setting(WORKBENCH, "Scrap axe")
+	await _insert(WORKBENCH, &"scrap")
+	await _insert(WORKBENCH, &"wood")
+	await _wait_until(func() -> bool: return _machine(WORKBENCH).output.get_total() > 0)
+	await _take(WORKBENCH, &"axe_scrap")
+	# Takes back what is left over.
+	await _change_setting(WORKBENCH, "Mechanical component")
+	_simulation.gear.wear(&"axe_scrap")
 
 
 ## In the smelter, which makes iron again afterwards.

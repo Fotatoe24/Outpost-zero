@@ -16,6 +16,8 @@ extends Resource
 @export var hit_frame: int = 0
 ## Where the tool hits in each row, relative to the feet, facing right.
 @export var hit_points: Array[Vector2] = []
+## Slot of the gear whose colors the tool in it gets. Empty if there is no tool.
+@export var tool: StringName
 
 
 func get_seconds() -> float:

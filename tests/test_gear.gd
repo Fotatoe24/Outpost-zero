@@ -27,6 +27,8 @@ func _initialize() -> void:
 	_test_saves()
 	_test_invalid_saves()
 	_test_old_saves()
+	_test_objectives()
+	_test_palettes()
 	await _test_in_game()
 	print("%d failures" % _failures)
 	quit(_failures)
@@ -334,6 +336,61 @@ func _test_old_saves() -> void:
 	_expect(with_roads.world_data.generator == WorldData.DRESSED and with_roads.props.to_array().size() == dressed["removed_props"].size(), "version 24 keeps its roads and the props that are gone")
 
 
+func _test_objectives() -> void:
+	var simulation := _create()
+	var ids := func() -> Array: return simulation.progress.get_objectives().map(func(one: ObjectiveDefinition) -> StringName: return one.id)
+	_expect(ids.call().has(&"make_tool") and not ids.call().has(&"repair_tool"), "without wear there is nothing to repair")
+	simulation.gear.has_wear = true
+	_expect(ids.call().has(&"repair_tool"), "with wear there is")
+	simulation.free_building = true
+	var bench: MachineState = _place(simulation, &"workbench")
+	simulation.free_building = false
+	simulation.player_position = Vector2(bench.building.tile) + Vector2(1.5, 0.5)
+	var done: Array[StringName] = []
+	simulation.progress.completed.connect(func(one: ObjectiveDefinition) -> void: done.append(one.id))
+	for item_id: StringName in [&"patched_coat", &"pickaxe_scrap"]:
+		_expect(not done.has(&"make_tool"), "a tool is still to be made")
+		var recipe: RecipeDefinition = ItemCatalog.find(item_id).gear.recipe
+		simulation.set_recipe(bench, recipe)
+		for input: StringName in recipe.inputs:
+			bench.input.add(input, recipe.inputs[input])
+		_run_ticks(simulation, 105)
+	_expect(done.has(&"make_tool"), "a pickaxe counts, a coat doesn't")
+	for item_id: StringName in [&"cloth", &"scrap", &"wood"]:
+		simulation.player_inventory.add(item_id, 5)
+	_give(simulation, &"patched_coat")
+	simulation.gear.get_worn(&"body").uses = 10
+	_expect(simulation.repair_gear() and not done.has(&"repair_tool"), "repairing only a coat doesn't count")
+	_give(simulation, &"pickaxe_scrap")
+	simulation.gear.use_tool(&"pickaxe")
+	_expect(simulation.repair_gear() and done.has(&"repair_tool"), "repairing a pickaxe does")
+
+
+## Every row that gear uses is there, and all colors to be swapped are in the
+## sheets, but only in the right ones.
+func _test_palettes() -> void:
+	var rows: Dictionary[StringName, StringName] = {&"axe": &"tool", &"pickaxe": &"tool", &"body": &"outfit", &"back": &"backpack"}
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if item.gear != null:
+			var height: int = GearColors.PALETTES[rows[item.gear.slot]].get_height()
+			if item.gear.palette_row < 1 or item.gear.palette_row >= height:
+				_expect(false, "%s has its colors" % item.id)
+	for animation: SheetAnimation in AnimationCatalog.get_all():
+		if not animation.sheet.resource_path.get_file().begins_with("player_"):
+			continue
+		var shades: Dictionary[StringName, int] = {}
+		var used: Dictionary[Color, bool] = {}
+		var picture: Image = animation.sheet.get_image()
+		for y: int in picture.get_height():
+			for x: int in picture.get_width():
+				used[picture.get_pixel(x, y)] = true
+		for palette: StringName in GearColors.PALETTES:
+			var colors: Image = GearColors.PALETTES[palette].get_image()
+			shades[palette] = range(colors.get_width()).filter(func(column: int) -> bool: return used.has(colors.get_pixel(column, 0))).size()
+		var has_tool: bool = shades[&"tool"] >= 3
+		_expect(shades[&"outfit"] >= 4 and shades[&"backpack"] >= 3 and has_tool == not animation.tool.is_empty(), "%s: %s" % [animation.id, shades])
+
+
 func _test_in_game() -> void:
 	_main = MainMenu.create_game(WorldData.new(), false, false, &"peaceful", true, true)
 	root.add_child(_main)
@@ -365,6 +422,7 @@ func _test_in_game() -> void:
 	gear.get_worn(&"pickaxe").uses = 1000
 	gear.get_worn(&"body").uses = 40
 	await _wait(3)
+	_expect(screen._rows[&"axe"].warning.visible and not screen._rows[&"body"].warning.visible and hud._worn.visible and hud._worn_text.text == "Iron axe 13%, Steel pickaxe 0%", "and the icon is there below 20%%: %s" % hud._worn_text.text)
 	_expect(screen._rows[&"axe"].percent.text == "13%" and screen._rows[&"pickaxe"].effect.text.ends_with("half as well"), "the rows show conditions")
 	_expect(screen._repair.disabled and screen._repair_note.text.contains("at a Workbench"), "far from a Workbench: %s" % screen._repair_note.text)
 	await _save_picture("worn")
@@ -422,6 +480,9 @@ func _test_in_game() -> void:
 	await _press(KEY_I)
 	_expect(not screen.visible, "I closes it")
 
+	_expect(not hud._worn.visible, "and nothing is worn out any more")
+	await _show_all_looks(player)
+
 	# Walking with too much.
 	gear.take_off(&"back")
 	_simulation.player_inventory.add(&"stone", 1000)
@@ -440,6 +501,49 @@ func _test_in_game() -> void:
 	await _wait(2)
 	_expect(not hud._weight.visible, "without weight nothing about it is shown")
 	_main.queue_free()
+	await _wait(2)
+
+
+## Every animation with every kind of gear, for pictures.
+func _show_all_looks(player: Player) -> void:
+	var looks: Array[Array] = [
+		[], [&"patched_coat", &"backpack_small", &"axe_scrap", &"pickaxe_scrap"],
+		[&"work_suit", &"backpack_medium", &"axe_iron", &"pickaxe_iron"],
+		[&"work_suit", &"backpack_large", &"axe_steel", &"pickaxe_steel"],
+	]
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	root.add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color("54584f")
+	shade.size = Vector2(2000.0, 2000.0)
+	layer.add_child(shade)
+	var gear: Gear = _simulation.gear
+	for index: int in looks.size():
+		for slot: StringName in Gear.SLOTS:
+			gear.take_off(slot)
+		for item_id: StringName in looks[index]:
+			_give(_simulation, item_id)
+		var column: int = 0
+		for id: StringName in [&"idle", &"walk", &"chop", &"mine", &"hammer", &"pick", &"eat", &"drink", &"collapse"]:
+			var animation: SheetAnimation = AnimationCatalog.find(id)
+			player.animator._row = 1
+			player.animator._show_frame(animation, 1)
+			var copy := Sprite2D.new()
+			animation.show_on(copy)
+			copy.frame_coords = player.animator.frame_coords
+			copy.material = player.animator.material.duplicate()
+			copy.scale = Vector2.ONE * 2.0
+			copy.position = Vector2(70 + column * 122, 150 + index * 155)
+			layer.add_child(copy)
+			column += 1
+		var tool_row: int = player.animator.material.get_shader_parameter(&"tool_row")
+		_expect(tool_row == 0 and player.animator.material.get_shader_parameter(&"outfit_row") == [0, 1, 2, 2][index], "look %d" % index)
+		player.animator._show_frame(AnimationCatalog.find(&"chop"), 1)
+		_expect(player.animator.material.get_shader_parameter(&"tool_row") == index, "with its tool")
+	await _wait(2)
+	await _save_picture("looks")
+	layer.queue_free()
 	await _wait(2)
 
 

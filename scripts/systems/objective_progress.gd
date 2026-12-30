@@ -23,6 +23,9 @@ const WORKER_ARRIVED := &"worker_arrived"
 ## At the same time.
 const WORKERS_WITH_JOBS := &"workers_with_jobs"
 const SEARCHED_RUIN := &"searched_ruin"
+## Axes and pickaxes of any kind.
+const MADE_TOOL := &"made_tool"
+const REPAIRED_TOOL := &"repaired_tool"
 const MADE_PREFIX := "made_"
 const CONVEYED_PREFIX := "conveyed_"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
@@ -31,6 +34,8 @@ const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 var seen_items: Dictionary[StringName, bool] = {}
 ## Whether this game has workers. Set by the simulation.
 var has_workers: bool = false
+## Whether gear wears down in this game. Set by the simulation.
+var has_wear: bool = false
 
 var _counts: Dictionary[StringName, int] = {}
 ## Counter -> tick numbers of what it counted in the last minute. Only for
@@ -111,7 +116,8 @@ func set_count(counter: StringName, amount: int) -> void:
 ## Those that are possible in this game, in order.
 func get_objectives() -> Array[ObjectiveDefinition]:
 	return ObjectiveCatalog.get_all().filter(
-		func(objective: ObjectiveDefinition) -> bool: return has_workers or not objective.needs_workers
+		func(objective: ObjectiveDefinition) -> bool:
+			return (has_workers or not objective.needs_workers) and (has_wear or not objective.needs_wear)
 	)
 
 

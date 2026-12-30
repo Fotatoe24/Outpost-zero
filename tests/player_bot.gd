@@ -205,7 +205,8 @@ func _change_setting(tile: Vector2i, text: String) -> void:
 	await _click(panel._settings_button.get_global_rect().get_center())
 	await _wait(2)
 	for button: Button in panel._settings_tab.find_children("*", "Button", true, false):
-		if button.text == text:
+		# Gear only shows its picture.
+		if button.text == text or button.tooltip_text.begins_with(text + "\n"):
 			await _click(button.get_global_rect().get_center())
 			break
 	await _cancel()

@@ -125,7 +125,7 @@ func _init(p_world_data: WorldData) -> void:
 	research.changed.connect(_on_research_changed)
 	research.finished.connect(_on_research_finished)
 	weather.changed.connect(_on_weather_changed)
-	gear.changed.connect(_update_warmth_time)
+	gear.changed.connect(_on_gear_changed)
 	path_finder = PathFinder.new(buildings, gatherables, ruins, props)
 	workers = Workers.new(buildings, machines, player_inventory, clock, path_finder)
 	workers.road_speed = player_settings.road_speed
@@ -363,7 +363,9 @@ func repair_gear() -> bool:
 	if cost.is_empty() or not get_missing_items(cost).is_empty() or not can_repair_gear_here():
 		return false
 	_pay(cost)
-	gear.repair_all()
+	for slot: StringName in gear.repair_all():
+		if Gear.TOOLS.has(slot):
+			progress.add(ObjectiveProgress.REPAIRED_TOOL)
 	return true
 
 
@@ -939,6 +941,9 @@ func _count_products(machine: MachineState) -> void:
 		progress.add(made_key, machine.produces[item_id])
 		story.happen(made_key)
 		production.record(item_id, machine.produces[item_id])
+		var item_gear: GearDefinition = ItemCatalog.find(item_id).gear
+		if item_gear != null and Gear.TOOLS.has(item_gear.slot):
+			progress.add(ObjectiveProgress.MADE_TOOL, machine.produces[item_id])
 		if machine.was_conveyor_fed:
 			progress.add(ObjectiveProgress.get_conveyor_fed_key(item_id), machine.produces[item_id])
 
@@ -1217,6 +1222,11 @@ func _on_building_upgraded(building: PlacedBuilding) -> void:
 	belts.invalidate()
 	if machines.has(building.id):
 		machines[building.id].update_duration()
+
+
+func _on_gear_changed() -> void:
+	progress.has_wear = gear.has_wear
+	_update_warmth_time()
 
 
 func _update_warmth_time() -> void:

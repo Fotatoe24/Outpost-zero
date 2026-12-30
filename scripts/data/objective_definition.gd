@@ -13,3 +13,5 @@ extends Resource
 @export var old_save_buildings: Array[StringName] = []
 ## Left out in games without workers.
 @export var needs_workers: bool = false
+## Left out in games in which gear doesn't wear down.
+@export var needs_wear: bool = false

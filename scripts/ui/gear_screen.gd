@@ -7,9 +7,12 @@ extends Control
 const SLOT_NAMES: Dictionary[StringName, String] = {
 	Gear.AXE: "Axe", Gear.PICKAXE: "Pickaxe", Gear.BODY: "Body", Gear.BACK: "Back"
 }
+const WORN_ICON := preload("res://assets/sprites/Update1_Gear/status_worn.png")
+const WORN_ICON_SIDE := 32.0
 const SLOT_SIDE := 54.0
 const TEXT_WIDTH := 300.0
 const BAR_WIDTH := 110.0
+const PERCENT_WIDTH := 44.0
 
 
 ## What changes in the row of a slot.
@@ -19,6 +22,7 @@ class Row:
 	var effect: Label
 	var condition: ColorBar
 	var percent: Label
+	var warning: TextureRect
 
 
 @export var runner: SimulationRunner
@@ -37,6 +41,7 @@ var _rows: Dictionary[StringName, Row] = {}
 ## What the bag shows, to only replace its slots when that changes.
 var _shown: Array = []
 
+@onready var _picture: TextureRect = %Picture
 @onready var _slots: VBoxContainer = %Slots
 @onready var _weight: Control = %Weight
 @onready var _weight_text: Label = %WeightText
@@ -53,6 +58,7 @@ func _ready() -> void:
 	_gear = runner.simulation.gear
 	(%Title as TitleBar).closed.connect(hide)
 	_repair.pressed.connect(_repair_all)
+	_picture.material = GearColors.create_material()
 	machine_panel.gear_requested.connect(open)
 	for slot: StringName in Gear.SLOTS:
 		_add_row(slot)
@@ -110,6 +116,7 @@ static func _format(number: float) -> String:
 
 
 func _refresh() -> void:
+	GearColors.update(_picture.material, _gear, &"")
 	for slot: StringName in _rows:
 		_refresh_row(_rows[slot], slot, _gear.get_worn(slot))
 	_refresh_weight()
@@ -126,6 +133,7 @@ func _refresh_row(row: Row, slot: StringName, piece: Gear.Piece) -> void:
 	var can_wear_down: bool = piece != null and _gear.has_wear and piece.item.gear.uses_per_percent > 0
 	row.condition.visible = can_wear_down
 	row.percent.visible = can_wear_down
+	row.warning.visible = piece != null and _gear.is_low(piece)
 	row.effect.text = describe_effect(piece.item.gear) if piece != null else "Nothing"
 	if can_wear_down:
 		var condition: float = piece.get_condition()
@@ -235,6 +243,13 @@ func _add_row(slot: StringName) -> void:
 	box.add_child(row.condition)
 	row.percent = Label.new()
 	row.percent.theme_type_variation = &"StrongLabel"
+	row.percent.custom_minimum_size.x = PERCENT_WIDTH
 	box.add_child(row.percent)
+	row.warning = TextureRect.new()
+	row.warning.texture = WORN_ICON
+	row.warning.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	row.warning.custom_minimum_size = Vector2.ONE * WORN_ICON_SIDE
+	row.warning.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(row.warning)
 	_slots.add_child(box)
 	_rows[slot] = row

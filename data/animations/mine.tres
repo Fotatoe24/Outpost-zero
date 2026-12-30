@@ -11,3 +11,4 @@ frame_count = 6
 row_count = 5
 frames_per_second = 12.0
 hit_frame = 5
+tool = &"pickaxe"

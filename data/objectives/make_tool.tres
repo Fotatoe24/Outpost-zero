@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+counter = &"made_tool"
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"make_tool"
+title = "Make an axe or a pickaxe"
+hint = "Pick it in a Workbench's settings. Wear it with I."
+goals = Array[ExtResource("2")]([SubResource("1")])

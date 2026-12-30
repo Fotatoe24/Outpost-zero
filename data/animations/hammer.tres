@@ -12,3 +12,4 @@ row_count = 5
 frames_per_second = 8.0
 hit_frame = 4
 hit_points = Array[Vector2]([Vector2(6, -12), Vector2(15, -9), Vector2(20, -21), Vector2(23, -31), Vector2(-9, -32)])
+tool = &"pickaxe"
