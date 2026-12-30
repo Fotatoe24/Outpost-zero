@@ -23,6 +23,11 @@ func is_explored(tile: Vector2i) -> bool:
 	return _chunks.has(chunk) and _chunks[chunk][Grid.get_index_in_chunk(tile)] == 1
 
 
+## One byte per tile, row by row: 1 if explored. Empty if nothing in it is.
+func get_chunk(chunk: Vector2i) -> PackedByteArray:
+	return _chunks.get(chunk, PackedByteArray())
+
+
 ## The area must not be larger than a chunk.
 func is_any_explored(area: Rect2i) -> bool:
 	# Most areas on a large map are far from everything explored.

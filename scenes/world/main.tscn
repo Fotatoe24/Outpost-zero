@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/travel_fade.tscn" id="fade"]
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
@@ -38,6 +38,15 @@
 [ext_resource type="Script" path="res://scripts/entities/glow_view.gd" id="34"]
 [ext_resource type="Script" path="res://scripts/entities/floating_text_view.gd" id="35"]
 [ext_resource type="Script" path="res://scripts/entities/weather_view.gd" id="36"]
+[ext_resource type="Script" path="res://scripts/entities/heat_shimmer.gd" id="37"]
+[ext_resource type="Shader" path="res://shaders/weather.gdshader" id="38"]
+[ext_resource type="Shader" path="res://shaders/heat_shimmer.gdshader" id="39"]
+
+[sub_resource type="ShaderMaterial" id="weather"]
+shader = ExtResource("38")
+
+[sub_resource type="ShaderMaterial" id="heat_shimmer"]
+shader = ExtResource("39")
 
 [node name="Main" type="Node2D"]
 
@@ -69,6 +78,10 @@ world_manager = NodePath("../WorldManager")
 script = ExtResource("26")
 runner = NodePath("../SimulationRunner")
 world_manager = NodePath("../WorldManager")
+
+[node name="HeatShimmer" type="Node2D" parent="."]
+material = SubResource("heat_shimmer")
+script = ExtResource("37")
 
 [node name="TileHighlight" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("2")
@@ -124,7 +137,9 @@ world_manager = NodePath("../WorldManager")
 gatherable_manager = NodePath("../GatherableManager")
 ruin_manager = NodePath("../RuinManager")
 
-[node name="WeatherView" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
+[node name="WeatherView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "shimmer")]
+material = SubResource("weather")
+shimmer = NodePath("../HeatShimmer")
 script = ExtResource("36")
 runner = NodePath("../SimulationRunner")
 

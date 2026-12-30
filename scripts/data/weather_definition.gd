@@ -28,7 +28,19 @@ extends Resource
 @export var particle_count: int = 0
 ## Pixels per second. Particles are streaks in this direction.
 @export var particle_velocity: Vector2
-@export var particle_length: float = 0.0
+## Shortest and longest.
+@export var particle_lengths: Vector2
+## Slowest and fastest, compared to the velocity.
+@export var particle_speeds: Vector2 = Vector2(0.75, 1.25)
 @export var particle_width: float = 1.0
 ## How far particles sway to both sides, in pixels.
 @export var particle_sway: float = 0.0
+## Whether they fade in and out on their way.
+@export var particles_glimmer: bool = false
+## Large and soft, drifting across the screen.
+@export var cloud_count: int = 0
+@export var cloud_color: Color
+@export var cloud_size: Vector2
+@export var cloud_velocity: Vector2
+## How far hot air moves the ground to the sides, in pixels.
+@export var shimmer_pixels: float = 0.0

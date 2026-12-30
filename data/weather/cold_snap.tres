@@ -15,6 +15,6 @@ tint = Color(0.55, 0.72, 0.95, 0.2)
 particle_color = Color(0.93, 0.97, 1, 0.8)
 particle_count = 220
 particle_velocity = Vector2(-26, 62)
-particle_length = 3.0
+particle_lengths = Vector2(3, 3)
 particle_width = 3.0
 particle_sway = 18.0

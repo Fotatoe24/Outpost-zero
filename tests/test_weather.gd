@@ -305,13 +305,19 @@ func _test_in_game() -> void:
 		await _wait(3)
 		_expect(panel._weather_time.text in ["in 0:01", "in 0:02"], "%s: counts down to the start, %s" % [definition.id, panel._weather_time.text])
 		var before: Image = await _get_picture()
-		await _wait(300)
+		while _simulation.weather.current == null:
+			await process_frame
+		await _wait(150)
+		_expect(absf(view._strength - 0.5) < 0.05, "%s: half there after 2.5 s: %.2f" % [definition.id, view._strength])
+		await _wait(180)
 		_check_look(definition, before, await _get_picture())
 		_expect(view.visible and view.get_shown() == definition and view._strength == 1.0, "%s: can be seen" % definition.id)
-		_expect(panel._weather_name.text == definition.display_name + "," and panel._weather_time.text in ["1:55 left", "1:56 left", "1:57 left"], "%s: %s" % [definition.id, panel._weather_time.text])
+		_expect(panel._weather_name.text == definition.display_name and panel._weather_time.text in ["1:53 left", "1:54 left", "1:55 left"], "%s: %s" % [definition.id, panel._weather_time.text])
 		await _save_picture(folder, definition.id)
 		_end(_simulation)
-		await _wait(200)
+		await _wait(150)
+		_expect(view.get_shown() == definition and absf(view._strength - 0.5) < 0.05, "%s: fades out" % definition.id)
+		await _wait(160)
 		_expect(not view.visible, "%s: gone afterwards" % definition.id)
 		_simulation.survival.set_all(100)
 
@@ -324,8 +330,8 @@ func _get_picture() -> Image:
 	return root.get_texture().get_image()
 
 
-## The weather must change the color of the ground, and its particles must stand
-## out from it.
+## The weather must change the color of the ground, its particles must stand out
+## from it, and land that isn't explored must stay as dark as before.
 func _check_look(definition: WeatherDefinition, before: Image, after: Image) -> void:
 	if after == null:
 		return
@@ -346,7 +352,24 @@ func _check_look(definition: WeatherDefinition, before: Image, after: Image) -> 
 		for x: int in range(area.position.x, area.end.x, 2):
 			bright += int(after.get_pixel(x, y).get_luminance() - before.get_pixel(x, y).get_luminance() - middle > 0.06)
 	_expect(changed > count / 2, "%s: tints %d%% of the ground" % [definition.id, 100 * changed / count])
-	_expect(bright > count / 1000, "%s: particles on %.1f%% of it" % [definition.id, 100.0 * bright / count])
+	# The few embers of a heatwave are faint.
+	_expect(bright > (0 if definition.particles_glimmer else count / 1000), "%s: particles on %.2f%% of it" % [definition.id, 100.0 * bright / count])
+	var dark: int = 0
+	var covered: int = 0
+	var to_world: Transform2D = (_player.get_canvas_transform().affine_inverse()
+		* Transform2D().scaled(root.get_visible_rect().size / Vector2(after.get_size())))
+	# Without the interface at the top and the bottom.
+	for y: int in range(after.get_height() * 2 / 5, after.get_height() * 3 / 4, 2):
+		for x: int in range(0, after.get_width(), 2):
+			# Not the edge of a tile, which is rounded.
+			var is_dark: bool = Grid.DIRECTIONS.all(func(side: Vector2i) -> bool:
+				return not _simulation.exploration.is_explored(
+					Vector2i((Grid.screen_to_grid(to_world * Vector2(x, y)) + Vector2(side) * 0.1).floor())))
+			# Trees at the edge stand on explored land, but reach over it.
+			if is_dark and before.get_pixel(x, y).is_equal_approx(FogView.COLOR):
+				dark += 1
+				covered += int(not after.get_pixel(x, y).is_equal_approx(FogView.COLOR))
+	_expect(dark > 2000 and covered == 0, "%s: covers %d of %d pixels of unexplored land" % [definition.id, covered, dark])
 
 
 func _save_picture(folder: String, picture: String) -> void:

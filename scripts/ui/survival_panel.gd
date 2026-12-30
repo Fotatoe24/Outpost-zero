@@ -156,7 +156,7 @@ func _show_weather(simulation: Simulation) -> void:
 	var weather: Weather = simulation.weather
 	var event: Weather.Event = weather.current
 	if event != null:
-		_weather_name.text = "%s," % event.definition.display_name
+		_weather_name.text = event.definition.display_name
 		_weather_time.text = "%s left" % _format_time(weather.get_seconds_left(simulation.get_region()))
 	else:
 		event = weather.get_forecast(simulation.clock.ticks)
