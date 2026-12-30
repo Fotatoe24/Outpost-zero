@@ -4,12 +4,14 @@ extends Node2D
 
 const COLOR := Color("ffd84a")
 
+@export var runner: SimulationRunner
+
 var enabled: bool = true
 
 
 func _process(_delta: float) -> void:
 	var tile: Vector2i = Grid.screen_to_tile(get_global_mouse_position())
-	visible = enabled and Grid.is_tile_in_map(tile)
+	visible = enabled and runner.simulation.world_data.has_tile(tile)
 	position = Grid.tile_to_screen(tile)
 
 

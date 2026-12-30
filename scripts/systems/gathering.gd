@@ -18,8 +18,9 @@ var speed: float = 1.0
 ## Whether something was being gathered in the last tick.
 var is_busy: bool = false
 
+var world_data: WorldData
+
 var _gatherables: GatherableData
-var _world_data: WorldData
 var _buildings: BuildingData
 var _inventory: Inventory
 var _ruins: RuinData
@@ -28,11 +29,11 @@ var _search_duration: int
 
 
 func _init(
-	gatherables: GatherableData, world_data: WorldData, buildings: BuildingData, inventory: Inventory,
+	gatherables: GatherableData, p_world_data: WorldData, buildings: BuildingData, inventory: Inventory,
 	ruins: RuinData, search_seconds: float
 ) -> void:
 	_gatherables = gatherables
-	_world_data = world_data
+	world_data = p_world_data
 	_buildings = buildings
 	_inventory = inventory
 	_ruins = ruins
@@ -59,7 +60,7 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 			ruin_searched.emit(_ruins.get_at(target))
 		return &""
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
-	var deposit: DepositDefinition = _world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
+	var deposit: DepositDefinition = world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
 	var seconds: float = gatherable.definition.seconds_per_item if gatherable != null else deposit.hand_seconds
 	duration = maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
 	progress += speed
@@ -86,7 +87,7 @@ func get_target_definition(tile: Vector2i) -> GatherTargetDefinition:
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(tile)
 	if gatherable != null:
 		return gatherable.definition
-	return _world_data.get_deposit_under(Rect2i(tile, Vector2i.ONE))
+	return world_data.get_deposit_under(Rect2i(tile, Vector2i.ONE))
 
 
 func reset() -> void:
@@ -108,9 +109,9 @@ func _is_object(tile: Vector2i) -> bool:
 
 
 func _is_open_deposit(tile: Vector2i) -> bool:
-	if not Grid.is_tile_in_map(tile):
+	if not world_data.has_tile(tile):
 		return false
-	return _world_data.get_deposit_index(tile) >= 0 and _buildings.get_at(tile) == null
+	return world_data.get_deposit_index(tile) >= 0 and _buildings.get_at(tile) == null
 
 
 func _find_target(position: Vector2, reach: float) -> Vector2i:

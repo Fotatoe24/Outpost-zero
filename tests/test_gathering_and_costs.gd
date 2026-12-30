@@ -60,10 +60,10 @@ func _test_layout() -> void:
 		var tile: Vector2i = queue.pop_back()
 		for step: Vector2i in Grid.DIRECTIONS:
 			var next: Vector2i = tile + step
-			if Grid.is_tile_in_map(next) and not reached.has(next) and not simulation.is_solid(next):
+			if _world_data.has_tile(next) and not reached.has(next) and not simulation.is_solid(next):
 				reached[next] = true
 				queue.append(next)
-	var open_tiles: int = Grid.MAP_SIZE.x * Grid.MAP_SIZE.y - simulation.gatherables.get_all().size()
+	var open_tiles: int = _world_data.size.x * _world_data.size.y - simulation.gatherables.get_all().size()
 	for ruin: RuinDefinition in RuinCatalog.get_all():
 		open_tiles -= ruin.footprint.x * ruin.footprint.y
 	_expect(reached.size() == open_tiles, "every open tile can be reached on foot")

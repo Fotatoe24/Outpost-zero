@@ -27,11 +27,21 @@ class Gatherable:
 
 
 var _by_tile: Dictionary[Vector2i, Gatherable] = {}
+## Tiles of those that new games in this world don't have.
+var _missing_in_new: Dictionary[Vector2i, bool] = {}
 ## Tiles of the empty ones.
 var _empty: Dictionary[Vector2i, bool] = {}
 
 
 func _init(world_data: WorldData) -> void:
+	change_world(world_data)
+
+
+## Replaces everything with what a new game in that world has.
+func change_world(world_data: WorldData) -> void:
+	_by_tile.clear()
+	_empty.clear()
+	_missing_in_new = world_data.removed_gatherables
 	for tile: Vector2i in world_data.gatherables:
 		var kind: Vector2i = world_data.gatherables[tile]
 		var gatherable := Gatherable.new()
@@ -40,7 +50,7 @@ func _init(world_data: WorldData) -> void:
 		gatherable.variant = kind.y
 		gatherable.remaining = gatherable.definition.amount
 		_by_tile[tile] = gatherable
-	for tile: Vector2i in world_data.removed_gatherables:
+	for tile: Vector2i in _missing_in_new:
 		set_exists(tile, false)
 
 
@@ -121,21 +131,32 @@ func to_array() -> Array[Dictionary]:
 	return entries
 
 
-func get_missing() -> Array[Array]:
+## Tiles of those that this game has and new ones don't, or the other way round.
+func get_changed() -> Array[Array]:
 	var tiles: Array[Array] = []
 	for gatherable: Gatherable in _by_tile.values():
-		if not gatherable.exists:
+		if gatherable.exists == _missing_in_new.has(gatherable.tile):
 			tiles.append([gatherable.tile.x, gatherable.tile.y])
 	return tiles
 
 
-## Read this before the others. Null means that all exist. Returns false if the
-## saved values are invalid.
+## Read this before the others. Returns false if the saved values are invalid.
+func read_changed(saved: Variant) -> bool:
+	for tile: Vector2i in _by_tile:
+		set_exists(tile, not _missing_in_new.has(tile))
+	return _read_tiles(saved, func(tile: Vector2i) -> void: set_exists(tile, _missing_in_new.has(tile)))
+
+
+## Instead of read_changed(), for saves from before version 17, which list all
+## that don't exist. Null means that all do.
 func read_missing(saved: Variant) -> bool:
 	for tile: Vector2i in _by_tile:
 		set_exists(tile, true)
-	if saved == null:
-		return true
+	return saved == null or _read_tiles(saved, set_exists.bind(false))
+
+
+## Calls `apply` with each saved tile that has one in the layout.
+func _read_tiles(saved: Variant, apply: Callable) -> bool:
 	if not saved is Array:
 		return false
 	for place: Variant in saved:
@@ -145,7 +166,7 @@ func read_missing(saved: Variant) -> bool:
 			return false
 		var tile := Vector2i(int(place[0]), int(place[1]))
 		if _by_tile.has(tile):
-			set_exists(tile, false)
+			apply.call(tile)
 	return true
 
 

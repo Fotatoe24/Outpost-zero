@@ -63,12 +63,14 @@ script = ExtResource("11")
 runner = NodePath("../SimulationRunner")
 world_manager = NodePath("../WorldManager")
 
-[node name="FogView" type="Sprite2D" parent="." node_paths=PackedStringArray("runner")]
+[node name="FogView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
 script = ExtResource("26")
 runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
 
-[node name="TileHighlight" type="Node2D" parent="."]
+[node name="TileHighlight" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("2")
+runner = NodePath("../SimulationRunner")
 
 [node name="GatherTargetView" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("15")

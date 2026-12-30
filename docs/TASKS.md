@@ -34,10 +34,11 @@
 - Done when: 60 FPS at 1x, with before and after numbers under "Report".
 - Choices: the simulation gives exactly the same results as before, only faster. Building pictures update in every second frame. `tests/benchmark.gd` measures it again.
 
-### 5. [ ] Big world, part 1: groundwork
+### 5. [x] Big world, part 1: groundwork
 - Map size and seed belong to the save, not a constant. Fog, map and saves store only visited or changed chunks.
 - No visible change: every game still uses today's 128x128 world.
 - Done when: all old saves load with exactly the same world.
+- Choices: saves are now version 17. Older ones get 128x128 and seed 68, which is today's world. The seed already moves the plants and region edges, but patches and ruins stay where they are until part 2, so worlds in saves must be at least 128 tiles wide. A save from another world can be loaded over a running game. The ground itself is still made for the whole map at once, which part 2 replaces.
 
 ### 6. [ ] Big world, part 2: generator
 - New games are 512x512, generated per chunk from the seed only, in any order, without needing neighbors. Old saves keep their world.
@@ -63,15 +64,16 @@ Exporting the game, combat, workers, multiplayer, endless world.
 ## Stopped
 
 ## Report
-Tasks 1 to 4 are done, and 5 to 8 not started. Every test passed after each task, including the full playthrough after tasks 3 and 4.
+Tasks 1 to 5 are done, and 6 to 8 not started. Every test passed after each task, including the full playthrough after tasks 3 and 4.
 
 - **Balance:** the bot goes from a new game to the finished Beacon in 3:00:41 of game time, 2:12:37 of real time (sleep passes at 10x).
 - **Gaps over 10 minutes:** 11:03 before Metallurgy (iron ingots, a night), 17:12 before Signaling (steel, nights) and 25:37 before the Beacon is done (steel 9 min, nights 9 min, the Beacon itself 7 min).
 - **Performance:** 300 machines and 500 conveyors at 1920x1080, before > after, lowest of two runs. Day: 75 > 143 FPS at 1x, 41 > 99 at 10x. Night: 65 > 129 at 1x, 39 > 80 at 10x. One tick: 3.7 > 2.9 ms (slowest).
+- **Worlds (task 5):** all 12 old test saves (versions 4 to 16) and a new game have the same ground, plants, ruins and explored tiles as before, tile by tile. 7 screenshots from before and after are identical.
 - **Branches:** `main` (with its own commit of task 1, 31efd80) is merged into `auto`.
 
 Test by hand:
 1. Place a smelter: pop, small shake, smoke while it works, glow at night. Turn off "Screen shake" in the settings.
 2. Q on a rotated conveyor, drag a line, Ctrl+Z. Remove a full, upgraded machine and undo it.
 3. Ctrl+C on a smelter and Ctrl+V on another. Tab for the graphs, F1 for the new keys.
-4. Load one of your own saves (they become version 16 when saved again), and play a big factory at 10x with T.
+4. Load one of your own saves (they become version 17 when saved again), and play a big factory at 10x with T.

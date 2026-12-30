@@ -19,7 +19,12 @@ extends RefCounted
 ## 15: adds how long splitters wait between items, which gets its default where it
 ## is read, and Beacons.
 ## 16: adds what was made in the last ten minutes.
-const VERSION := 16
+## 17: adds the size and seed of the world, and only holds explored chunks and
+## gatherables that new games have or lack.
+const VERSION := 17
+## The world of every game before version 17. Never changes, unlike that of new
+## games.
+const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -124,6 +129,34 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		contents["missing_gatherables"] = null
 	if version < 16:
 		contents["production"] = null
+	if version < 17:
+		# Simulation still reads the list of missing gatherables.
+		contents["world"] = VERSION_16_WORLD
+		if contents.get("explored") is String:
+			contents["explored"] = _split_explored(contents["explored"])
+
+
+## Version 16 had one text for the whole map, with one bit per tile. Returns false
+## for invalid ones, which Exploration then rejects. Null would be a missing one.
+static func _split_explored(saved: Variant) -> Variant:
+	var width := int(VERSION_16_WORLD["width"])
+	var bits: PackedByteArray = JsonValues.read_base64(saved)
+	if bits.size() != width * int(VERSION_16_WORLD["height"]) / 8:
+		return false
+	var chunks: Dictionary[Vector2i, PackedByteArray] = {}
+	for index: int in bits.size() * 8:
+		if (bits[index / 8] >> (index % 8)) & 1 == 1:
+			var tile := Vector2i(index % width, index / width)
+			var chunk: Vector2i = Grid.tile_to_chunk(tile)
+			if not chunks.has(chunk):
+				chunks[chunk] = PackedByteArray()
+				chunks[chunk].resize(Exploration.TILES_PER_CHUNK / 8)
+			var place: int = Grid.get_index_in_chunk(tile)
+			chunks[chunk][place / 8] |= 1 << (place % 8)
+	var entries: Array[Dictionary] = []
+	for chunk: Vector2i in chunks:
+		entries.append({"x": float(chunk.x), "y": float(chunk.y), "tiles": Marshalls.raw_to_base64(chunks[chunk])})
+	return entries
 
 
 static func _get_full_needs() -> Dictionary:

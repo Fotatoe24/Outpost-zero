@@ -316,7 +316,7 @@ func _find(id: StringName) -> GatherableData.Gatherable:
 			continue
 		var is_alone: bool = true
 		for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(gatherable.tile, Vector2i.ONE).grow(3)):
-			if tile != gatherable.tile and (not Grid.is_tile_in_map(tile) or _simulation.is_solid(tile) or _simulation.world_data.get_deposit_index(tile) >= 0):
+			if tile != gatherable.tile and (not _simulation.world_data.has_tile(tile) or _simulation.is_solid(tile) or _simulation.world_data.get_deposit_index(tile) >= 0):
 				is_alone = false
 		if is_alone:
 			return gatherable

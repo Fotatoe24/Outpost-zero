@@ -28,6 +28,7 @@ func _ready() -> void:
 	_tile_set = _create_tile_set()
 	_center_chunks = _get_center_chunks()
 	_refresh_chunks()
+	runner.simulation.world_changed.connect(_reload_chunks)
 
 
 func _process(_delta: float) -> void:
@@ -68,17 +69,27 @@ func _refresh_chunks() -> void:
 		for y: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
 			for x: int in range(-LOAD_RADIUS, LOAD_RADIUS + 1):
 				var chunk: Vector2i = center + Vector2i(x, y)
-				if Grid.is_chunk_in_map(chunk):
+				if runner.simulation.world_data.has_chunk(chunk):
 					wanted[chunk] = true
 
 	for chunk: Vector2i in _loaded_chunks.keys():
 		if not wanted.has(chunk):
-			_loaded_chunks[chunk].queue_free()
-			_loaded_chunks.erase(chunk)
-			chunk_unloaded.emit(chunk)
+			_unload_chunk(chunk)
 	for chunk: Vector2i in wanted:
 		if not _loaded_chunks.has(chunk):
 			_load_chunk(chunk)
+
+
+func _reload_chunks() -> void:
+	for chunk: Vector2i in _loaded_chunks.keys():
+		_unload_chunk(chunk)
+	_refresh_chunks()
+
+
+func _unload_chunk(chunk: Vector2i) -> void:
+	_loaded_chunks[chunk].queue_free()
+	_loaded_chunks.erase(chunk)
+	chunk_unloaded.emit(chunk)
 
 
 func _load_chunk(chunk: Vector2i) -> void:

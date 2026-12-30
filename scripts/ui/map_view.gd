@@ -24,7 +24,7 @@ func _process(_delta: float) -> void:
 
 ## Where a grid position is shown.
 func grid_to_view(grid_position: Vector2) -> Vector2:
-	var middle: Vector2 = runner.simulation.player_position if follows_player else Vector2(Grid.MAP_SIZE) / 2.0
+	var middle: Vector2 = runner.simulation.player_position if follows_player else Vector2(runner.simulation.world_data.size) / 2.0
 	var offset: Vector2 = Grid.grid_to_screen(grid_position) - Grid.grid_to_screen(middle)
 	return (size / 2.0 + offset * tile_width / Grid.TILE_SIZE.x).round()
 
@@ -33,11 +33,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), MapPicture.UNEXPLORED_COLOR)
 	var half := Vector2(tile_width, tile_width / 2.0) / 2.0
 	draw_set_transform_matrix(Transform2D(half, Vector2(-half.x, half.y), grid_to_view(Vector2.ZERO)))
-	draw_texture_rect(picture.texture, Rect2(Vector2.ZERO, Grid.MAP_SIZE), false)
+	picture.draw_on(self)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	var corners := PackedVector2Array()
 	for corner: Vector2i in [Vector2i.ZERO, Vector2i(1, 0), Vector2i.ONE, Vector2i(0, 1), Vector2i.ZERO]:
-		corners.append(grid_to_view(Vector2(Grid.MAP_SIZE * corner)))
+		corners.append(grid_to_view(Vector2(runner.simulation.world_data.size * corner)))
 	draw_polyline(corners, Color(UiColors.DIM, 0.5), 1.0)
 	var simulation: Simulation = runner.simulation
 	for patch: Rect2i in simulation.world_data.patches:

@@ -1,43 +1,58 @@
 class_name Exploration
 extends RefCounted
-## Which tiles the player has seen. Explored ones stay explored.
+## Which tiles the player has seen. Explored ones stay explored. Only holds the
+## chunks where something is explored.
 
 signal revealed(tiles: Array[Vector2i])
 ## Everything was replaced by a saved state.
 signal replaced
 
-## One byte per tile, row by row: 1 if explored.
-var _explored := PackedByteArray()
+const TILES_PER_CHUNK := Grid.CHUNK_SIZE * Grid.CHUNK_SIZE
+
+## In tiles. Set by the simulation.
+var map_size: Vector2i
+
+## Chunk coordinate -> one byte per tile, row by row: 1 if explored.
+var _chunks: Dictionary[Vector2i, PackedByteArray] = {}
 var _count: int = 0
-
-
-func _init() -> void:
-	_explored.resize(Grid.MAP_SIZE.x * Grid.MAP_SIZE.y)
 
 
 ## False outside the map.
 func is_explored(tile: Vector2i) -> bool:
-	return Grid.is_tile_in_map(tile) and _explored[_get_index(tile)] == 1
+	var chunk: Vector2i = Grid.tile_to_chunk(tile)
+	return _chunks.has(chunk) and _chunks[chunk][Grid.get_index_in_chunk(tile)] == 1
 
 
 func is_any_explored(area: Rect2i) -> bool:
 	return Grid.get_footprint_tiles(area).any(is_explored)
 
 
+## Every explored tile.
+func get_tiles() -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for chunk: Vector2i in _chunks:
+		tiles.append_array(Grid.get_footprint_tiles(Grid.get_chunk_area(chunk)).filter(is_explored))
+	return tiles
+
+
 ## From 0 to 1.
 func get_share() -> float:
-	return float(_count) / _explored.size()
+	return float(_count) / (map_size.x * map_size.y)
 
 
 ## Explores a circle around a tile.
 func reveal(center: Vector2i, radius: int) -> void:
+	var map := Rect2i(Vector2i.ZERO, map_size)
 	var tiles: Array[Vector2i] = []
 	for y: int in range(-radius, radius + 1):
 		for x: int in range(-radius, radius + 1):
 			var tile: Vector2i = center + Vector2i(x, y)
 			# A bit more than the radius looks rounder.
-			if x * x + y * y <= radius * (radius + 1) and Grid.is_tile_in_map(tile) and not is_explored(tile):
-				_explored[_get_index(tile)] = 1
+			if x * x + y * y <= radius * (radius + 1) and map.has_point(tile) and not is_explored(tile):
+				var chunk: Vector2i = Grid.tile_to_chunk(tile)
+				if not _chunks.has(chunk):
+					_chunks[chunk] = _create_chunk()
+				_chunks[chunk][Grid.get_index_in_chunk(tile)] = 1
 				tiles.append(tile)
 	if not tiles.is_empty():
 		_count += tiles.size()
@@ -45,35 +60,53 @@ func reveal(center: Vector2i, radius: int) -> void:
 
 
 func copy_from(other: Exploration) -> void:
-	_explored = other._explored.duplicate()
+	map_size = other.map_size
+	_chunks = other._chunks.duplicate(true)
 	_count = other._count
 	replaced.emit()
 
 
-## One bit per tile, as Base64.
-func to_text() -> String:
-	var bits := PackedByteArray()
-	bits.resize(_explored.size() / 8)
-	for index: int in _explored.size():
-		if _explored[index] == 1:
-			bits[index / 8] |= 1 << (index % 8)
-	return Marshalls.raw_to_base64(bits)
+## The chunks where something is explored, with one bit per tile as Base64.
+func to_array() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var chunks: Array[Vector2i] = _chunks.keys()
+	chunks.sort()
+	for chunk: Vector2i in chunks:
+		var bits := PackedByteArray()
+		bits.resize(TILES_PER_CHUNK / 8)
+		for index: int in TILES_PER_CHUNK:
+			if _chunks[chunk][index] == 1:
+				bits[index / 8] |= 1 << (index % 8)
+		entries.append({"x": chunk.x, "y": chunk.y, "tiles": Marshalls.raw_to_base64(bits)})
+	return entries
 
 
 ## Returns false if the saved value is invalid.
 func read(saved: Variant) -> bool:
-	# Checked first, because decoding anything else reports an error.
-	if not saved is String or RegEx.create_from_string("^[A-Za-z0-9+/]+=*$").search(saved) == null or saved.length() % 4 != 0:
+	if not saved is Array:
 		return false
-	var bits: PackedByteArray = Marshalls.base64_to_raw(saved)
-	if bits.size() != _explored.size() / 8:
-		return false
+	_chunks.clear()
 	_count = 0
-	for index: int in _explored.size():
-		_explored[index] = (bits[index / 8] >> (index % 8)) & 1
-		_count += _explored[index]
+	for entry: Variant in saved:
+		if not entry is Dictionary:
+			return false
+		if not JsonValues.is_whole_number(entry.get("x")) or not JsonValues.is_whole_number(entry.get("y")):
+			return false
+		var chunk := Vector2i(int(entry["x"]), int(entry["y"]))
+		var bits: PackedByteArray = JsonValues.read_base64(entry.get("tiles"))
+		if _chunks.has(chunk) or bits.size() != TILES_PER_CHUNK / 8:
+			return false
+		if not Rect2i(Vector2i.ZERO, map_size).has_point(Grid.chunk_to_tile(chunk)):
+			return false
+		var tiles: PackedByteArray = _create_chunk()
+		for index: int in TILES_PER_CHUNK:
+			tiles[index] = (bits[index / 8] >> (index % 8)) & 1
+			_count += tiles[index]
+		_chunks[chunk] = tiles
 	return true
 
 
-func _get_index(tile: Vector2i) -> int:
-	return tile.y * Grid.MAP_SIZE.x + tile.x
+func _create_chunk() -> PackedByteArray:
+	var tiles := PackedByteArray()
+	tiles.resize(TILES_PER_CHUNK)
+	return tiles

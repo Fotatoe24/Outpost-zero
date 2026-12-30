@@ -17,6 +17,8 @@ signal item_gathered(item_id: StringName)
 signal ruin_searched(ruin: RuinData.Ruin)
 ## Someone answered the Beacon. Only the first time.
 signal help_called
+## Another world was loaded, and nothing is in it yet.
+signal world_changed
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -79,6 +81,8 @@ var _supplied_needs: Dictionary[Survival.Need, bool] = {}
 func _init(p_world_data: WorldData) -> void:
 	world_data = p_world_data
 	gatherables = GatherableData.new(world_data)
+	buildings.world_data = world_data
+	exploration.map_size = world_data.size
 	gathering = Gathering.new(
 		gatherables, world_data, buildings, player_inventory, ruins, exploration_settings.search_seconds
 	)
@@ -337,7 +341,7 @@ func get_near_shelter() -> PlacedBuilding:
 func find_free_tile(near: Vector2) -> Vector2i:
 	var best: Vector2i = Vector2i(near.floor())
 	var best_distance: float = INF
-	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, world_data.size)):
 		var distance: float = near.distance_squared_to(Vector2(tile) + Vector2(0.5, 0.5))
 		if distance < best_distance and not is_solid(tile):
 			best = tile
@@ -347,7 +351,7 @@ func find_free_tile(near: Vector2) -> Vector2i:
 
 ## Where the player is.
 func get_region() -> RegionDefinition:
-	return world_data.get_region(Vector2i(player_position.floor()).clamp(Vector2i.ZERO, Grid.MAP_SIZE - Vector2i.ONE))
+	return world_data.get_region(Vector2i(player_position.floor()).clamp(Vector2i.ZERO, world_data.size - Vector2i.ONE))
 
 
 ## Null if the generator has no fuel.
@@ -381,7 +385,8 @@ func get_joined_power_buildings(definition: BuildingDefinition, footprint: Rect2
 
 
 func to_dictionary() -> Dictionary:
-	var saved: Dictionary = buildings.to_dictionary()
+	var saved: Dictionary = {"world": world_data.to_dictionary()}
+	saved.merge(buildings.to_dictionary())
 	var entries: Array[Dictionary] = []
 	for machine: MachineState in machines.values():
 		entries.append(machine.to_dictionary())
@@ -396,9 +401,9 @@ func to_dictionary() -> Dictionary:
 	saved["splitters"] = splitter_entries
 	saved["second_ticks"] = _second_ticks
 	saved["gatherables"] = gatherables.to_array()
-	saved["missing_gatherables"] = gatherables.get_missing()
+	saved["changed_gatherables"] = gatherables.get_changed()
 	saved["ruins"] = ruins.to_array()
-	saved["explored"] = exploration.to_text()
+	saved["explored"] = exploration.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
 	saved["research"] = research.to_dictionary()
@@ -420,9 +425,15 @@ func to_dictionary() -> Dictionary:
 ## Replaces everything with a saved state. If anything in `saved` is invalid,
 ## returns false and changes nothing.
 func load_dictionary(saved: Dictionary) -> bool:
-	var loaded := Simulation.new(world_data)
+	var saved_world: WorldData = WorldData.read(saved.get("world"), world_data)
+	if saved_world == null:
+		return false
+	var loaded := Simulation.new(saved_world)
 	if not loaded._read(saved):
 		return false
+	var is_other_world: bool = saved_world != world_data
+	if is_other_world:
+		_change_world(saved_world)
 	buildings.replace_with(loaded.buildings)
 	# Before the machines, whose speed depends on it.
 	research.copy_from(loaded.research)
@@ -448,22 +459,35 @@ func load_dictionary(saved: Dictionary) -> bool:
 	progress.copy_from(loaded.progress)
 	player_inventory.copy_from(loaded.player_inventory)
 	playtime = loaded.playtime
-	# Older saves don't say, so the player stays.
-	if saved["player_position"] != null:
+	# Older saves don't say, so the player stays, but not in another world.
+	if saved["player_position"] != null or is_other_world:
 		player_position = loaded.player_position
 	return true
+
+
+## Leaves nothing in the new world, for loading a game into it.
+func _change_world(new_world: WorldData) -> void:
+	buildings.clear()
+	world_data = new_world
+	buildings.world_data = new_world
+	gathering.world_data = new_world
+	gatherables.change_world(new_world)
+	world_changed.emit()
 
 
 ## Machines and belts without a saved entry stay empty.
 func _read(saved: Dictionary) -> bool:
 	# Read before the buildings, which clear the tiles they stand on.
-	if not saved.has("missing_gatherables") or not gatherables.read_missing(saved["missing_gatherables"]):
+	var is_older: bool = saved.has("missing_gatherables")
+	if is_older and not gatherables.read_missing(saved["missing_gatherables"]):
+		return false
+	if not is_older and not gatherables.read_changed(saved.get("changed_gatherables")):
 		return false
 	if not gatherables.read(saved.get("gatherables")) or not buildings.load_dictionary(saved):
 		return false
 	if not ruins.read(saved.get("ruins"), world_data, buildings) or not saved.has("explored"):
 		return false
-	if saved["missing_gatherables"] == null:
+	if is_older and saved["missing_gatherables"] == null:
 		_leave_out_new_gatherables()
 	# Before the machines, whose speed depends on it.
 	if not saved.has("research") or (saved["research"] != null and not research.read(saved["research"])):
@@ -518,7 +542,7 @@ func _read_session(saved: Dictionary) -> bool:
 	if not saved_position[0] is float or not saved_position[1] is float:
 		return false
 	player_position = Vector2(saved_position[0], saved_position[1])
-	return Grid.is_tile_in_map(Vector2i(player_position.floor()))
+	return world_data.has_tile(Vector2i(player_position.floor()))
 
 
 func _read_hands_free(saved: Dictionary) -> bool:

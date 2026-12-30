@@ -3,6 +3,23 @@ extends SceneTree
 ## minimap and the darkness.
 
 const SAVE_PATH := "user://test_exploration.json"
+## What _get_fingerprint() gave for a new game and each old save in version 16,
+## when the world was still the same in every game. Must never change.
+const NEW_GAME_FINGERPRINT := "856b0e77390dfabfedb4f4352cb77bdc9665a424cc8db1cbd384089b80d8ab8d"
+const FINGERPRINTS: Dictionary[int, String] = {
+	4: "6f51558007a5746fda39f67c193873ac53df5eba923579b7562b57ec2c27463b",
+	5: "9d91fbee86624609b1622aec8b327169aa09275827eaa21959e186f8ca89c577",
+	6: "25e7c54fb9c4b95a0e01d177fbc9e174b56a25a747a88369d38555c5663acb58",
+	7: "8ff12f9a5aa75d304a08bdb8c49d12c842c69adaaacd42b984dd5ad74e3757c0",
+	8: "a35a4d3a476633a8626577ce62148509e73f8c955cb90ea1e739ebe1e194de2e",
+	9: "b745fe6a5c1fe53db5f387abaf0fd654e06e726481be0843e147706d48ea8f43",
+	10: "7a7b0b88d4f0a1a2f208e167428894649d2671cbcae4f49e9597288829b59e75",
+	12: "fcc24473d93fea60577f8e7ebb41b46b413700c40db30bc4121b3fc2114fd3d0",
+	13: "cfd96148eedea9d0525eeb125b0f9f8dc849fd6b545f2d3d966828331adde9fd",
+	14: "6e48962e5a4f0c4248dacd39eedac136bb626979102cb4f46249647613979cea",
+	15: "142b310cf7ab495e18861519486f0c06b81de4b8431227e11cbb2a81479faef7",
+	16: "6aab424392f40863e4338bc5556c32361197b54787d79b58f0db5a1ca182083b",
+}
 
 var _failures: int = 0
 var _world_data := WorldData.new()
@@ -16,7 +33,10 @@ func _initialize() -> void:
 	_test_exploring()
 	_test_saves()
 	_test_old_saves()
+	_test_same_worlds()
+	_test_other_world()
 	await _test_in_game()
+	await _test_other_world_in_game()
 	print("%d failures" % _failures)
 	quit(_failures)
 
@@ -28,7 +48,7 @@ func _test_layout() -> void:
 		counts[deposit.id] = counts.get(deposit.id, 0) + 1
 		if deposit.drill_speed > 1.0:
 			var is_deep: bool = Grid.get_footprint_tiles(patch.grow(10)).all(func(tile: Vector2i) -> bool:
-				return not Grid.is_tile_in_map(tile) or _world_data.get_region(tile).id == &"ash"
+				return not _world_data.has_tile(tile) or _world_data.get_region(tile).id == &"ash"
 			)
 			_expect(is_deep, "%s: deep in the ash" % patch)
 		if deposit.id == &"copper":
@@ -36,7 +56,7 @@ func _test_layout() -> void:
 			_expect(is_forest and patch.get_center().distance_to(WorldData.START_TILE) > 40.0, "%s: copper in the forest, far from the start" % patch)
 		_expect(_world_data.get_deposit_under(patch.grow(-1)) == deposit, "%s: is there" % patch)
 		var is_clear: bool = Grid.get_footprint_tiles(patch.grow(1)).all(
-			func(tile: Vector2i) -> bool: return Grid.is_tile_in_map(tile) and not _world_data.gatherables.has(tile)
+			func(tile: Vector2i) -> bool: return _world_data.has_tile(tile) and not _world_data.gatherables.has(tile)
 		)
 		_expect(is_clear, "%s: nothing on it or beside it" % patch)
 	_expect(counts == {&"iron": 4, &"coal": 4, &"rich_iron": 1, &"rich_coal": 1, &"copper": 3}, "3 more iron, 3 more coal, 3 copper and 2 rich patches: %s" % counts)
@@ -118,7 +138,7 @@ func _test_searching() -> void:
 		_run_ticks(simulation, 1)
 		_expect(ruin.is_searched and _has_exactly(simulation, ruin.definition.items), "%s: its items after 5 s" % id)
 		var is_far_seen: bool = Grid.DIRECTIONS.all(func(step: Vector2i) -> bool:
-			return not Grid.is_tile_in_map(ruin.tile + step * 25) or simulation.exploration.is_explored(ruin.tile + step * 25)
+			return not _world_data.has_tile(ruin.tile + step * 25) or simulation.exploration.is_explored(ruin.tile + step * 25)
 		)
 		_expect(is_far_seen == (ruin.definition.reveal_radius == 25), "%s: %s 25 tiles around it" % [id, "shows" if is_far_seen else "doesn't show"])
 		_expect(not simulation.exploration.is_explored(ruin.tile + Vector2i(0, -26)), "%s: and no farther" % id)
@@ -134,7 +154,7 @@ func _test_regions() -> void:
 	var counts: Dictionary[StringName, int] = {}
 	var is_same: bool = true
 	var again := WorldData.new()
-	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, _world_data.size)):
 		var id: StringName = _world_data.get_region(tile).id
 		counts[id] = counts.get(id, 0) + 1
 		is_same = is_same and again.get_region(tile).id == id
@@ -223,8 +243,8 @@ func _test_saves() -> void:
 
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
 	var damages: Dictionary[String, Callable] = {
-		"nothing about gatherables": func(contents: Dictionary) -> void: contents.erase("missing_gatherables"),
-		"a broken place": func(contents: Dictionary) -> void: contents["missing_gatherables"][0] = [1.0],
+		"nothing about gatherables": func(contents: Dictionary) -> void: contents.erase("changed_gatherables"),
+		"a broken place": func(contents: Dictionary) -> void: contents["changed_gatherables"] = [[1.0]],
 		"no ruins": func(contents: Dictionary) -> void: contents.erase("ruins"),
 		"a ruin outside the map": func(contents: Dictionary) -> void: contents["ruins"][0]["x"] = 127.0,
 		"a ruin without a state": func(contents: Dictionary) -> void: contents["ruins"][0].erase("searched"),
@@ -233,9 +253,18 @@ func _test_saves() -> void:
 			contents["ruins"][0]["x"] = contents["ruins"][1]["x"]
 			contents["ruins"][0]["y"] = contents["ruins"][1]["y"],
 		"nothing about exploring": func(contents: Dictionary) -> void: contents.erase("explored"),
-		"too little explored": func(contents: Dictionary) -> void: contents["explored"] = "AAAA",
-		"broken text": func(contents: Dictionary) -> void: contents["explored"] = "%&!?",
+		"too little explored": func(contents: Dictionary) -> void: contents["explored"][0]["tiles"] = "AAAA",
+		"broken text": func(contents: Dictionary) -> void: contents["explored"][0]["tiles"] = "%&!?",
 		"a number": func(contents: Dictionary) -> void: contents["explored"] = 5.0,
+		"the text of older versions": func(contents: Dictionary) -> void: contents["explored"] = "AAAA",
+		"a chunk twice": func(contents: Dictionary) -> void: contents["explored"].append(contents["explored"][0]),
+		"a chunk outside the map": func(contents: Dictionary) -> void: contents["explored"][0]["x"] = 4.0,
+		"no world": func(contents: Dictionary) -> void: contents.erase("world"),
+		"a world without a seed": func(contents: Dictionary) -> void: contents["world"].erase("seed"),
+		"a negative seed": func(contents: Dictionary) -> void: contents["world"]["seed"] = -1.0,
+		"half a chunk": func(contents: Dictionary) -> void: contents["world"]["width"] = 144.0,
+		"no size": func(contents: Dictionary) -> void: contents["world"]["height"] = 0.0,
+		"a huge world": func(contents: Dictionary) -> void: contents["world"]["width"] = 1000000000.0,
 	}
 	var before: String = _to_text(loaded)
 	for damage: String in damages:
@@ -254,7 +283,7 @@ func _test_saves() -> void:
 ## Version 12 was written with storages where two ruins would be, a Warehouse on
 ## an iron patch and a smelter on the rich one.
 func _test_old_saves() -> void:
-	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14]:
+	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16]:
 		var path: String = "res://tests/data/save_v%d.json" % version
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var simulation := _create()
@@ -339,6 +368,118 @@ func _test_version_13() -> void:
 	_expect(still_out == left_out, "also after those are gone")
 
 
+func _test_same_worlds() -> void:
+	_expect(_get_fingerprint(_create()) == NEW_GAME_FINGERPRINT, "new games have the same world as ever")
+	var other := Simulation.new(WorldData.new(Vector2i(160, 192), 5))
+	for version: int in FINGERPRINTS:
+		var path: String = "res://tests/data/save_v%d.json" % version
+		var simulation := _create()
+		_expect(SaveManager.load_game(simulation, path) == OK and _get_fingerprint(simulation) == FINGERPRINTS[version], "version %d: exactly the same world" % version)
+		_expect(SaveManager.save_game(simulation, SAVE_PATH) == OK and SaveManager.load_game(other, SAVE_PATH) == OK, "version %d: saved again, loads over a game in another world" % version)
+		_expect(_get_fingerprint(other) == FINGERPRINTS[version], "version %d: and is still the same" % version)
+		SaveManager.load_game(other, _save_other_world())
+	# Older versions with a broken map are still rejected.
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/save_v16.json"))
+	for broken: Variant in ["AAAA", "%&!?", 5.0]:
+		saved["explored"] = broken
+		_write(saved)
+		_expect(SaveManager.load_game(_create(), SAVE_PATH) == ERR_FILE_CORRUPT, "version 16: rejects %s as explored" % broken)
+	DirAccess.remove_absolute(SAVE_PATH)
+
+
+## The size and seed come from the save, and only visited chunks are in it.
+func _test_other_world() -> void:
+	var path: String = _save_other_world()
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_expect(saved["world"] == {"width": 160.0, "height": 192.0, "seed": 5.0}, "the world is in the save: %s" % saved["world"])
+	_expect(saved["explored"].size() == 5 and saved["changed_gatherables"].is_empty(), "with %d visited chunks of 30" % saved["explored"].size())
+	var simulation := _create()
+	_expect(SaveManager.load_game(simulation, path) == OK and simulation.world_data.size == Vector2i(160, 192), "a larger world loads over another one")
+	_expect(_world_data.size == WorldData.DEFAULT_SIZE and _get_fingerprint(_create()) == NEW_GAME_FINGERPRINT, "other games keep theirs")
+	var same := WorldData.new(Vector2i(160, 192), 5)
+	_expect(simulation.world_data.gatherables == same.gatherables and same.gatherables != _world_data.gatherables, "its seed gives the same plants again, and others than before")
+	_expect(simulation.get_region().id == &"ash" and simulation.exploration.is_explored(Vector2i(159, 191)), "the player stands in its far corner")
+	var storage: BuildingDefinition = BuildingCatalog.find(&"storage")
+	_expect(simulation.buildings.can_place(storage, Vector2i(159, 191)) and not simulation.buildings.can_place(storage, Vector2i(160, 191)), "and can build up to its edge")
+	var again := _create()
+	SaveManager.save_game(simulation, SAVE_PATH)
+	_expect(SaveManager.load_game(again, SAVE_PATH) == OK and _to_text(again) == _to_text(simulation), "and it can be saved again")
+	_run_ticks(simulation, 50)
+	_run_ticks(again, 50)
+	_expect(_to_text(again) == _to_text(simulation), "and goes on the same way")
+	DirAccess.remove_absolute(SAVE_PATH)
+
+
+## Returns the path of a save in a larger world, with the player in its corner.
+func _save_other_world() -> String:
+	var simulation := Simulation.new(WorldData.new(Vector2i(160, 192), 5))
+	simulation.player_position = Vector2(159.5, 191.5)
+	simulation.tick()
+	SaveManager.save_game(simulation, SAVE_PATH)
+	return SAVE_PATH
+
+
+## Everything about the world of a game: ground, plants, ruins, buildings, what
+## is explored and where the player is.
+func _get_fingerprint(simulation: Simulation) -> String:
+	var parts := PackedStringArray()
+	for y: int in 128:
+		for x: int in 128:
+			var tile := Vector2i(x, y)
+			var plant: GatherableData.Gatherable = simulation.gatherables.find_in_layout(tile)
+			var ruin: RuinData.Ruin = simulation.ruins.get_at(tile)
+			var building: PlacedBuilding = simulation.buildings.get_at(tile)
+			parts.append("%s %d %d %d %s %s %s" % [
+				simulation.world_data.get_region(tile).id, simulation.world_data.get_deposit_index(tile),
+				simulation.world_data.get_terrain(tile), int(simulation.exploration.is_explored(tile)),
+				"" if plant == null else "%s %d %d %d %s" % [plant.definition.id, plant.variant, plant.remaining, plant.return_ticks, plant.exists],
+				"" if ruin == null else "%s %s" % [ruin.definition.id, ruin.is_searched],
+				"" if building == null else "%s %d" % [building.definition.id, building.id],
+			])
+	parts.append(str(simulation.world_data.patches))
+	parts.append(str(simulation.exploration.get_share()))
+	parts.append(str(simulation.player_position))
+	return "\n".join(parts).sha256_text()
+
+
+## Loads a game in a larger world over a running one, and goes back.
+func _test_other_world_in_game() -> void:
+	var path: String = _save_other_world()
+	var main: Node = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	var simulation: Simulation = (main.get_node("SimulationRunner") as SimulationRunner).simulation
+	var world_manager: WorldManager = main.get_node("WorldManager")
+	var manager: BuildingManager = main.get_node("BuildingManager")
+	var views: Dictionary = (main.get_node("GatherableManager") as GatherableManager)._views
+	var fog: FogView = main.get_node("FogView")
+	var picture: MapPicture = main.get_node("MapPicture")
+	manager.load_game("res://tests/data/save_v13.json")
+	await _wait(3)
+	for place: String in [path, "res://tests/data/save_v16.json"]:
+		_expect(manager.load_game(place) == OK, "%s loads in the game" % place)
+		await _wait(3)
+		var size: Vector2i = simulation.world_data.size
+		var chunks: Array[Vector2i] = world_manager.get_loaded_chunks()
+		_expect(not chunks.is_empty() and chunks.all(simulation.world_data.has_chunk), "only chunks of the %s world are shown" % size)
+		var is_right: bool = true
+		for gatherable: GatherableData.Gatherable in simulation.gatherables.get_layout():
+			is_right = is_right and views.has(gatherable.tile) == chunks.has(Grid.tile_to_chunk(gatherable.tile))
+		_expect(is_right and views.keys().all(func(tile: Vector2i) -> bool: return simulation.gatherables.find_in_layout(tile) != null), "with exactly its %d plants" % views.size())
+		var is_same: bool = true
+		for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, size)):
+			var is_explored: bool = simulation.exploration.is_explored(tile)
+			is_same = is_same and fog.is_dark(tile) != is_explored and (is_explored or _is_pixel(picture, tile, MapPicture.UNEXPLORED_COLOR))
+		_expect(is_same, "the darkness and the map match")
+		_expect(picture._pictures.get_chunks().size() == JSON.parse_string(JSON.stringify(simulation.to_dictionary()))["explored"].size(), "and only have visited chunks")
+	var player: Player = main.get_node("Entities/Player")
+	manager.load_game(path)
+	player.move_to(Vector2(500.0, 500.0))
+	await _wait(2)
+	_expect(simulation.player_position.distance_to(Vector2(159.5, 191.5)) < 0.1, "the player can walk to its edge and no farther")
+	main.free()
+	DirAccess.remove_absolute(SAVE_PATH)
+
+
 func _test_in_game() -> void:
 	var main: Node = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
 	root.add_child(main)
@@ -367,7 +508,7 @@ func _test_in_game() -> void:
 	await _press(KEY_M)
 	_expect(not screen.visible, "M closes it")
 
-	_expect(fog._image.get_pixel(64, 64).a == 0.0 and fog._image.get_pixel(64, 90).a == 1.0, "only unexplored tiles are dark")
+	_expect(not fog.is_dark(Vector2i(64, 64)) and fog.is_dark(Vector2i(64, 90)), "only unexplored tiles are dark")
 	_expect(fog.to_global(Vector2(64.5, 64.5)).is_equal_approx(Grid.tile_to_screen(Vector2i(64, 64))), "the darkness lies exactly on the tiles")
 	var iron: Color = DepositCatalog.get_all()[0].map_color
 	_expect(_is_pixel(picture, Vector2i(56, 62), iron) and _is_pixel(picture, Vector2i(60, 97), MapPicture.UNEXPLORED_COLOR), "the map shows the first patch and hides the others")
@@ -376,7 +517,7 @@ func _test_in_game() -> void:
 	_expect(not view.visible, "the ruin can't be seen yet")
 	player.move_to(Vector2(ruin.tile) + Vector2(1.0, 2.6))
 	await _wait(15)
-	_expect(view.visible and fog._image.get_pixelv(ruin.tile).a == 0.0, "now it can")
+	_expect(view.visible and not fog.is_dark(ruin.tile), "now it can")
 	var warning: Label = main.get_node("Interface/BuildBar/%Warning")
 	_expect(warning.visible and warning.text == "Hold E to search the old workshop.", "a hint says how to search it")
 	var key := InputEventKey.new()
@@ -410,7 +551,7 @@ func _test_in_game() -> void:
 	var manager: BuildingManager = main.get_node("BuildingManager")
 	_expect(manager.load_game("res://tests/data/save_v12.json") == OK, "loading in the game")
 	await _wait(3)
-	_expect(fog._image.get_pixel(25, 70).a == 0.0 and _is_pixel(picture, Vector2i(25, 64), MapPicture.BUILDING_COLOR), "updates the darkness and the map")
+	_expect(not fog.is_dark(Vector2i(25, 70)) and _is_pixel(picture, Vector2i(25, 64), MapPicture.BUILDING_COLOR), "updates the darkness and the map")
 	_expect(view.position == Grid.get_footprint_center(ruin.get_footprint()) and ruin.tile != ruin.definition.tile, "and the ruins")
 	var region_map: Color = RegionCatalog.get_all()[2].map_color
 	player.move_to(Vector2(105.5, 104.5))
@@ -426,7 +567,7 @@ func _test_in_game() -> void:
 
 func _is_pixel(picture: MapPicture, tile: Vector2i, color: Color) -> bool:
 	# Images hold whole numbers.
-	return absf(picture._image.get_pixelv(tile).get_luminance() - color.get_luminance()) < 0.01
+	return absf(picture.get_pixel(tile).get_luminance() - color.get_luminance()) < 0.01
 
 
 func _find(simulation: Simulation, id: StringName) -> RuinData.Ruin:

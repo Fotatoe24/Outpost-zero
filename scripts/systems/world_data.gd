@@ -22,14 +22,28 @@ const START_CLEARANCE := 6
 const DEPOSIT_CLEARANCE := 2
 ## Chance per free tile, in tenths of a percent.
 const GATHERABLE_CHANCE := 43
-## Picked for having plenty of everything near the start.
-const LAYOUT_SEED := 68
+
+## The world of new games. This seed was picked for having plenty of everything
+## near the start.
+const DEFAULT_SIZE := Vector2i(128, 128)
+const DEFAULT_SEED := 68
+## Limits for saves. The places that are the same in every world need the least.
+const MIN_SIDE := 128
+const MAX_SIDE := 1024
+const MAX_SEED := 0x7fffffff
+
+## Salts for Grid.hash_tile() in the world of the default seed. Other seeds move
+## all of them.
+const LAYOUT_SALT := 205
 ## For types with an added chance.
-const ADDED_SEED := 1008
-
+const ADDED_SALT := 1008
 ## Salts of 3000 and up are for what regions add.
-const REGION_SEED := 3000
+const REGION_SALT := 3000
+const SALTS_PER_SEED := 10007
 
+## In tiles, always whole chunks.
+var size: Vector2i
+var world_seed: int
 ## Tile -> index into GatherableCatalog, and sprite variant. Never changes.
 var gatherables: Dictionary[Vector2i, Vector2i] = {}
 ## Those that regions added in version 14 of the save format, and those that
@@ -47,9 +61,11 @@ var _regions := PackedByteArray()
 var _deposits: Dictionary[Vector2i, PackedByteArray] = {}
 
 
-func _init() -> void:
-	for y: int in Grid.MAP_CHUNKS.y:
-		for x: int in Grid.MAP_CHUNKS.x:
+func _init(p_size: Vector2i = DEFAULT_SIZE, p_seed: int = DEFAULT_SEED) -> void:
+	size = p_size
+	world_seed = p_seed
+	for y: int in size.y / Grid.CHUNK_SIZE:
+		for x: int in size.x / Grid.CHUNK_SIZE:
 			_terrain[Vector2i(x, y)] = _create_layer(Terrain.DIRT)
 			_deposits[Vector2i(x, y)] = _create_layer(NO_DEPOSIT)
 	for patch: Rect2i in PATCHES:
@@ -69,19 +85,56 @@ func _init() -> void:
 				gatherables.erase(tile)
 
 
+func to_dictionary() -> Dictionary:
+	return {"width": size.x, "height": size.y, "seed": world_seed}
+
+
+## The world a save belongs to: `current` if it is the same one, because creating
+## one takes time. Null if the saved value is invalid.
+static func read(saved: Variant, current: WorldData) -> WorldData:
+	if not saved is Dictionary:
+		return null
+	for key: String in ["width", "height", "seed"]:
+		if not JsonValues.is_whole_number(saved.get(key)):
+			return null
+	for side: int in [int(saved["width"]), int(saved["height"])]:
+		if side < MIN_SIDE or side > MAX_SIDE or side % Grid.CHUNK_SIZE != 0:
+			return null
+	if saved["seed"] < 0 or saved["seed"] > MAX_SEED:
+		return null
+	var saved_size := Vector2i(int(saved["width"]), int(saved["height"]))
+	if saved_size == current.size and int(saved["seed"]) == current.world_seed:
+		return current
+	return WorldData.new(saved_size, int(saved["seed"]))
+
+
+func has_tile(tile: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, size).has_point(tile)
+
+
+func has_chunk(chunk: Vector2i) -> bool:
+	return has_tile(Grid.chunk_to_tile(chunk))
+
+
+## Moves a screen position inside the map, staying `margin` tiles from the edge.
+func clamp_to_map(screen_position: Vector2, margin: float) -> Vector2:
+	var low := Vector2(margin, margin)
+	return Grid.grid_to_screen(Grid.screen_to_grid(screen_position).clamp(low, Vector2(size) - low))
+
+
 ## The tile must be inside the map.
 func get_terrain(tile: Vector2i) -> Terrain:
-	return _terrain[Grid.tile_to_chunk(tile)][_get_index(tile)] as Terrain
+	return _terrain[Grid.tile_to_chunk(tile)][Grid.get_index_in_chunk(tile)] as Terrain
 
 
 ## The tile must be inside the map.
 func get_region(tile: Vector2i) -> RegionDefinition:
-	return RegionCatalog.get_all()[_regions[tile.y * Grid.MAP_SIZE.x + tile.x]]
+	return RegionCatalog.get_all()[_regions[tile.y * size.x + tile.x]]
 
 
 ## Index into DepositCatalog, or -1. The tile must be inside the map.
 func get_deposit_index(tile: Vector2i) -> int:
-	return _deposits[Grid.tile_to_chunk(tile)][_get_index(tile)] - 1
+	return _deposits[Grid.tile_to_chunk(tile)][Grid.get_index_in_chunk(tile)] - 1
 
 
 ## The deposit covering a whole footprint, or null if any tile differs.
@@ -93,10 +146,9 @@ func get_deposit_under(footprint: Rect2i) -> DepositDefinition:
 	return DepositCatalog.get_all()[found] if found >= 0 else null
 
 
-## Position of a tile within its chunk's data.
-func _get_index(tile: Vector2i) -> int:
-	var local: Vector2i = tile - Grid.chunk_to_tile(Grid.tile_to_chunk(tile))
-	return local.y * Grid.CHUNK_SIZE + local.x
+## The salt of this world for one that the default seed uses.
+func _get_salt(default_salt: int) -> int:
+	return default_salt + (world_seed - DEFAULT_SEED) * SALTS_PER_SEED
 
 
 func _create_layer(value: int) -> PackedByteArray:
@@ -113,7 +165,7 @@ func _add_patch(patch: Rect2i, deposit_index: int) -> void:
 		var at_side: bool = tile.x == patch.position.x or tile.x == last.x
 		var at_end: bool = tile.y == patch.position.y or tile.y == last.y
 		if not (at_side and at_end):
-			_deposits[Grid.tile_to_chunk(tile)][_get_index(tile)] = deposit_index + 1
+			_deposits[Grid.tile_to_chunk(tile)][Grid.get_index_in_chunk(tile)] = deposit_index + 1
 
 
 ## Same result every time. Gatherables never touch, not even at corners, so they
@@ -122,31 +174,31 @@ func _scatter_gatherables() -> void:
 	var clear_areas: Array[Rect2i] = [Rect2i(START_TILE, Vector2i.ONE).grow(START_CLEARANCE)]
 	for patch: Rect2i in PATCHES:
 		clear_areas.append(patch.grow(DEPOSIT_CLEARANCE))
-	for tile: Vector2i in _find_free_tiles(clear_areas, GATHERABLE_CHANCE, LAYOUT_SEED * 3 + 1):
+	for tile: Vector2i in _find_free_tiles(clear_areas, GATHERABLE_CHANCE, _get_salt(LAYOUT_SALT)):
 		gatherables[tile] = _choose_gatherable(tile)
 	var definitions: Array[GatherableDefinition] = GatherableCatalog.get_all()
 	for index: int in definitions.size():
 		var chance: int = definitions[index].added_chance
-		for tile: Vector2i in _find_free_tiles(clear_areas, chance, ADDED_SEED + index):
+		for tile: Vector2i in _find_free_tiles(clear_areas, chance, _get_salt(ADDED_SALT + index)):
 			gatherables[tile] = Vector2i(index, 0)
 
 
 ## Regions lie at both ends of the map's vertical axis on screen, which is where
 ## both X and Y are low or high. Waves of different lengths make the edges uneven.
 func _create_regions(settings: ExplorationSettings) -> void:
-	_regions.resize(Grid.MAP_SIZE.x * Grid.MAP_SIZE.y)
+	_regions.resize(size.x * size.y)
 	var definitions: Array[RegionDefinition] = RegionCatalog.get_all()
-	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, size)):
 		var offset: Vector2i = tile - START_TILE
 		var down: float = (offset.x + offset.y) / sqrt(2.0)
 		var across: float = (offset.x - offset.y) / sqrt(2.0)
 		var side: int = signi(offset.x + offset.y)
 		var waves: float = sin(across * 0.11 + side) * 0.6 + sin(across * 0.29 + side * 2) * 0.3
-		var jitter: float = (Grid.hash_tile(tile, REGION_SEED) % 100) / 100.0 - 0.5
+		var jitter: float = (Grid.hash_tile(tile, _get_salt(REGION_SALT)) % 100) / 100.0 - 0.5
 		var edge: float = settings.region_distance + settings.region_roughness * waves + jitter * 2.0
 		for index: int in definitions.size():
 			if definitions[index].side == (side if absf(down) > edge else 0):
-				_regions[tile.y * Grid.MAP_SIZE.x + tile.x] = index
+				_regions[tile.y * size.x + tile.x] = index
 
 
 ## Gives each region its own plants. What was there before stays on its tile.
@@ -160,25 +212,25 @@ func _adapt_gatherables() -> void:
 		clear_areas.append(patch.grow(DEPOSIT_CLEARANCE))
 	for ruin: RuinDefinition in RuinCatalog.get_all():
 		clear_areas.append(Rect2i(ruin.tile, ruin.footprint).grow(DEPOSIT_CLEARANCE))
-	var salt: int = REGION_SEED
+	var salt: int = _get_salt(REGION_SALT)
 	for region: RegionDefinition in RegionCatalog.get_all():
 		for index: int in definitions.size():
 			salt += 1
 			for tile: Vector2i in _find_free_tiles(clear_areas, region.added.get(definitions[index].id, 0), salt):
 				if get_region(tile) == region:
-					gatherables[tile] = Vector2i(index, Grid.hash_tile(tile, REGION_SEED) % definitions[index].sprites.size())
+					gatherables[tile] = Vector2i(index, Grid.hash_tile(tile, _get_salt(REGION_SALT)) % definitions[index].sprites.size())
 					added_gatherables[tile] = true
 	for tile: Vector2i in gatherables:
 		var kind: Vector2i = gatherables[tile]
 		var variants: PackedInt32Array = get_region(tile).variants.get(definitions[kind.x].id, PackedInt32Array())
 		if not variants.is_empty() and not variants.has(kind.y):
-			gatherables[tile].y = variants[Grid.hash_tile(tile, REGION_SEED) % variants.size()]
+			gatherables[tile].y = variants[Grid.hash_tile(tile, _get_salt(REGION_SALT)) % variants.size()]
 
 
 ## Random tiles outside the clear areas, away from gatherables and each other.
 func _find_free_tiles(clear_areas: Array[Rect2i], chance: int, salt: int) -> Array[Vector2i]:
 	var found: Dictionary[Vector2i, bool] = {}
-	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, Grid.MAP_SIZE)):
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, size)):
 		if chance == 0 or Grid.hash_tile(tile, salt) % 1000 >= chance:
 			continue
 		if clear_areas.any(func(area: Rect2i) -> bool: return area.has_point(tile)):
@@ -196,9 +248,9 @@ func _choose_gatherable(tile: Vector2i) -> Vector2i:
 	var total: int = 0
 	for definition: GatherableDefinition in definitions:
 		total += definition.share
-	var roll: int = Grid.hash_tile(tile, LAYOUT_SEED * 3 + 2) % total
+	var roll: int = Grid.hash_tile(tile, _get_salt(LAYOUT_SALT + 1)) % total
 	var index: int = 0
 	while roll >= definitions[index].share:
 		roll -= definitions[index].share
 		index += 1
-	return Vector2i(index, Grid.hash_tile(tile, LAYOUT_SEED * 3 + 3) % definitions[index].sprites.size())
+	return Vector2i(index, Grid.hash_tile(tile, _get_salt(LAYOUT_SALT + 2)) % definitions[index].sprites.size())

@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 		_look_at_offset(Vector2.ZERO)
 	velocity = direction * ISOMETRIC_SCALE * SPEED * runner.simulation.research.walk_speed
 	move_and_slide()
-	global_position = Grid.clamp_to_map(global_position, MAP_MARGIN)
+	global_position = runner.simulation.world_data.clamp_to_map(global_position, MAP_MARGIN)
 	runner.simulation.player_position = Grid.screen_to_grid(global_position)
 	runner.simulation.is_walking = not direction.is_zero_approx()
 	runner.simulation.is_gathering = Input.is_action_pressed("gather")

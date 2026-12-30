@@ -8,6 +8,9 @@ signal building_removed(building: PlacedBuilding)
 signal building_rotated(building: PlacedBuilding)
 signal building_upgraded(building: PlacedBuilding)
 
+## Buildings must be inside its map. Set by the simulation.
+var world_data: WorldData
+
 ## IDs are never reused, even after a building is removed.
 var _next_id: int = 1
 var _buildings: Dictionary[int, PlacedBuilding] = {}
@@ -31,7 +34,7 @@ func get_at(tile: Vector2i) -> PlacedBuilding:
 
 func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	for covered: Vector2i in Grid.get_footprint_tiles(Rect2i(tile, definition.footprint)):
-		if not Grid.is_tile_in_map(covered) or _occupied.has(covered):
+		if not world_data.has_tile(covered) or _occupied.has(covered):
 			return false
 	return true
 
@@ -86,16 +89,21 @@ func to_dictionary() -> Dictionary:
 ## returns false and changes nothing.
 func load_dictionary(saved: Dictionary) -> bool:
 	var loaded := BuildingData.new()
+	loaded.world_data = world_data
 	if not loaded._read(saved):
 		return false
 	replace_with(loaded)
 	return true
 
 
-## Takes over all buildings of `other`, in ID order.
-func replace_with(other: BuildingData) -> void:
+func clear() -> void:
 	for id: int in _buildings.keys():
 		remove(id)
+
+
+## Takes over all buildings of `other`, in ID order.
+func replace_with(other: BuildingData) -> void:
+	clear()
 	var ids: Array[int] = other._buildings.keys()
 	ids.sort()
 	for id: int in ids:

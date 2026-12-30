@@ -9,8 +9,6 @@ extends RefCounted
 const TILE_SIZE := Vector2i(64, 32)
 const HALF_TILE := Vector2(32.0, 16.0)
 const CHUNK_SIZE := 32
-const MAP_CHUNKS := Vector2i(4, 4)
-const MAP_SIZE := MAP_CHUNKS * CHUNK_SIZE
 ## Tile steps in building rotation order, clockwise on screen: down-right,
 ## down-left, up-left, up-right.
 const DIRECTIONS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
@@ -49,18 +47,14 @@ static func chunk_to_tile(chunk: Vector2i) -> Vector2i:
 	return chunk * CHUNK_SIZE
 
 
-static func is_tile_in_map(tile: Vector2i) -> bool:
-	return Rect2i(Vector2i.ZERO, MAP_SIZE).has_point(tile)
+## The tiles of a chunk.
+static func get_chunk_area(chunk: Vector2i) -> Rect2i:
+	return Rect2i(chunk_to_tile(chunk), Vector2i(CHUNK_SIZE, CHUNK_SIZE))
 
 
-static func is_chunk_in_map(chunk: Vector2i) -> bool:
-	return Rect2i(Vector2i.ZERO, MAP_CHUNKS).has_point(chunk)
-
-
-## Moves a screen position inside the map, staying `margin` tiles from the edge.
-static func clamp_to_map(screen_position: Vector2, margin: float) -> Vector2:
-	var low := Vector2(margin, margin)
-	return grid_to_screen(screen_to_grid(screen_position).clamp(low, Vector2(MAP_SIZE) - low))
+## Position of a tile in its chunk's data, which goes row by row.
+static func get_index_in_chunk(tile: Vector2i) -> int:
+	return posmod(tile.y, CHUNK_SIZE) * CHUNK_SIZE + posmod(tile.x, CHUNK_SIZE)
 
 
 ## The part of the world that a node's viewport shows, and `margin` pixels around.

@@ -96,7 +96,7 @@ func read(entries: Variant, world_data: WorldData, buildings: BuildingData) -> b
 		ruin.tile = Vector2i(int(entry["x"]), int(entry["y"]))
 		ruin.is_searched = entry["searched"]
 		for tile: Vector2i in Grid.get_footprint_tiles(ruin.get_footprint()):
-			if not Grid.is_tile_in_map(tile) or buildings.get_at(tile) != null or _by_tile.has(tile):
+			if not world_data.has_tile(tile) or buildings.get_at(tile) != null or _by_tile.has(tile):
 				return false
 			_by_tile[tile] = ruin
 	for ruin: Ruin in added:
@@ -111,7 +111,7 @@ func _find_place(definition: RuinDefinition, world_data: WorldData, buildings: B
 	var near: Vector2i = definition.tile
 	var best: Vector2i = near
 	var best_distance: int = -1
-	var inside := Rect2i(Vector2i.ONE, Grid.MAP_SIZE - definition.footprint - Vector2i.ONE)
+	var inside := Rect2i(Vector2i.ONE, world_data.size - definition.footprint - Vector2i.ONE)
 	for tile: Vector2i in Grid.get_footprint_tiles(inside):
 		var distance: int = near.distance_squared_to(tile)
 		if best_distance >= 0 and distance >= best_distance:

@@ -96,7 +96,7 @@ func _find_path(is_goal: Callable) -> Array[Vector2i]:
 			return path
 		for step: Vector2i in Grid.DIRECTIONS:
 			var next: Vector2i = tile + step
-			if Grid.is_tile_in_map(next) and not came_from.has(next) and not _simulation.is_solid(next):
+			if _simulation.world_data.has_tile(next) and not came_from.has(next) and not _simulation.is_solid(next):
 				came_from[next] = tile
 				queue.append(next)
 	_expect(false, "a way exists")

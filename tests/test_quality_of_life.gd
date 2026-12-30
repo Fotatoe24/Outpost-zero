@@ -237,6 +237,23 @@ func _test_saves() -> void:
 	var again: Dictionary = JSON.parse_string(JSON.stringify(old.to_dictionary()))
 	again.erase("production")
 	contents.erase("version")
+	# Version 17 holds these in another way.
+	_expect(again["world"] == {"width": 128.0, "height": 128.0, "seed": 68.0}, "saves: version 15 gets the world of its time")
+	var bits: PackedByteArray = Marshalls.base64_to_raw(contents["explored"])
+	var is_same: bool = true
+	for index: int in 128 * 128:
+		var was_explored: bool = (bits[index / 8] >> (index % 8)) & 1 == 1
+		is_same = is_same and old.exploration.is_explored(Vector2i(index % 128, index / 128)) == was_explored
+	_expect(is_same, "saves: what version 15 explored is the same")
+	var missing: Array = []
+	for gatherable: GatherableData.Gatherable in old.gatherables.get_layout():
+		if not gatherable.exists:
+			missing.append([float(gatherable.tile.x), float(gatherable.tile.y)])
+	_expect(missing == contents["missing_gatherables"], "saves: version 15 lacks the same gatherables")
+	for key: String in ["world", "explored", "changed_gatherables"]:
+		again.erase(key)
+	for key: String in ["explored", "missing_gatherables"]:
+		contents.erase(key)
 	_expect(again == contents, "saves: everything else of version 15 is the same")
 
 
