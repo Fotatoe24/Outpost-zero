@@ -25,3 +25,4 @@ growth_sprites = Array[Texture2D]([ExtResource("2"), ExtResource("3"), ExtResour
 recipe = ExtResource("6")
 input_capacity = 10
 output_capacity = 10
+is_farm = true

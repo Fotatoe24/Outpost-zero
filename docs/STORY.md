@@ -124,6 +124,22 @@ One line each, once, when the event happens. Shown as small text with static, cl
 | Signaling finished | Thank you for rebuilding the signal. |
 | Beacon gets power | Please stand by. |
 
+## Workers
+
+Up to nine people come to the shelters to work, in this order. Each says one line on arriving and nothing after that. None of them knows more than the player does.
+
+| Name | Line |
+|---|---|
+| Mara | The radio said there was shelter here. It said please. |
+| Jonah | I saw your smoke from the ridge. It moved like somebody was tending it. |
+| Petra | I followed the pipes. They all go somewhere, if you have the shoes for it. |
+| Abel | The voice on the radio asked if I was tired. I hadn't said anything. |
+| Ida | Is that bed taken? I've slept in a truck for a month. It wouldn't stop driving. |
+| Wren | The radio asked if I could lift eight crates. I said yes. It went quiet after that. |
+| Halvard | The last bus never came back. So I walked the route. |
+| Noor | I used to count crates for a living. Nobody ever asked for the number. |
+| Emil | I asked the voice on the radio who was in charge. It thanked me for coming. |
+
 ## Ending
 
 When the Beacon finishes. About 40 seconds. Any key skips to the results.

@@ -513,6 +513,9 @@ func _test_old_saves() -> void:
 	var finished := Simulation.new(WorldData.new())
 	SaveManager.load_game(finished, "res://tests/data/save_v20.json")
 	_expect(finished.ruins.get_searched_count() == 3 and _get_entries(finished).has("If anyone is out there, they'll hear this."), "the finished one has entries, too: %s" % [_get_entries(finished)])
+	var newer := Simulation.new(WorldData.new())
+	SaveManager.load_game(newer, "res://tests/data/save_v21.json")
+	_expect(newer.story.is_over and newer.story.get_found_logs().size() == 1, "version 21 keeps its story")
 	for id: String in ["v18_generated", "v20_generated"]:
 		var simulation := Simulation.new(WorldData.new())
 		SaveManager.load_game(simulation, "res://tests/data/save_%s.json" % id)

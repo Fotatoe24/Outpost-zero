@@ -157,23 +157,25 @@ func set_effects(p_output_factor: int, p_speed: float) -> void:
 	if p_output_factor == output_factor and p_speed == speed:
 		return
 	var share: float = _get_progress_share()
+	var used: Dictionary[StringName, int] = _get_inputs_used()
 	output_factor = p_output_factor
 	speed = p_speed
 	if recipe != null:
 		_use_recipe(recipe)
-	_update_duration(share)
+	_update_duration(share, used)
 
 
 ## Call after an upgrade. The current cycle stays as far as it is.
 func update_duration() -> void:
-	_update_duration(_get_progress_share())
+	_update_duration(_get_progress_share(), _get_inputs_used())
 
 
 func _get_progress_share() -> float:
 	return float(progress) / maxi(duration, 1)
 
 
-func _update_duration(share: float) -> void:
+## `share` and `used` are from before the change.
+func _update_duration(share: float, used: Dictionary[StringName, int]) -> void:
 	if definition.is_drill():
 		duration = _get_duration(definition.mining_seconds)
 	elif definition.is_gatherer():
@@ -181,6 +183,25 @@ func _update_duration(share: float) -> void:
 	elif recipe != null:
 		duration = _get_duration(recipe.seconds)
 	progress = mini(int(share * duration), maxi(duration - 1, 0))
+	if uses_inputs_gradually():
+		_keep_inputs_used(used)
+
+
+## How much of its inputs this cycle has already used, if it does so gradually.
+func _get_inputs_used() -> Dictionary[StringName, int]:
+	var used: Dictionary[StringName, int] = {}
+	if uses_inputs_gradually():
+		for item_id: StringName in consumes:
+			used[item_id] = progress * consumes[item_id] / duration
+	return used
+
+
+## So that rounding never uses an item twice or not at all.
+func _keep_inputs_used(used: Dictionary[StringName, int]) -> void:
+	for item_id: StringName in used:
+		var least: int = ceili(float(used[item_id] * duration) / consumes[item_id])
+		var most: int = ceili(float((used[item_id] + 1) * duration) / consumes[item_id]) - 1
+		progress = clampi(progress, least, most)
 
 
 ## Whether the player can choose what it makes.
@@ -245,6 +266,26 @@ func accepts(item_id: StringName) -> bool:
 	if building.is_hand_loaded():
 		return false
 	return (is_storage() or can_use(item_id)) and input.has_space_for_item(item_id)
+
+
+## Whether an operator can make it faster.
+func can_have_operator() -> bool:
+	return not is_storage() and research == null and not produces.is_empty() and not definition.is_farm and not definition.is_beacon
+
+
+## Whether an item belongs inside, even if there is no room now.
+func can_hold(item_id: StringName) -> bool:
+	if is_storage():
+		return input.item_limits.is_empty() or input.item_limits.has(item_id)
+	return can_use(item_id)
+
+
+## Puts in what a worker brings, and returns how many fitted.
+func add_by_hand(item_id: StringName, amount: int) -> int:
+	var added: int = input.add(item_id, amount)
+	if added > 0 and not is_storage():
+		history.record(get_delivery_key(item_id), added)
+	return added
 
 
 ## Whether an item is an input of the recipe, or of any if it uses them all.

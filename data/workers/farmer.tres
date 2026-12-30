@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WorkerJob" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/worker_job.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/worker_farmer_a.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/worker_farmer_b.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"farmer"
+kind = 1
+display_name = "Farmer"
+description = "Looks after up to 3 farms within 6 tiles. They grow 50% faster."
+prompts = Array[String](["Click a farm for {name}"])
+summary = "Farmer: farms x{count}"
+sheets = Array[Texture2D]([ExtResource("2"), ExtResource("3")])
+speed = 1.5
+most_buildings = 3
+reach = 6

@@ -1,0 +1,388 @@
+{
+	"version": 21,
+	"world": {
+		"generator": 2,
+		"width": 512,
+		"height": 512,
+		"seed": 1
+	},
+	"next_id": 6,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "shelter",
+			"x": 258,
+			"y": 254,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "generator",
+			"x": 254,
+			"y": 254,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "smelter",
+			"x": 258,
+			"y": 256,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 4,
+			"type": "farm",
+			"x": 254,
+			"y": 258,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 5,
+			"type": "storage",
+			"x": 255,
+			"y": 254,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"food": 10,
+				"clean_water": 10
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+				"coal": 17
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						30,
+						0,
+						30
+					],
+					"cycles": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						40
+					],
+					"cycles_burn_coal": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						40
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 3,
+			"input": {
+				"coal": 10
+			},
+			"output": {
+				"iron_ingot": 10
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						30,
+						0,
+						30
+					],
+					"cycles": [
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						30
+					],
+					"cycles_smelt_iron": [
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						30
+					],
+					"stop_4": [
+						0,
+						30,
+						10,
+						30
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "smelt_iron"
+		},
+		{
+			"id": 4,
+			"input": {
+				"water": 9
+			},
+			"output": {
+
+			},
+			"progress": 1300,
+			"last_output": 0,
+			"conveyed_input": {
+				"water": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 5,
+			"input": {
+				"coal": 30
+			}
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 0,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [],
+	"explored": [
+		{
+			"x": 7,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAD/AADg/wAA8P8AAPz/AAD+/wCA//8AwP//AOD//wDg//8A8P//APj//wD4//8A/P//AP7//wD+//8A/v//AP///wD///8A////gP///4D///+A////gP///4D///8="
+		},
+		{
+			"x": 7,
+			"y": 8,
+			"tiles": "gP///4D///+A////gP///4D///+A////AP///wD///8A////AP7//wD+//8A/v//APz//wD4//8A+P//APD//wDg//8A4P//AMD//wCA//8AAP7/AAD8/wAA8P8AAOD/AAAA/wAAAPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 8,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAD/AQAA/w8AAP8fAAD/fwAA//8AAP//AwD//wcA//8PAP//DwD//x8A//8/AP//PwD//38A////AP///wD///8A////Af///wH///8B////A////wP///8D////A////wM="
+		},
+		{
+			"x": 8,
+			"y": 8,
+			"tiles": "////A////wP///8D////A////wP///8D////Af///wH///8B////AP///wD///8A//9/AP//PwD//z8A//8fAP//DwD//w8A//8HAP//AwD//wAA/38AAP8fAAD/DwAA/wEAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+
+	},
+	"progress": {
+		"counts": {
+			"built_shelter": 1,
+			"built_generator": 1,
+			"built_smelter": 1,
+			"built_farm": 1,
+			"built_storage": 1,
+			"made_iron_ingot": 10,
+			"hands_free_minutes": 2
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_farm",
+			"build_generator_and_smelter",
+			"build_shelter",
+			"smelt_ingots"
+		],
+		"seen_items": []
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 0,
+		"current": {
+
+		},
+		"series": {
+			"iron_ingot": [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				0,
+				0,
+				0
+			]
+		}
+	},
+	"clock": 25400,
+	"survival": {
+		"health": 36000000,
+		"food": 35996000,
+		"water": 35994000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 1300,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [],
+	"weather": {
+		"seed": 1,
+		"count": 2,
+		"current": {
+			"weather": "dust_storm",
+			"start": 14417,
+			"length": 2684,
+			"done": 77940
+		},
+		"next": {
+			"weather": "cold_snap",
+			"start": 33882,
+			"length": 2758,
+			"done": 0
+		}
+	},
+	"story": {
+		"found": [
+			"log_1"
+		],
+		"events": [],
+		"is_over": true,
+		"mornings": 0
+	},
+	"player_position": [
+		256.5,
+		256.5
+	]
+}

@@ -78,12 +78,16 @@ enum Priority { HIGH, NORMAL, LOW }
 ## Calls for help once it has completed its recipe without a break. After that it
 ## rests and needs no power.
 @export var is_beacon: bool = false
+## Farmers look after it, and operators don't.
+@export var is_farm: bool = false
 
 @export_group("Survival")
 ## Keeps the player warm, while working if it is a machine.
 @export var gives_warmth: bool = false
 ## The player can sleep beside it, and comes back here after dying.
 @export var is_shelter: bool = false
+## How many workers can live here.
+@export var worker_beds: int = 0
 ## Item ID -> how many it holds for the player, who uses them automatically. It
 ## refuses all other items.
 @export var supply_capacity: Dictionary[StringName, int] = {}

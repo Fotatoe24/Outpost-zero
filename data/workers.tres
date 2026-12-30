@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="WorkerSettings" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/worker_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/worker_person.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/worker_job.gd" id="3"]
+[ext_resource type="Resource" path="res://data/workers/operator.tres" id="4"]
+[ext_resource type="Resource" path="res://data/workers/farmer.tres" id="5"]
+[ext_resource type="Resource" path="res://data/workers/hauler.tres" id="6"]
+
+[sub_resource type="Resource" id="mara"]
+script = ExtResource("2")
+id = &"mara"
+name = "Mara"
+look = 0
+arrival_line = "The radio said there was shelter here. It said please."
+
+[sub_resource type="Resource" id="jonah"]
+script = ExtResource("2")
+id = &"jonah"
+name = "Jonah"
+look = 1
+arrival_line = "I saw your smoke from the ridge. It moved like somebody was tending it."
+
+[sub_resource type="Resource" id="petra"]
+script = ExtResource("2")
+id = &"petra"
+name = "Petra"
+look = 0
+arrival_line = "I followed the pipes. They all go somewhere, if you have the shoes for it."
+
+[sub_resource type="Resource" id="abel"]
+script = ExtResource("2")
+id = &"abel"
+name = "Abel"
+look = 1
+arrival_line = "The voice on the radio asked if I was tired. I hadn't said anything."
+
+[sub_resource type="Resource" id="ida"]
+script = ExtResource("2")
+id = &"ida"
+name = "Ida"
+look = 1
+arrival_line = "Is that bed taken? I've slept in a truck for a month. It wouldn't stop driving."
+
+[sub_resource type="Resource" id="wren"]
+script = ExtResource("2")
+id = &"wren"
+name = "Wren"
+look = 0
+arrival_line = "The radio asked if I could lift eight crates. I said yes. It went quiet after that."
+
+[sub_resource type="Resource" id="halvard"]
+script = ExtResource("2")
+id = &"halvard"
+name = "Halvard"
+look = 0
+arrival_line = "The last bus never came back. So I walked the route."
+
+[sub_resource type="Resource" id="noor"]
+script = ExtResource("2")
+id = &"noor"
+name = "Noor"
+look = 1
+arrival_line = "I used to count crates for a living. Nobody ever asked for the number."
+
+[sub_resource type="Resource" id="emil"]
+script = ExtResource("2")
+id = &"emil"
+name = "Emil"
+look = 0
+arrival_line = "I asked the voice on the radio who was in charge. It thanked me for coming."
+
+[resource]
+script = ExtResource("1")
+people = Array[ExtResource("2")]([SubResource("mara"), SubResource("jonah"), SubResource("petra"), SubResource("abel"), SubResource("ida"), SubResource("wren"), SubResource("halvard"), SubResource("noor"), SubResource("emil")])
+first_day = 3
+days_between = 2.0
+arrival_supplies = Dictionary[StringName, int]({
+&"food": 5,
+&"clean_water": 5
+})
+meal = Dictionary[StringName, int]({
+&"food": 1,
+&"clean_water": 1
+})
+meal_seconds = 240.0
+hungry_days = 2.0
+jobs = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+tiles_per_second = 4.86
+visit_seconds = 10.0
+load_seconds = 10.0
+retry_seconds = 10.0
+most_path_tiles = 6000
+walk_frames_per_second = 8.0
+idle_frames_per_second = 2.5
+work_frames_per_second = 8.0
+status_texts = Dictionary[StringName, String]({
+&"no_job": "Waiting for a job",
+&"walking": "Walking to: {place}",
+&"going_home": "Walking home",
+&"sleeping": "Sleeping",
+&"working": "Working",
+&"hungry": "No food or clean water in the shelter",
+&"no_home": "No bed: build a shelter",
+&"no_path": "No way to: {place}",
+&"waiting_for_item": "Waiting for {item}",
+&"no_room": "No room in: {place}",
+&"not_wanted": "{place} takes no {item}"
+})
+problem_texts = Dictionary[StringName, String]({
+&"not_a_machine": "An operator needs a machine that makes items",
+&"has_operator": "It already has an operator",
+&"not_a_farm": "A farmer needs a farm",
+&"has_farmer": "It already has a farmer",
+&"nothing_to_take": "There is nothing to take from there",
+&"not_accepted": "It takes no {item}",
+&"same_building": "Choose another building",
+&"too_far": "More than {reach} tiles away"
+})
+arrival_message = "{name}: {line}"
+plain_arrival_message = "{name} has arrived to work here (P)"
+hungry_message = "{name} stopped working: no food or clean water in the shelter"
+leaving_message = "{name} has left. There was nothing to eat or drink."
+job_lost_message = "{name} has no job any more"
+assigned_message = "{name}: {job}"
+no_job_text = "No job"
+no_job_description = "Stays at the shelter."
+job_question = "What should {name} do?"
+item_question = "What should {name} carry?"
+helper_note = "{job}: {name}, {status}"
+nobody_text = "Nobody yet. From day 3 on, someone comes every 2 days if a shelter has a free bed, 5 food and 5 clean water."
+turned_off_text = "This game has no workers."
+message_seconds = 6.0

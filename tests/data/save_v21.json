@@ -1,0 +1,437 @@
+{
+	"version": 21,
+	"world": {
+		"generator": 1,
+		"width": 128,
+		"height": 128,
+		"seed": 68
+	},
+	"next_id": 6,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "shelter",
+			"x": 66,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "generator",
+			"x": 62,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "smelter",
+			"x": 66,
+			"y": 64,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 4,
+			"type": "farm",
+			"x": 62,
+			"y": 66,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 5,
+			"type": "storage",
+			"x": 63,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"food": 10,
+				"clean_water": 10
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+				"coal": 17
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						30,
+						0,
+						30
+					],
+					"cycles": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						40
+					],
+					"cycles_burn_coal": [
+						0,
+						19,
+						1,
+						1,
+						0,
+						40
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 3,
+			"input": {
+				"coal": 10
+			},
+			"output": {
+				"iron_ingot": 10
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						30,
+						0,
+						30
+					],
+					"cycles": [
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						30
+					],
+					"cycles_smelt_iron": [
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						9,
+						1,
+						1,
+						0,
+						30
+					],
+					"stop_4": [
+						0,
+						30,
+						10,
+						30
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "smelt_iron"
+		},
+		{
+			"id": 4,
+			"input": {
+				"water": 9
+			},
+			"output": {
+
+			},
+			"progress": 1300,
+			"last_output": 0,
+			"conveyed_input": {
+				"water": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 5,
+			"input": {
+				"coal": 30
+			}
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 0,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [
+		{
+			"id": "old_workshop",
+			"x": 84,
+			"y": 74,
+			"searched": false
+		},
+		{
+			"id": "supply_truck",
+			"x": 44,
+			"y": 49,
+			"searched": false
+		},
+		{
+			"id": "collapsed_factory",
+			"x": 42,
+			"y": 106,
+			"searched": false
+		},
+		{
+			"id": "stranded_truck",
+			"x": 13,
+			"y": 56,
+			"searched": false
+		},
+		{
+			"id": "old_power_station",
+			"x": 76,
+			"y": 16,
+			"searched": false
+		},
+		{
+			"id": "radio_tower",
+			"x": 112,
+			"y": 88,
+			"searched": false
+		},
+		{
+			"id": "survey_tower",
+			"x": 106,
+			"y": 25,
+			"searched": false
+		},
+		{
+			"id": "weather_tower",
+			"x": 15,
+			"y": 111,
+			"searched": false
+		}
+	],
+	"explored": [
+		{
+			"x": 1,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAD/AADg/wAA8P8AAPz/AAD+/wCA//8AwP//AOD//wDg//8A8P//APj//wD4//8A/P//AP7//wD+//8A/v//AP///wD///8A////gP///4D///+A////gP///4D///8="
+		},
+		{
+			"x": 1,
+			"y": 2,
+			"tiles": "gP///4D///+A////gP///4D///+A////AP///wD///8A////AP7//wD+//8A/v//APz//wD4//8A+P//APD//wDg//8A4P//AMD//wCA//8AAP7/AAD8/wAA8P8AAOD/AAAA/wAAAPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 2,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAD/AQAA/w8AAP8fAAD/fwAA//8AAP//AwD//wcA//8PAP//DwD//x8A//8/AP//PwD//38A////AP///wD///8A////Af///wH///8B////A////wP///8D////A////wM="
+		},
+		{
+			"x": 2,
+			"y": 2,
+			"tiles": "////A////wP///8D////A////wP///8D////Af///wH///8B////AP///wD///8A//9/AP//PwD//z8A//8fAP//DwD//w8A//8HAP//AwD//wAA/38AAP8fAAD/DwAA/wEAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+
+	},
+	"progress": {
+		"counts": {
+			"built_shelter": 1,
+			"built_generator": 1,
+			"built_smelter": 1,
+			"built_farm": 1,
+			"built_storage": 1,
+			"made_iron_ingot": 10,
+			"hands_free_minutes": 2
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_farm",
+			"build_generator_and_smelter",
+			"build_shelter",
+			"smelt_ingots"
+		],
+		"seen_items": []
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 0,
+		"current": {
+
+		},
+		"series": {
+			"iron_ingot": [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				1,
+				0,
+				0,
+				0
+			]
+		}
+	},
+	"clock": 25400,
+	"survival": {
+		"health": 36000000,
+		"food": 35996000,
+		"water": 35994000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 1300,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [],
+	"weather": {
+		"seed": 68,
+		"count": 2,
+		"current": {
+			"weather": "cold_snap",
+			"start": 17701,
+			"length": 2293,
+			"done": 77940
+		},
+		"next": {
+			"weather": "heatwave",
+			"start": 34006,
+			"length": 2939,
+			"done": 0
+		}
+	},
+	"story": {
+		"found": [
+			"log_1"
+		],
+		"events": [],
+		"is_over": true,
+		"mornings": 0
+	},
+	"player_position": [
+		64.5,
+		64.5
+	]
+}

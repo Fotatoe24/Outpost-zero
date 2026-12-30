@@ -54,6 +54,9 @@ var clock := DayClock.new(survival_settings)
 var survival := Survival.new(survival_settings)
 ## Off until turn_on_weather().
 var weather := Weather.new()
+var path_finder: PathFinder
+## Off until turned on.
+var workers: Workers
 
 ## Real seconds played, however fast time passes in the game.
 var playtime: float = 0.0
@@ -112,6 +115,9 @@ func _init(p_world_data: WorldData) -> void:
 	research.changed.connect(_on_research_changed)
 	research.finished.connect(_on_research_finished)
 	weather.changed.connect(_on_weather_changed)
+	path_finder = PathFinder.new(buildings, gatherables, ruins)
+	workers = Workers.new(buildings, machines, player_inventory, clock, path_finder)
+	workers.speed_changed.connect(_on_worker_speed_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
@@ -132,6 +138,7 @@ func tick() -> void:
 	weather.tick(clock.ticks, region)
 	story.happen(Story.get_visited_key(region.id))
 	_update_sleep()
+	workers.tick()
 	var generators: Array[MachineState] = []
 	var batteries: Array[MachineState] = []
 	var consumers: Array[MachineState] = []
@@ -159,7 +166,7 @@ func tick() -> void:
 	if gathered != &"":
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 		item_gathered.emit(gathered)
-	gatherables.tick(buildings, _is_player_on)
+	gatherables.tick(buildings, _is_anyone_on)
 	survival.tick(
 		clock.is_night() or weather.is_cold(), _is_warm(), is_sleeping,
 		region.water_rate * weather.get_water_rate(), region.warmth_rate * weather.get_warmth_rate()
@@ -299,8 +306,7 @@ func insert_items(machine: MachineState, item_id: StringName, amount: int) -> vo
 
 ## Whether something solid is on a tile.
 func is_solid(tile: Vector2i) -> bool:
-	var building: PlacedBuilding = buildings.get_at(tile)
-	return gatherables.is_blocked(tile) or ruins.get_at(tile) != null or (building != null and building.definition.solid)
+	return path_finder.is_solid(tile)
 
 
 ## Removes a building. The player gets its contents, and what was paid for it and
@@ -416,21 +422,7 @@ func is_travelling() -> bool:
 
 ## The tile nearest to a grid position that has nothing solid on it.
 func find_free_tile(near: Vector2) -> Vector2i:
-	var map := Rect2i(Vector2i.ZERO, world_data.size)
-	var center := Vector2i(near.floor())
-	var best: Vector2i = center
-	var best_distance: float = INF
-	# Larger and larger squares, because nearly always the first one is enough.
-	# All tiles outside one are at least its radius away.
-	var radius: int = 4
-	while best_distance > radius * radius and radius < 2 * maxi(map.size.x, map.size.y):
-		for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(center, Vector2i.ONE).grow(radius).intersection(map)):
-			var distance: float = near.distance_squared_to(Vector2(tile) + Vector2(0.5, 0.5))
-			if distance < best_distance and not is_solid(tile):
-				best = tile
-				best_distance = distance
-		radius *= 2
-	return best
+	return path_finder.find_free_tile(near)
 
 
 ## Where the player is.
@@ -510,6 +502,7 @@ func to_dictionary() -> Dictionary:
 	saved["playtime"] = int(playtime)
 	saved["markers"] = markers.to_array()
 	saved["weather"] = weather.to_value()
+	saved["workers"] = workers.to_dictionary()
 	saved["story"] = story.to_dictionary()
 	saved["player_position"] = [player_position.x, player_position.y]
 	return saved
@@ -527,10 +520,12 @@ func load_dictionary(saved: Dictionary) -> bool:
 	var is_other_world: bool = saved_world != world_data
 	if is_other_world:
 		_change_world(saved_world)
+	workers.clear()
 	buildings.replace_with(loaded.buildings)
-	# Before the machines, whose speed depends on both.
+	# Before the machines, whose speed depends on them.
 	research.copy_from(loaded.research)
 	weather.copy_from(loaded.weather)
+	workers.copy_from(loaded.workers)
 	for id: int in machines:
 		machines[id].copy_from(loaded.machines[id])
 	for id: int in belts.belts:
@@ -587,7 +582,9 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if is_older and saved["missing_gatherables"] == null:
 		_leave_out_new_gatherables()
-	# Before the machines, whose speed depends on both.
+	# Before the machines, whose speed depends on them.
+	if not saved.has("workers") or (saved["workers"] != null and not workers.read(saved["workers"])):
+		return false
 	if not saved.has("weather") or not weather.read(saved["weather"]):
 		return false
 	if not saved.has("research") or (saved["research"] != null and not research.read(saved["research"])):
@@ -614,6 +611,8 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if saved["research"] == null:
 		_estimate_research()
+	if saved["workers"] == null:
+		workers.turn_on()
 	if saved["explored"] == null:
 		_estimate_exploration()
 	elif not exploration.read(saved["explored"]):
@@ -1029,8 +1028,9 @@ func _respawn_player() -> void:
 	player_died.emit(lost, shelter != null)
 
 
-func _is_player_on(tile: Vector2i) -> bool:
-	return Grid.get_distance(player_position, Rect2i(tile, Vector2i.ONE)) < PLAYER_RADIUS
+## Whether the player or a worker is on a tile.
+func _is_anyone_on(tile: Vector2i) -> bool:
+	return workers.is_on_tile(tile) or Grid.get_distance(player_position, Rect2i(tile, Vector2i.ONE)) < PLAYER_RADIUS
 
 
 func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
@@ -1119,7 +1119,7 @@ func _on_research_changed() -> void:
 
 func _apply_effects_to(machine: MachineState) -> void:
 	if machine.research == null and not machine.is_storage():
-		var speed: float = research.machine_speed
+		var speed: float = research.machine_speed * workers.get_speed(machine.building.id)
 		if machine.definition.collects_rain:
 			speed *= weather.get_rain_rate()
 		machine.set_effects(research.get_output_factor(machine.definition.id), speed)
@@ -1130,6 +1130,12 @@ func _on_weather_changed() -> void:
 	for machine: MachineState in machines.values():
 		if machine.definition.collects_rain:
 			_apply_effects_to(machine)
+
+
+func _on_worker_speed_changed(building_id: int) -> void:
+	# Not after it was removed.
+	if machines.has(building_id):
+		_apply_effects_to(machines[building_id])
 
 
 func _on_research_finished(technology: TechnologyDefinition) -> void:

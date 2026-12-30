@@ -27,3 +27,4 @@ supply_capacity = Dictionary[StringName, int]({
 &"food": 10,
 &"clean_water": 10
 })
+worker_beds = 3
