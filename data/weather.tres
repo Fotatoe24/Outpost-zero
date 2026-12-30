@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeatherSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weather_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+first_day = 3
+shortest_gap = 900.0
+longest_gap = 1500.0
+shortest_event = 180.0
+longest_event = 300.0
+forecast_seconds = 600.0
+notice_seconds = 60.0

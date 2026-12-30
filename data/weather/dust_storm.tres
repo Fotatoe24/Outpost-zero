@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weather_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dust_storm"
+display_name = "Dust storm"
+tip = "Solar panels will make only 30%: get batteries charged, or a generator with fuel."
+solar_share = 0.3
+tint = Color(0.62, 0.45, 0.24, 0.3)
+particle_color = Color(0.85, 0.69, 0.45, 0.55)
+particle_count = 260
+particle_velocity = Vector2(620, 90)
+particle_length = 22.0
+particle_width = 2.0
+particle_sway = 0.0

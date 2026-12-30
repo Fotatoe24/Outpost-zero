@@ -15,6 +15,8 @@ extends RefCounted
 class Network:
 	## Solar panels first, because their power is free.
 	var generators: Array[MachineState] = []
+	## What each of them can supply, in the same order.
+	var outputs: Array[int] = []
 	var batteries: Array[MachineState] = []
 	var poles: Array[PlacedBuilding] = []
 	## What its solar panels and fueled generators can supply together.
@@ -43,6 +45,12 @@ class Network:
 			func(generator: MachineState) -> bool: return generator.definition.power_range > 0
 		)
 
+
+## How much of their power solar panels make, from 0 to 1.
+var solar_share: float = 1.0:
+	set(value):
+		_is_outdated = _is_outdated or value != solar_share
+		solar_share = value
 
 var _networks: Array[Network] = []
 var _is_outdated: bool = false
@@ -92,8 +100,9 @@ func solve(
 func _run_sources(network: Network) -> void:
 	var remaining: int = network.used_kw
 	var spare: int = 0
-	for generator: MachineState in network.generators:
-		var output: int = generator.building.get_power_output()
+	for index: int in network.generators.size():
+		var generator: MachineState = network.generators[index]
+		var output: int = network.outputs[index]
 		var is_needed: bool = remaining > 0
 		generator.status = MachineState.Status.WORKING if is_needed else MachineState.Status.IDLE
 		if is_needed or generator.definition.needs_daylight:
@@ -195,14 +204,21 @@ func _update_networks(
 func _add_network(members: Array[PlacedBuilding], machines: Dictionary[int, MachineState]) -> void:
 	var network := Network.new()
 	members.sort_custom(func(a: PlacedBuilding, b: PlacedBuilding) -> bool: return a.id < b.id)
+	# Rounded for all of them together, or else each would lose or gain a bit.
+	var sunny_kw: int = 0
 	for is_solar: bool in [true, false]:
 		for member: PlacedBuilding in members:
 			if machines.has(member.id) and member.definition.needs_daylight == is_solar:
 				if member.definition.is_battery():
 					network.batteries.append(machines[member.id])
 				else:
+					var output: int = member.get_power_output()
+					if is_solar:
+						sunny_kw += output
+						output = roundi(sunny_kw * solar_share) - network.capacity_kw
 					network.generators.append(machines[member.id])
-					network.capacity_kw += member.get_power_output()
+					network.outputs.append(output)
+					network.capacity_kw += output
 	for member: PlacedBuilding in members:
 		if member.definition.is_power_pole():
 			network.poles.append(member)

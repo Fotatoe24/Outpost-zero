@@ -24,7 +24,7 @@ func _ready() -> void:
 	(%Settings as Button).pressed.connect(_settings.open)
 	(%Quit as Button).pressed.connect(func() -> void: get_tree().quit())
 	_slots.slot_chosen.connect(start)
-	_new_game.seed_chosen.connect(_ask_for_new_game)
+	_new_game.chosen.connect(_ask_for_new_game)
 	var newest: int = SaveSlots.get_newest()
 	_continue.disabled = newest < 0
 	_load.disabled = newest < 0
@@ -45,14 +45,17 @@ func start(slot: int) -> void:
 	_open(game)
 
 
-func start_new(world_seed: int) -> void:
-	_open(create_game(GeneratedWorld.create(world_seed)))
+func start_new(world_seed: int, has_weather: bool) -> void:
+	_open(create_game(GeneratedWorld.create(world_seed), has_weather))
 
 
 ## The game scene with a new game in a world.
-static func create_game(world: WorldData) -> Node:
+static func create_game(world: WorldData, has_weather: bool = false) -> Node:
 	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
-	(game.get_node("SimulationRunner") as SimulationRunner).simulation = Simulation.new(world)
+	var simulation := Simulation.new(world)
+	if has_weather:
+		simulation.turn_on_weather()
+	(game.get_node("SimulationRunner") as SimulationRunner).simulation = simulation
 	_move_player(game)
 	return game
 
@@ -78,12 +81,12 @@ func _open(game: Node) -> void:
 	(game.get_node("BuildingManager") as BuildingManager).place_player()
 
 
-func _ask_for_new_game(world_seed: int) -> void:
+func _ask_for_new_game(world_seed: int, has_weather: bool) -> void:
 	var autosave: SaveSlots.Summary = SaveSlots.get_summary(SaveSlots.AUTOSAVE)
 	if autosave == null:
-		start_new(world_seed)
+		start_new(world_seed, has_weather)
 		return
 	_confirm.ask(
 		"The new game will replace the autosave (%s).\nSaves in slots are kept." % autosave.get_text(),
-		"Start new game", start_new.bind(world_seed)
+		"Start new game", start_new.bind(world_seed, has_weather)
 	)

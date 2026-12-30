@@ -134,6 +134,7 @@ func _test_main_menu() -> void:
 	_expect(panel.visible and first.is_valid_int(), "New Game shows a seed: %s" % first)
 	await _click(panel.get_node("%Random"))
 	_expect(panel._seed.text != first and panel._seed.text.is_valid_int(), "Random picks another one")
+	_expect(panel._weather.text == "Weather: On", "weather is on at first")
 	await _press(KEY_ESCAPE)
 	_expect(not panel.visible and current_scene == menu, "Esc closes it")
 	await _click(menu.get_node("%NewGame"))
@@ -147,6 +148,9 @@ func _test_main_menu() -> void:
 	_expect(panel.visible and current_scene == menu, "also not with Enter")
 	await _click(panel._seed)
 	await _type("4711")
+	await _click(panel._weather)
+	_expect(panel._weather.text == "Weather: Off", "and can be turned off")
+	await _click(panel._weather)
 	await _click(panel._start)
 	var game: Node = current_scene
 	_expect(game.name == "Main" and _get_simulation().buildings.get_all().is_empty(), "starts at once without an autosave")
@@ -154,6 +158,7 @@ func _test_main_menu() -> void:
 	_expect(world.is_generated() and world.world_seed == 4711 and world.size == Vector2i(512, 512), "in the world of the typed seed")
 	_expect((game.get_node("Entities/Player") as Player).global_position.distance_to(Grid.grid_to_screen(Vector2(256.5, 256.5))) < 2.0, "with the player at its start")
 	_expect((game.get_node("Autosaver") as Autosaver).is_enabled, "with autosaves")
+	_expect(_get_simulation().weather.is_on, "and with weather")
 	var simulation: Simulation = _get_simulation()
 	simulation.clock.ticks = 7000
 	simulation.free_building = true
@@ -170,6 +175,7 @@ func _test_main_menu() -> void:
 	await _click(menu._continue)
 	simulation = _get_simulation()
 	player = current_scene.get_node("Entities/Player")
+	_expect(simulation.weather.is_on, "Continue: still with weather")
 	_expect(simulation.buildings.get_all().size() == 1 and player.global_position.distance_to(Grid.grid_to_screen(Vector2(262.5, 260.5))) < 2.0, "Continue: same place, same buildings")
 	_expect((current_scene.get_node("BuildingManager") as BuildingManager)._views.size() == 1, "Continue: buildings are shown")
 	_expect((current_scene.get_node("BuildingManager") as BuildingManager)._views.values()[0]._sprite.texture != null, "with their sprites")
@@ -189,6 +195,17 @@ func _test_main_menu() -> void:
 	await _click(menu._load)
 	await _click(menu._slots._buttons[0])
 	_expect(current_scene.name == "Main" and _get_simulation().buildings.get_all().size() == 1, "Load: starts from the chosen save")
+	var loaded: Node = current_scene
+	DirAccess.rename_absolute(SaveSlots.get_file_path(0), SaveSlots.get_file_path(0) + ".kept")
+	menu = await _open_main_menu()
+	await _click(menu.get_node("%NewGame"))
+	await _click(menu._new_game._weather)
+	await _click(menu._new_game._start)
+	_expect(current_scene != loaded and current_scene.name == "Main" and not _get_simulation().weather.is_on, "New Game without weather")
+	DirAccess.rename_absolute(SaveSlots.get_file_path(0) + ".kept", SaveSlots.get_file_path(0))
+	menu = await _open_main_menu()
+	await _click(menu._load)
+	await _click(menu._slots._buttons[0])
 
 
 func _test_pause_menu() -> void:

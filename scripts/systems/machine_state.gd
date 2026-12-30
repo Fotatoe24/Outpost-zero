@@ -152,8 +152,8 @@ func follow_research() -> void:
 	progress = research.get_ticks(technology) if technology != null else 0
 
 
-## The current cycle stays as far as it is.
-func set_research_effects(p_output_factor: int, p_speed: float) -> void:
+## Those of the research and the weather. The current cycle stays as far as it is.
+func set_effects(p_output_factor: int, p_speed: float) -> void:
 	if p_output_factor == output_factor and p_speed == speed:
 		return
 	var share: float = _get_progress_share()

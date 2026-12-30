@@ -452,7 +452,7 @@ func _refresh_rates() -> void:
 func _refresh_power() -> void:
 	var building: PlacedBuilding = _machine.building
 	var is_source: bool = building.definition.power_output_kw > 0
-	var kilowatts: int = building.get_power_output() if is_source else building.get_power_use()
+	var kilowatts: int = runner.simulation.get_power_output(_machine) if is_source else building.get_power_use()
 	var is_active: bool = _machine.flow_kw > 0 if _machine.is_battery() else _machine.status == MachineState.Status.WORKING
 	_power.show_value("%d kW" % kilowatts, 1.0 if is_active else 0.0)
 	if _machine.is_battery():

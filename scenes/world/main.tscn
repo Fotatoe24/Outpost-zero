@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/travel_fade.tscn" id="fade"]
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://scripts/entities/smoke_view.gd" id="33"]
 [ext_resource type="Script" path="res://scripts/entities/glow_view.gd" id="34"]
 [ext_resource type="Script" path="res://scripts/entities/floating_text_view.gd" id="35"]
+[ext_resource type="Script" path="res://scripts/entities/weather_view.gd" id="36"]
 
 [node name="Main" type="Node2D"]
 
@@ -122,6 +123,10 @@ survival_panel = NodePath("../Interface/SurvivalPanel")
 world_manager = NodePath("../WorldManager")
 gatherable_manager = NodePath("../GatherableManager")
 ruin_manager = NodePath("../RuinManager")
+
+[node name="WeatherView" type="Node2D" parent="." node_paths=PackedStringArray("runner")]
+script = ExtResource("36")
+runner = NodePath("../SimulationRunner")
 
 [node name="StatusIcons" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
 script = ExtResource("12")

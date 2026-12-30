@@ -95,7 +95,8 @@ static func get_stopped_machines(simulation: Simulation) -> Array[MachineState]:
 ## Why a machine is stopped or slow. Empty if there is nothing to explain.
 static func explain(simulation: Simulation, machine: MachineState) -> String:
 	if machine.is_on and (machine.is_battery() or machine.definition.needs_daylight):
-		return _explain_unconnected(simulation, machine)
+		var problem: String = _explain_unconnected(simulation, machine)
+		return problem if not problem.is_empty() else _explain_weather(simulation, machine)
 	match machine.status:
 		MachineState.Status.NO_DEPOSIT:
 			return "No deposit: a drill must stand on a deposit"
@@ -117,6 +118,8 @@ static func get_tip(simulation: Simulation, machine: MachineState) -> String:
 	if explain(simulation, machine).is_empty():
 		return ""
 	if machine.is_battery() or machine.definition.needs_daylight:
+		if _explain_unconnected(simulation, machine).is_empty():
+			return "add batteries, or a generator with fuel"
 		return "place a power pole nearby"
 	var problem: MachineState.Status = machine.status
 	if problem == MachineState.Status.WORKING:
@@ -178,6 +181,14 @@ static func _explain_unconnected(simulation: Simulation, machine: MachineState) 
 		if other.definition.power_range > 0:
 			return ""
 	return "Not connected: needs a generator or power pole nearby"
+
+
+## Only solar panels get slower.
+static func _explain_weather(simulation: Simulation, machine: MachineState) -> String:
+	var share: float = simulation.weather.get_solar_share()
+	if not machine.definition.needs_daylight or share >= 1.0 or simulation.clock.is_night():
+		return ""
+	return "%s: solar panels make %d%%" % [simulation.weather.current.definition.display_name, roundi(share * 100.0)]
 
 
 static func _explain_no_input(machine: MachineState) -> String:

@@ -237,6 +237,10 @@ func _test_saves() -> void:
 	var again: Dictionary = JSON.parse_string(JSON.stringify(old.to_dictionary()))
 	again.erase("production")
 	contents.erase("version")
+	_expect(again["weather"] == null, "saves: version 15 has no weather")
+	again.erase("weather")
+	_expect(again["markers"] == [], "saves: version 15 has no markers")
+	again.erase("markers")
 	# Version 17 holds these in another way.
 	_expect(again["world"] == {"generator": 1.0, "width": 128.0, "height": 128.0, "seed": 68.0}, "saves: version 15 gets the world of its time")
 	var bits: PackedByteArray = Marshalls.base64_to_raw(contents["explored"])

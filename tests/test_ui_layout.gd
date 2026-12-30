@@ -43,6 +43,7 @@ func _run() -> void:
 	_build_factory()
 	for index: int in 700:
 		_simulation.tick()
+	_simulation.turn_on_weather()
 	# The longest warning, below which the build bar shows a message too.
 	_simulation.survival.change(Survival.Need.WATER, -100.0)
 	(_main.get_node("Interface/BuildBar") as BuildBar)._status_timer.paused = true
@@ -283,6 +284,24 @@ func _check_survival(size: Vector2i) -> void:
 		await _check("%s: at %s" % [size, _simulation.clock.get_time_text()])
 		await _save_screenshot("%d_at_%d" % [size.x, time])
 	_simulation.clock.ticks = 700
+	var needs: SurvivalPanel = _main.get_node("Interface/SurvivalPanel")
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	for definition: WeatherDefinition in WeatherCatalog.get_all():
+		var event := Weather.Event.new()
+		event.definition = definition
+		_simulation.weather.warned.emit(event, false)
+		await _check("%s: %s warning" % [size, definition.id])
+		_expect(bar._warning.text.ends_with(definition.tip), "%s: %s warning is shown" % [size, definition.id])
+		_panel._open(_simulation.machines[2])
+		_overview.show()
+		for building: BuildingDefinition in bar._get_buildings(BuildingDefinition.Category.PRODUCTION):
+			bar._open_tooltip(building)
+			await _check("%s: %s warning with tooltip of %s" % [size, definition.id, building.id])
+		await _save_screenshot("%d_warning_%s" % [size.x, definition.id])
+		bar._tooltip.close()
+		_overview.hide()
+		_panel.close()
+	needs._notice_timer.stop()
 	var lost: Dictionary[StringName, int] = {}
 	for item: ItemDefinition in ItemCatalog.get_all():
 		lost[item.id] = 1999
@@ -353,6 +372,9 @@ func _place(id: StringName, tile: Vector2i) -> MachineState:
 
 
 func _check(situation: String) -> void:
+	# Always the widest forecast, so that the clock is as wide as it gets.
+	_simulation.weather.next.definition = WeatherCatalog.find(&"dust_storm")
+	_simulation.weather.next.start = _simulation.clock.ticks + 5000
 	await _wait(3)
 	var areas: Dictionary[String, Control] = {
 		"items": _main.get_node("Interface/Hud/%Items"),

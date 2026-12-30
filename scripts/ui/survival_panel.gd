@@ -28,6 +28,9 @@ const WARNINGS: Dictionary[Survival.Need, String] = {
 }
 const LOSING_HEALTH := "Losing health! "
 const NIGHT_NOTICE := "Night is coming. Stay near a lit campfire."
+## The name of the weather, when it comes, and how to prepare.
+const WEATHER_FORECAST := "%s tomorrow at %s. %s"
+const WEATHER_SOON := "%s in 1 minute. %s"
 const SLEEP_HINT := "Hold E to sleep until morning."
 const SEARCH_HINT := "Hold E to search the %s."
 const NOTICE_SECONDS := 10.0
@@ -44,11 +47,16 @@ const BLINKS_PER_SECOND := 2.0
 var _region: RegionDefinition
 ## The warning or hint shown now.
 var _message: String = ""
+## Shown while the notice timer runs.
+var _notice: String = ""
 ## Hints are no reason to worry, so they make no sound.
 var _is_hint: bool = false
 var _bars: Dictionary[Survival.Need, ColorBar] = {}
 
 @onready var _grid: GridContainer = %Needs
+@onready var _weather: Control = %Weather
+@onready var _weather_name: Label = %WeatherName
+@onready var _weather_time: Label = %WeatherTime
 @onready var _day: Label = %Day
 @onready var _time: Label = %Time
 @onready var _death: Control = %Death
@@ -65,13 +73,15 @@ func _ready() -> void:
 	runner.simulation.player_died.connect(_on_player_died)
 	# Before that, it would hide the collapse.
 	player.got_up.connect(_show_death)
-	runner.simulation.night_noticed.connect(_notice_timer.start.bind(NOTICE_SECONDS))
+	runner.simulation.night_noticed.connect(_show_notice.bind(NIGHT_NOTICE))
+	runner.simulation.weather.warned.connect(_on_weather_warned)
 
 
 func _process(_delta: float) -> void:
 	var simulation: Simulation = runner.simulation
 	_day.text = "Day %d" % simulation.clock.get_day()
 	_time.text = simulation.clock.get_time_text()
+	_show_weather(simulation)
 	var is_blinked_off: bool = fmod(Time.get_ticks_msec() / 1000.0 * BLINKS_PER_SECOND, 1.0) > 0.5
 	for need: Survival.Need in _bars:
 		_bars[need].value = simulation.survival.get_value(need)
@@ -116,7 +126,7 @@ func _get_message(simulation: Simulation) -> String:
 	if simulation.survival.is_losing_health():
 		return LOSING_HEALTH + WARNINGS[warning]
 	if not _notice_timer.is_stopped():
-		return NIGHT_NOTICE
+		return _notice
 	if warning >= 0:
 		return WARNINGS[warning]
 	if simulation.can_sleep() and not simulation.is_sleeping:
@@ -127,6 +137,38 @@ func _get_message(simulation: Simulation) -> String:
 		_is_hint = true
 		return SEARCH_HINT % ruin.definition.display_name.to_lower()
 	return ""
+
+
+## What is going on, or else what comes within a day.
+func _show_weather(simulation: Simulation) -> void:
+	var weather: Weather = simulation.weather
+	var event: Weather.Event = weather.current
+	if event != null:
+		var seconds: int = ceili(weather.get_seconds_left(simulation.get_region()))
+		_weather_time.text = "%d:%02d left" % [seconds / 60, seconds % 60]
+	else:
+		event = weather.get_forecast(simulation.clock.ticks)
+		if event != null:
+			_weather_time.text = "Day %d, %s" % [
+				simulation.clock.get_day_at(event.start), simulation.clock.get_time_text_at(event.start)
+			]
+	_weather.visible = event != null
+	if event != null:
+		_weather_name.text = event.definition.display_name
+
+
+func _on_weather_warned(event: Weather.Event, is_soon: bool) -> void:
+	var definition: WeatherDefinition = event.definition
+	if is_soon:
+		_show_notice(WEATHER_SOON % [definition.display_name, definition.tip])
+	else:
+		var time: String = runner.simulation.clock.get_time_text_at(event.start)
+		_show_notice(WEATHER_FORECAST % [definition.display_name, time, definition.tip])
+
+
+func _show_notice(text: String) -> void:
+	_notice = text
+	_notice_timer.start(NOTICE_SECONDS)
 
 
 func _add_bar(need: Survival.Need) -> void:

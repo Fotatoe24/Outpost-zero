@@ -87,6 +87,8 @@ enum Priority { HIGH, NORMAL, LOW }
 ## Item ID -> how many it holds for the player, who uses them automatically. It
 ## refuses all other items.
 @export var supply_capacity: Dictionary[StringName, int] = {}
+## Works faster in the rain.
+@export var collects_rain: bool = false
 
 @export_group("Belt")
 ## 0 if it is not a belt.

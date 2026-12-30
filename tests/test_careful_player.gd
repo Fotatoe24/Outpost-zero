@@ -36,7 +36,7 @@ func _run() -> void:
 	quit(_failures)
 
 
-func _play_carefully() -> void:
+func _play_carefully(days: int = DAYS) -> void:
 	await _gather(&"wood", 30)
 	await _gather(&"stone", 5)
 	await _gather(&"scrap", 5)
@@ -45,24 +45,35 @@ func _play_carefully() -> void:
 	await _build(&"campfire", CAMPFIRE)
 	await _build(&"water_collector", COLLECTOR)
 	_report("campfire and Water Collector built")
-	while _simulation.clock.get_day() <= DAYS and _is_in_time():
-		if not _simulation.clock.is_night() and _simulation.clock.get_ticks_until_night() > 1200:
+	while _simulation.clock.get_day() <= days and _is_in_time():
+		if not _simulation.clock.is_night() and not _is_cold_in(600) and _simulation.clock.get_ticks_until_night() > 1200:
 			if _simulation.player_inventory.get_count(&"food") < 4:
 				await _gather(&"food", 7)
-			if _simulation.player_inventory.get_count(&"wood") < 5:
-				await _gather(&"wood", 10)
+			# Enough for the cold snap and the night after it.
+			var wood: int = 15 if _is_cold_in(6000) else 5
+			if _simulation.player_inventory.get_count(&"wood") < wood:
+				await _gather(&"wood", wood + 5)
 			await _walk_to(HOME)
 		if _simulation.player_inventory.get_count(&"water") < 3 and _machine(COLLECTOR).output.get_total() > 0:
 			await _take(COLLECTOR, &"water")
 		# Four wood last through the night.
 		var is_evening: bool = _simulation.clock.get_ticks_until_night() < 300
-		if is_evening and _machine(CAMPFIRE).input.get_total() == 0:
+		if (is_evening or _is_cold_in(600)) and _machine(CAMPFIRE).input.get_total() < 4:
 			await _insert(CAMPFIRE, &"wood")
 		await _look_after_player()
 		# Nothing to do for ten game seconds.
 		await _press(KEY_T)
 		await _wait(60)
 		await _press(KEY_T)
+
+
+## Whether a cold snap goes on, or the clock shows that one comes within this time.
+func _is_cold_in(ticks: int) -> bool:
+	var weather: Weather = _simulation.weather
+	var forecast: Weather.Event = weather.get_forecast(_simulation.clock.ticks)
+	return weather.is_cold() or (
+		forecast != null and forecast.definition.is_cold and forecast.start - _simulation.clock.ticks <= ticks
+	)
 
 
 func _play_carelessly() -> void:

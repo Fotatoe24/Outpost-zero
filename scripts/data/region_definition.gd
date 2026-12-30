@@ -30,3 +30,6 @@ extends Resource
 ## How fast needs drop here, compared to normal.
 @export var water_rate: float = 1.0
 @export var warmth_rate: float = 1.0
+## Weather ID -> how much longer it lasts while the player is here. All others last
+## as long as anywhere.
+@export var longer_weather: Dictionary[StringName, float] = {}

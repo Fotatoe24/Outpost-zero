@@ -21,3 +21,4 @@ frame_count = 1
 recipe = ExtResource("3")
 output_capacity = 10
 fills_up = true
+collects_rain = true

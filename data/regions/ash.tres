@@ -20,3 +20,7 @@ variants = Dictionary[StringName, PackedInt32Array]({
 })
 water_rate = 1.5
 warmth_rate = 1.5
+longer_weather = Dictionary[StringName, float]({
+&"dust_storm": 1.5,
+&"cold_snap": 1.5
+})

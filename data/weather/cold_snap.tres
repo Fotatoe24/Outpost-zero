@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeatherDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weather_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cold_snap"
+display_name = "Cold snap"
+tip = "Warmth will drop twice as fast, also by day: have wood for a campfire, and stay near it or a shelter."
+warmth_rate = 2.0
+is_cold = true
+tint = Color(0.55, 0.72, 0.95, 0.2)
+particle_color = Color(0.93, 0.97, 1, 0.8)
+particle_count = 220
+particle_velocity = Vector2(-26, 62)
+particle_length = 3.0
+particle_width = 3.0
+particle_sway = 18.0

@@ -14,7 +14,7 @@ extends Resource
 ## From full to empty.
 @export var food_seconds: float = 900.0
 @export var water_seconds: float = 600.0
-## Only at night, away from warmth.
+## Only at night or in a cold snap, away from warmth.
 @export var warmth_seconds: float = 120.0
 @export var warmth_recovery_seconds: float = 60.0
 ## Tiles from a lit campfire or a shelter.

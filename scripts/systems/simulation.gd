@@ -49,6 +49,8 @@ var production := ProductionLog.new()
 var survival_settings: SurvivalSettings = load("res://data/survival.tres")
 var clock := DayClock.new(survival_settings)
 var survival := Survival.new(survival_settings)
+## Off until turn_on_weather().
+var weather := Weather.new()
 
 ## Real seconds played, however fast time passes in the game.
 var playtime: float = 0.0
@@ -106,6 +108,7 @@ func _init(p_world_data: WorldData) -> void:
 	buildings.building_upgraded.connect(_on_building_upgraded)
 	research.changed.connect(_on_research_changed)
 	research.finished.connect(_on_research_finished)
+	weather.changed.connect(_on_weather_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
 	for item_id: StringName in player_settings.starting_items:
@@ -113,10 +116,17 @@ func _init(p_world_data: WorldData) -> void:
 	_look_around()
 
 
+## For new games. Those without weather stay as they are.
+func turn_on_weather() -> void:
+	weather.turn_on(world_data.world_seed, clock.get_day_ticks())
+
+
 func tick() -> void:
 	progress.tick()
 	_tick_clock()
 	_look_around()
+	var region: RegionDefinition = get_region()
+	weather.tick(clock.ticks, region)
 	_update_sleep()
 	var generators: Array[MachineState] = []
 	var batteries: Array[MachineState] = []
@@ -145,8 +155,10 @@ func tick() -> void:
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 		item_gathered.emit(gathered)
 	gatherables.tick(buildings, _is_player_on)
-	var region: RegionDefinition = get_region()
-	survival.tick(clock.is_night(), _is_warm(), is_sleeping, region.water_rate, region.warmth_rate)
+	survival.tick(
+		clock.is_night() or weather.is_cold(), _is_warm(), is_sleeping,
+		region.water_rate * weather.get_water_rate(), region.warmth_rate * weather.get_warmth_rate()
+	)
 	_use_supplies()
 	_count_hands_free()
 	if survival.is_dead():
@@ -436,6 +448,12 @@ func get_reachable_network(machine: MachineState) -> PowerSolver.Network:
 	return _power.get_reachable_network(machine)
 
 
+## What a generator or solar panel can supply in this weather.
+func get_power_output(machine: MachineState) -> int:
+	var output: int = machine.building.get_power_output()
+	return roundi(output * weather.get_solar_share()) if machine.definition.needs_daylight else output
+
+
 func get_power_poles() -> Array[PlacedBuilding]:
 	return _poles.values()
 
@@ -486,6 +504,7 @@ func to_dictionary() -> Dictionary:
 	saved["supplied_needs"] = supplied
 	saved["playtime"] = int(playtime)
 	saved["markers"] = markers.to_array()
+	saved["weather"] = weather.to_value()
 	saved["player_position"] = [player_position.x, player_position.y]
 	return saved
 
@@ -503,8 +522,9 @@ func load_dictionary(saved: Dictionary) -> bool:
 	if is_other_world:
 		_change_world(saved_world)
 	buildings.replace_with(loaded.buildings)
-	# Before the machines, whose speed depends on it.
+	# Before the machines, whose speed depends on both.
 	research.copy_from(loaded.research)
+	weather.copy_from(loaded.weather)
 	for id: int in machines:
 		machines[id].copy_from(loaded.machines[id])
 	for id: int in belts.belts:
@@ -560,7 +580,9 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if is_older and saved["missing_gatherables"] == null:
 		_leave_out_new_gatherables()
-	# Before the machines, whose speed depends on it.
+	# Before the machines, whose speed depends on both.
+	if not saved.has("weather") or not weather.read(saved["weather"]):
+		return false
 	if not saved.has("research") or (saved["research"] != null and not research.read(saved["research"])):
 		return false
 	if not _read_states(saved.get("splitters"), belts.splitters):
@@ -932,7 +954,7 @@ func _on_building_added(building: PlacedBuilding) -> void:
 		var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
 		var gather_area: GatherArea = get_gather_area(building.definition, building.get_footprint())
 		machines[building.id] = MachineState.new(building, deposit, gather_area, research)
-		_apply_research_to(machines[building.id])
+		_apply_effects_to(machines[building.id])
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:
@@ -975,12 +997,22 @@ func _on_research_changed() -> void:
 		if machine.research != null:
 			machine.follow_research()
 		else:
-			_apply_research_to(machine)
+			_apply_effects_to(machine)
 
 
-func _apply_research_to(machine: MachineState) -> void:
+func _apply_effects_to(machine: MachineState) -> void:
 	if machine.research == null and not machine.is_storage():
-		machine.set_research_effects(research.get_output_factor(machine.definition.id), research.machine_speed)
+		var speed: float = research.machine_speed
+		if machine.definition.collects_rain:
+			speed *= weather.get_rain_rate()
+		machine.set_effects(research.get_output_factor(machine.definition.id), speed)
+
+
+func _on_weather_changed() -> void:
+	_power.solar_share = weather.get_solar_share()
+	for machine: MachineState in machines.values():
+		if machine.definition.collects_rain:
+			_apply_effects_to(machine)
 
 
 func _on_research_finished(technology: TechnologyDefinition) -> void:

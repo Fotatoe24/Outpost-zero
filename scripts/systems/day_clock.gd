@@ -22,7 +22,16 @@ func _init(settings: SurvivalSettings) -> void:
 
 ## Starts at 1.
 func get_day() -> int:
-	return ticks / _get_length() + 1
+	return get_day_at(ticks)
+
+
+func get_day_at(tick: int) -> int:
+	return tick / get_day_ticks() + 1
+
+
+## The length of a day and its night.
+func get_day_ticks() -> int:
+	return _day_ticks + _night_ticks
 
 
 func is_night() -> bool:
@@ -46,19 +55,19 @@ func get_ticks_until_night() -> int:
 func get_darkness() -> float:
 	var time: int = _get_time()
 	if is_night():
-		return smoothstep(0.0, 1.0, float(_get_length() - time) / _fade_ticks)
+		return smoothstep(0.0, 1.0, float(get_day_ticks() - time) / _fade_ticks)
 	return smoothstep(0.0, 1.0, 1.0 - float(_day_ticks - time) / _fade_ticks)
 
 
 ## Time of day such as "06:00".
 func get_time_text() -> String:
-	var minutes: int = _get_time() * HOURS_PER_DAY * 60 / _get_length() + FIRST_HOUR * 60
+	return get_time_text_at(ticks)
+
+
+func get_time_text_at(tick: int) -> String:
+	var minutes: int = tick % get_day_ticks() * HOURS_PER_DAY * 60 / get_day_ticks() + FIRST_HOUR * 60
 	return "%02d:%02d" % [minutes / 60 % HOURS_PER_DAY, minutes % 60]
 
 
-func _get_length() -> int:
-	return _day_ticks + _night_ticks
-
-
 func _get_time() -> int:
-	return ticks % _get_length()
+	return ticks % get_day_ticks()
