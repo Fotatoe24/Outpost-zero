@@ -45,6 +45,7 @@ func _ready() -> void:
 	_add_legend("Rich deposit", MapMarker.Kind.RICH_PATCH)
 	_add_legend("Ruin", MapMarker.Kind.RUIN)
 	_add_legend("Searched ruin", MapMarker.Kind.SEARCHED_RUIN)
+	_add_legend("Vehicle", MapMarker.Kind.VEHICLE)
 	_add_legend("Shelter", MapMarker.Kind.SHELTER)
 	_add_legend("Marker", MapMarker.Kind.MARKER)
 	_add_legend("Last death", MapMarker.Kind.DEATH)

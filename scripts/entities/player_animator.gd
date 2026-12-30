@@ -43,7 +43,8 @@ func animate(direction: Vector2, delta: float) -> void:
 	if is_collapsing():
 		_continue_action(delta)
 		return
-	visible = not _runner.simulation.is_sleeping
+	# In a vehicle, its picture shows the player.
+	visible = not _runner.simulation.is_sleeping and _runner.simulation.vehicles.driven == null
 	if not direction.is_zero_approx():
 		_action = &""
 		_stop_swinging()

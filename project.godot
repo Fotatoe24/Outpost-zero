@@ -85,6 +85,10 @@ toggle_map={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":77)]
 }
+toggle_lights={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":76)]
+}
 toggle_workers={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":80)]

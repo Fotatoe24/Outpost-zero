@@ -49,6 +49,9 @@ const CRITICAL_WARNING := "Radiation is draining your health! Get away, and take
 const RADIATION_WARNING := "Radiation! It builds up while you stay here."
 const IRRADIATED_NOTICE := "Irradiated: health recovers slowly. Rad pills help, with H."
 const INJURED_NOTICE := "Injured: you walk slower until you use a bandage with H."
+## The name of the vehicle.
+const DRIVE_HINT := "Press E to drive the %s."
+const WRECK_HINT := "This %s is broken. Press E to look at it."
 const DISMANTLE_HINT := "Hold E to dismantle the %s."
 const SEARCH_HINT := "Hold E to search the %s."
 ## Its name, which search it is, and how many there are.
@@ -140,7 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_consume(Survival.Need.FOOD, "Not hungry", "No food. Pick berries with E.")
 	elif event.is_action_pressed("drink"):
 		_consume(Survival.Need.WATER, "Not thirsty", "No water. Build a Water Collector.")
-	elif event.is_action_pressed("heal"):
+	elif event.is_action_pressed("heal") and runner.simulation.vehicles.driven == null:
 		_use_medicine()
 
 
@@ -216,6 +219,13 @@ func _get_message(simulation: Simulation) -> String:
 		_is_hint = true
 		_icon = null
 		return SLEEP_HINT
+	var vehicle: Vehicle = simulation.get_vehicle_to_enter()
+	if vehicle != null:
+		_is_hint = true
+		_icon = null
+		return (WRECK_HINT if vehicle.is_wreck() else DRIVE_HINT) % vehicle.definition.display_name.to_lower()
+	if simulation.vehicles.driven != null:
+		return ""
 	var ruin: RuinData.Ruin = simulation.gathering.get_target_ruin()
 	if ruin != null and not simulation.is_gathering:
 		_is_hint = true

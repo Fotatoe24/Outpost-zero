@@ -26,6 +26,10 @@ extends Resource
 ## Gatherable ID -> which of its sprites are used here. All others use any.
 @export var variants: Dictionary[StringName, PackedInt32Array] = {}
 
+@export_group("Driving")
+## How fast vehicles with worn wheels are here, compared to good ones.
+@export var worn_wheels_speed: float = 1.0
+
 @export_group("Dangers")
 ## How fast needs drop here, compared to normal.
 @export var water_rate: float = 1.0

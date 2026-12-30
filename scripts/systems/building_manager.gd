@@ -67,6 +67,8 @@ func load_game(path: String) -> Error:
 ## there.
 func place_player() -> void:
 	player.move_to(runner.simulation.player_position)
+	if runner.simulation.vehicles.driven != null:
+		return
 	var standing_on: Vector2i = Grid.screen_to_tile(player.global_position)
 	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(standing_on, Vector2i.ONE).grow(1)):
 		if runner.simulation.is_solid(tile) and player.overlaps_footprint(Rect2i(tile, Vector2i.ONE)):

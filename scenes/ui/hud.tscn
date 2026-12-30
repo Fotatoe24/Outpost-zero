@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/Update2_Dangerous_Places/icon_radiation.png" id="radiation"]
 [ext_resource type="Texture2D" path="res://assets/sprites/Update2_Dangerous_Places/item_bandage.png" id="bandage"]
 [ext_resource type="Script" path="res://scripts/ui/color_bar.gd" id="bar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/item_fuel.png" id="fuel"]
 
 [node name="Hud" type="Control"]
 layout_mode = 3
@@ -89,6 +90,30 @@ max_value = 100.0
 script = ExtResource("bar")
 
 [node name="RadiationText" type="Label" parent="Layout/Radiation"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"OutlinedLabel"
+
+[node name="Vehicle" type="HBoxContainer" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="Layout/Vehicle"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("fuel")
+expand_mode = 1
+
+[node name="FuelBar" type="ProgressBar" parent="Layout/Vehicle"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 12)
+layout_mode = 2
+script = ExtResource("bar")
+
+[node name="FuelText" type="Label" parent="Layout/Vehicle"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"OutlinedLabel"

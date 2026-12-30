@@ -188,6 +188,10 @@ func _get_spots() -> Array[Spot]:
 			var spot: Spot = _add_spot(spots, kind, text % ruin.definition.display_name, ruin.get_footprint())
 			if ruin.definition.is_small:
 				spot.scale = SMALL_RUIN_SCALE
+	for vehicle: Vehicle in simulation.vehicles.get_all():
+		var place := Rect2i(vehicle.get_tile(), Vector2i.ONE)
+		if vehicle != simulation.vehicles.driven and _is_shown(place) and simulation.exploration.is_explored(place.position):
+			_add_spot(spots, MapMarker.Kind.VEHICLE, ("%s (broken)" if vehicle.is_wreck() else "%s") % vehicle.definition.display_name, place)
 	for shelter: PlacedBuilding in simulation.get_shelters():
 		if _is_shown(shelter.get_footprint()):
 			_add_spot(spots, MapMarker.Kind.SHELTER, shelter.definition.display_name, shelter.get_footprint()).shelter = shelter

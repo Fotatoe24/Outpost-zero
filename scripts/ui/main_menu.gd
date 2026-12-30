@@ -65,6 +65,8 @@ static func create_game(
 		simulation.turn_on_weather()
 	if has_workers:
 		simulation.workers.turn_on()
+	if world is GeneratedWorld:
+		simulation.vehicles.add_wrecks(world as GeneratedWorld)
 	simulation.combat.set_difficulty(difficulty)
 	simulation.gear.has_weight = has_weight
 	simulation.gear.has_wear = has_wear

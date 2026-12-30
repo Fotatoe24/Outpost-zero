@@ -67,6 +67,7 @@ var workers: Workers
 ## Peaceful until another difficulty is set.
 var combat: Combat
 var defenses: Defenses
+var vehicles: Vehicles
 ## What the player wears. Weight and wear are off until turned on.
 var gear := Gear.new(player_inventory)
 ## What radiates, and what that and big hits did to the player.
@@ -145,6 +146,7 @@ func _init(p_world_data: WorldData) -> void:
 	workers.speed_changed.connect(_on_worker_speed_changed)
 	combat = Combat.new(buildings, machines, belts, clock, path_finder, player_inventory, workers)
 	defenses = Defenses.new(buildings, machines, combat, workers, player_inventory)
+	vehicles = Vehicles.new(buildings, path_finder, combat, clock)
 	combat.health_changed.connect(_on_health_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
@@ -229,7 +231,8 @@ func tick() -> void:
 
 
 ## Whether a building fits, leaving its cost aside. Drills must stand entirely on
-## one type of deposit. Nothing can be built where the player hasn't been.
+## one type of deposit. Nothing can be built where the player hasn't been, or on a
+## vehicle.
 func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 	if not buildings.can_place(definition, tile):
 		return false
@@ -238,6 +241,8 @@ func can_place(definition: BuildingDefinition, tile: Vector2i) -> bool:
 			return false
 		if not exploration.is_explored(covered):
 			return false
+	if vehicles.is_on(Rect2i(tile, definition.footprint)):
+		return false
 	return not definition.is_drill() or world_data.get_deposit_under(Rect2i(tile, definition.footprint)) != null
 
 
@@ -381,6 +386,40 @@ func repair_gear() -> bool:
 	return true
 
 
+## The vehicle the player would get into now, which may be a wreck. Null if there is
+## none, or the player has something else to do.
+func get_vehicle_to_enter() -> Vehicle:
+	if vehicles.driven != null or is_travelling() or is_sleeping or defenses.has_player_work():
+		return null
+	return null if can_sleep() else vehicles.find_near(player_position, vehicles.settings.enter_reach)
+
+
+## Returns false if it is a wreck.
+func enter_vehicle(vehicle: Vehicle) -> bool:
+	_is_key_spent = true
+	if not vehicles.enter(vehicle):
+		return false
+	player_position = vehicle.position
+	is_walking = false
+	is_gathering = false
+	return true
+
+
+## The player gets out beside it.
+func leave_vehicle() -> void:
+	_is_key_spent = true
+	player_position = vehicles.get_exit()
+	vehicles.leave()
+
+
+## Moves the vehicle and the player in it. Like walking, this happens in each
+## frame and not in tick().
+func drive(delta: float, throttle: float, steering: float) -> void:
+	if not is_travelling():
+		vehicles.drive(delta, throttle, steering, get_region(), clock.is_night() or weather.is_cold())
+		player_position = vehicles.driven.position
+
+
 ## Whether something solid is on a tile.
 func is_solid(tile: Vector2i) -> bool:
 	return path_finder.is_solid(tile)
@@ -505,6 +544,7 @@ func get_travel_ticks(shelter: PlacedBuilding) -> int:
 func start_travel(shelter: PlacedBuilding) -> bool:
 	if is_travelling() or get_travel_problem(shelter) != TravelProblem.NONE:
 		return false
+	vehicles.leave()
 	_travel_target = shelter
 	_travel_ticks = get_travel_ticks(shelter)
 	is_walking = false
@@ -612,6 +652,7 @@ func to_dictionary() -> Dictionary:
 	saved["workers"] = workers.to_dictionary()
 	saved["combat"] = combat.to_dictionary()
 	saved["story"] = story.to_dictionary()
+	saved["vehicles"] = vehicles.to_dictionary()
 	saved["player_position"] = [player_position.x, player_position.y]
 	return saved
 
@@ -663,16 +704,20 @@ func load_dictionary(saved: Dictionary) -> bool:
 	player_inventory.copy_from(loaded.player_inventory)
 	gear.copy_from(loaded.gear)
 	ailments.copy_from(loaded.ailments)
+	vehicles.copy_from(loaded.vehicles)
 	playtime = loaded.playtime
 	# Older saves don't say, so the player stays, but not in another world.
 	if saved["player_position"] != null or is_other_world:
 		player_position = loaded.player_position
+	if vehicles.driven != null:
+		player_position = vehicles.driven.position
 	workers.changed.emit()
 	return true
 
 
 ## Leaves nothing in the new world, for loading a game into it.
 func _change_world(new_world: WorldData) -> void:
+	vehicles.clear()
 	buildings.clear()
 	world_data = new_world
 	buildings.world_data = new_world
@@ -741,6 +786,12 @@ func _read(saved: Dictionary) -> bool:
 	if saved["explored"] == null:
 		_estimate_exploration()
 	elif not exploration.read(saved["explored"]):
+		return false
+	if not saved.has("vehicles"):
+		return false
+	if saved["vehicles"] == null:
+		vehicles.add_wrecks_at_edge(world_data, exploration)
+	elif not vehicles.read(saved["vehicles"], world_data):
 		return false
 	if not saved.has("story"):
 		return false
@@ -908,7 +959,7 @@ func _add_last_tower() -> void:
 			func(near: Vector2i) -> bool:
 				if buildings.get_at(near) != null or ruins.get_at(near) != null:
 					return false
-				if props.get_at(near) != null or world_data.has_road(near):
+				if props.get_at(near) != null or world_data.has_road(near) or vehicles.is_on(Rect2i(near, Vector2i.ONE)):
 					return false
 				return gatherables.find_in_layout(near) == null and world_data.get_deposit_index(near) < 0
 		)
@@ -1135,6 +1186,7 @@ func _respawn_player() -> void:
 	progress.add(ObjectiveProgress.DIED)
 	markers.mark_death(died_at, "Died on day %d" % clock.get_day())
 	_travel_target = null
+	vehicles.leave()
 	var lost: Dictionary[StringName, int] = {}
 	for item_id: StringName in player_inventory.get_item_ids():
 		var amount: int = player_inventory.get_count(item_id) * survival_settings.lost_percent / 100
@@ -1161,8 +1213,10 @@ func _respawn_player() -> void:
 	player_died.emit(lost, shelter != null)
 
 
-## Whether the player or a worker is on a tile.
+## Whether the player, a worker or a vehicle is on a tile.
 func _is_anyone_on(tile: Vector2i) -> bool:
+	if vehicles.is_on(Rect2i(tile, Vector2i.ONE)):
+		return true
 	return workers.is_on_tile(tile) or Grid.get_distance(player_position, Rect2i(tile, Vector2i.ONE)) < PLAYER_RADIUS
 
 

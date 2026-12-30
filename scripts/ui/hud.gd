@@ -1,7 +1,11 @@
 class_name Hud
 extends Control
-## The player's items and their weight, worn gear, radiation and injuries, the objective, the most important keys, the simulation
-## speed and whether building is free.
+## The player's items and their weight, worn gear, the fuel of the vehicle they
+## drive, radiation and injuries, the objective, the most important keys, the
+## simulation speed and whether building is free.
+
+## Share of the tank from which its bar is red.
+const LOW_FUEL := 0.2
 
 @export var runner: SimulationRunner
 @export var overview: FactoryOverview
@@ -16,6 +20,9 @@ var _slots: Dictionary[StringName, ItemSlot] = {}
 @onready var _radiation: Control = %Radiation
 @onready var _radiation_bar: ColorBar = %RadiationBar
 @onready var _radiation_text: Label = %RadiationText
+@onready var _vehicle: Control = %Vehicle
+@onready var _fuel_bar: ColorBar = %FuelBar
+@onready var _fuel_text: Label = %FuelText
 @onready var _injured: Control = %Injured
 @onready var _injured_text: Label = %InjuredText
 @onready var _speed: Label = %Speed
@@ -62,6 +69,7 @@ func _process(_delta: float) -> void:
 			_weight_text.text += ", walking slower"
 			_weight_text.modulate = UiColors.RED
 	_show_worn(gear)
+	_show_vehicle(runner.simulation.vehicles.driven)
 	_show_ailments(runner.simulation.ailments)
 
 
@@ -74,6 +82,14 @@ func _show_worn(gear: Gear) -> void:
 			texts.append("%s %d%%" % [piece.item.display_name, floori(piece.get_condition())])
 	_worn.visible = not texts.is_empty()
 	_worn_text.text = ", ".join(texts)
+
+
+func _show_vehicle(vehicle: Vehicle) -> void:
+	_vehicle.visible = vehicle != null
+	if vehicle != null:
+		_fuel_bar.value = vehicle.fuel / vehicle.definition.fuel_capacity
+		_fuel_bar.color = UiColors.RED if _fuel_bar.value < LOW_FUEL else UiColors.GOLD
+		_fuel_text.text = "%s / %d Fuel" % [Diagnostics.format_number(vehicle.fuel), vehicle.definition.fuel_capacity]
 
 
 ## Radiation stays hidden until the player has met some.

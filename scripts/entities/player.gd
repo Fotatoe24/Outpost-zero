@@ -1,9 +1,12 @@
 class_name Player
 extends CharacterBody2D
-## Eight-direction movement, gathering and camera zoom.
+## Eight-direction movement, driving, gathering and camera zoom.
 
 ## The player is back after dying.
 signal got_up
+signal honked
+## The player wants to get into one that can't drive.
+signal wreck_used(vehicle: Vehicle)
 
 ## Normal horizontal speed in pixels per second. Vertical movement is halved to match
 ## the 2:1 projection, which also makes diagonals follow the tile edges.
@@ -45,6 +48,9 @@ func _physics_process(delta: float) -> void:
 		return
 	# While typing, letters are not for walking or gathering.
 	var is_typing: bool = get_viewport().gui_get_focus_owner() is LineEdit
+	if runner.simulation.vehicles.driven != null:
+		_drive(delta, is_typing)
+		return
 	var direction := Vector2.ZERO
 	if not is_typing:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -60,12 +66,53 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("zoom_in"):
+	var driven: Vehicle = runner.simulation.vehicles.driven
+	if event.is_action_pressed("gather"):
+		_use_vehicle()
+	elif event.is_action_pressed("heal") and driven != null:
+		honked.emit()
+	elif event.is_action_pressed("toggle_lights") and driven != null:
+		driven.has_lights = not driven.has_lights
+	elif event.is_action_pressed("zoom_in"):
 		_zoom_index = mini(_zoom_index + 1, ZOOM_LEVELS.size() - 1)
 		_apply_zoom()
 	elif event.is_action_pressed("zoom_out"):
 		_zoom_index = maxi(_zoom_index - 1, 0)
 		_apply_zoom()
+
+
+func _drive(delta: float, is_typing: bool) -> void:
+	var throttle: float = 0.0
+	var steering: float = 0.0
+	if not is_typing:
+		throttle = Input.get_axis("move_down", "move_up")
+		steering = Input.get_axis("move_left", "move_right")
+	if throttle != 0.0:
+		_look_at_offset(Vector2.ZERO)
+	runner.simulation.drive(delta, throttle, steering)
+	runner.simulation.is_walking = false
+	runner.simulation.is_gathering = false
+	velocity = Vector2.ZERO
+	global_position = Grid.grid_to_screen(runner.simulation.player_position)
+	animator.animate(Vector2.ZERO, delta)
+
+
+## Gets out, or into the one beside the player.
+func _use_vehicle() -> void:
+	var simulation: Simulation = runner.simulation
+	if animator.is_collapsing() or simulation.is_travelling():
+		return
+	if simulation.vehicles.driven != null:
+		simulation.leave_vehicle()
+		move_to(simulation.player_position)
+		return
+	var vehicle: Vehicle = simulation.get_vehicle_to_enter()
+	if vehicle == null:
+		return
+	if simulation.enter_vehicle(vehicle):
+		move_to(simulation.player_position)
+	else:
+		wreck_used.emit(vehicle)
 
 
 ## Moves the camera to a point until the player walks.

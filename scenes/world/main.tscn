@@ -53,6 +53,9 @@
 [ext_resource type="Script" path="res://scripts/systems/prop_manager.gd" id="48"]
 
 [ext_resource type="Script" path="res://scripts/ui/radiation_edge.gd" id="49"]
+[ext_resource type="Script" path="res://scripts/systems/vehicle_manager.gd" id="51"]
+[ext_resource type="PackedScene" path="res://scenes/ui/vehicle_panel.tscn" id="52"]
+[ext_resource type="Script" path="res://scripts/audio/horn.gd" id="53"]
 [ext_resource type="Script" path="res://scripts/audio/detector_clicks.gd" id="50"]
 
 [sub_resource type="ShaderMaterial" id="weather"]
@@ -139,6 +142,11 @@ view_parent = NodePath("../Entities")
 
 [node name="EnemyManager" type="Node" parent="." node_paths=PackedStringArray("runner", "view_parent")]
 script = ExtResource("46")
+runner = NodePath("../SimulationRunner")
+view_parent = NodePath("../Entities")
+
+[node name="VehicleManager" type="Node" parent="." node_paths=PackedStringArray("runner", "view_parent")]
+script = ExtResource("51")
 runner = NodePath("../SimulationRunner")
 view_parent = NodePath("../Entities")
 
@@ -231,7 +239,8 @@ player = NodePath("../../Entities/Player")
 runner = NodePath("../../SimulationRunner")
 build_bar = NodePath("../BuildBar")
 
-[node name="Minimap" parent="Interface" node_paths=PackedStringArray("runner", "picture", "machine_panel") instance=ExtResource("29")]
+[node name="Minimap" parent="Interface" node_paths=PackedStringArray("runner", "picture", "machine_panel", "vehicle_panel") instance=ExtResource("29")]
+vehicle_panel = NodePath("../VehiclePanel")
 runner = NodePath("../../SimulationRunner")
 picture = NodePath("../../MapPicture")
 machine_panel = NodePath("../MachinePanel")
@@ -247,6 +256,15 @@ player = NodePath("../../Entities/Player")
 placer = NodePath("../../BuildingPlacer")
 build_bar = NodePath("../BuildBar")
 range_outline = NodePath("../../PowerRangeOutline")
+
+[node name="VehiclePanel" parent="Interface" node_paths=PackedStringArray("runner", "manager", "player", "placer", "build_bar", "machine_panel", "screens") instance=ExtResource("52")]
+runner = NodePath("../../SimulationRunner")
+manager = NodePath("../../VehicleManager")
+player = NodePath("../../Entities/Player")
+placer = NodePath("../../BuildingPlacer")
+build_bar = NodePath("../BuildBar")
+machine_panel = NodePath("../MachinePanel")
+screens = [NodePath("../FactoryOverview"), NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../WorkersScreen"), NodePath("../GearScreen"), NodePath("../ControlsPanel")]
 
 [node name="ResearchScreen" parent="Interface" node_paths=PackedStringArray("runner", "build_bar", "overview", "machine_panel", "placer") instance=ExtResource("20")]
 runner = NodePath("../../SimulationRunner")
@@ -317,7 +335,7 @@ building_manager = NodePath("../../BuildingManager")
 placer = NodePath("../../BuildingPlacer")
 build_bar = NodePath("../BuildBar")
 autosaver = NodePath("../../Autosaver")
-panels = [NodePath("../FactoryOverview"), NodePath("../MachinePanel"), NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../WorkersScreen"), NodePath("../GearScreen"), NodePath("../WorkerAssigner"), NodePath("../LogPanel"), NodePath("../ControlsPanel")]
+panels = [NodePath("../FactoryOverview"), NodePath("../MachinePanel"), NodePath("../VehiclePanel"), NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../WorkersScreen"), NodePath("../GearScreen"), NodePath("../WorkerAssigner"), NodePath("../LogPanel"), NodePath("../ControlsPanel")]
 
 [node name="TravelFade" parent="." node_paths=PackedStringArray("runner", "build_bar") instance=ExtResource("fade")]
 runner = NodePath("../SimulationRunner")
@@ -345,6 +363,10 @@ survival_panel = NodePath("../Interface/SurvivalPanel")
 [node name="DetectorClicks" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("50")
 runner = NodePath("../SimulationRunner")
+
+[node name="Horn" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("53")
+player = NodePath("../Entities/Player")
 
 [node name="MachineSounds" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player")]
 script = ExtResource("23")

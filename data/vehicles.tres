@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="VehicleSettings" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/vehicle_part.gd" id="2"]
+[ext_resource type="Resource" path="res://data/vehicles/quad.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vehicles/pickup.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/data/vehicle_definition.gd" id="5"]
+
+[sub_resource type="Resource" id="engine"]
+script = ExtResource("2")
+id = &"engine"
+display_name = "Engine"
+
+[sub_resource type="Resource" id="battery"]
+script = ExtResource("2")
+id = &"battery"
+display_name = "Battery"
+
+[sub_resource type="Resource" id="wheels"]
+script = ExtResource("2")
+id = &"wheels"
+display_name = "Wheels"
+
+[sub_resource type="Resource" id="tank"]
+script = ExtResource("2")
+id = &"tank"
+display_name = "Tank"
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("2")
+id = &"body"
+display_name = "Body"
+
+[resource]
+script = ExtResource("1")
+vehicles = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+parts = Array[ExtResource("2")]([SubResource("engine"), SubResource("battery"), SubResource("wheels"), SubResource("tank"), SubResource("body")])
+walk_tiles_per_second = 4.861
+road_speed = 1.25
+reverse_speed = 0.4
+braking_seconds = 0.5
+coasting_seconds = 1.6
+blocked_seconds = 0.12
+turn_share = 0.3
+enter_reach = 0.8
+good_condition = 50.0
+weak_engine_speed = 0.5
+broken_body_cargo = 0.5
+old_battery_chance = 0.2
+leaking_tank_use = 2.0
+start_seconds = 1.0
+hit_damage = 20
+hit_speed = 3.0
+hit_reach = 0.3
+speed_after_hit = 0.7
+body_loss = 1.0
+light_tiles = 5.0
+light_ahead_tiles = 3.0
+first_wreck_distance = Vector2(15, 60)
+wreck_gap = 40.0
+old_save_wreck_gap = 16.0
+wreck_condition = Vector2i(20, 70)
+missing_parts = Vector2i(2, 3)

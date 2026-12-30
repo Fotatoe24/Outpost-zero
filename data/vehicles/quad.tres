@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update3_Vehicles/vehicle_quad.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"quad"
+display_name = "Quad"
+sheet = ExtResource("2")
+driven_row = 1
+speed = 2.5
+radius = 0.4
+acceleration_seconds = 0.9
+turn_degrees_per_second = 190.0
+cargo_kg = 40.0
+fuel_capacity = 10
+tiles_per_fuel = 50.0
+wreck_count = 6
