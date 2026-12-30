@@ -18,7 +18,8 @@ extends RefCounted
 ## 14: adds which gatherables a game doesn't have.
 ## 15: adds how long splitters wait between items, which gets its default where it
 ## is read, and Beacons.
-const VERSION := 15
+## 16: adds what was made in the last ten minutes.
+const VERSION := 16
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -121,6 +122,8 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 14:
 		# Simulation leaves out new ones where something is in the way.
 		contents["missing_gatherables"] = null
+	if version < 16:
+		contents["production"] = null
 
 
 static func _get_full_needs() -> Dictionary:

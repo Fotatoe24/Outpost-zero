@@ -1,7 +1,8 @@
 class_name BuildingPlacer
 extends Node2D
 ## Build mode: shows a preview on the grid, and places, rotates and removes
-## buildings. Holding the button and dragging places a line of conveyors.
+## buildings. Holding the button and dragging places a line of conveyors. Q picks
+## the building under the mouse, and Ctrl+Z undoes what was placed or removed last.
 
 signal placed(building: PlacedBuilding)
 signal removed
@@ -31,12 +32,15 @@ var _is_dragging: bool = false
 var _drag_tile: Vector2i
 ## Tile -> ID of each conveyor placed in this drag.
 var _dragged: Dictionary[Vector2i, int] = {}
+var _history := BuildHistory.new()
 
 @onready var _sprite: Sprite2D = $Sprite2D
 
 
 func _ready() -> void:
 	build_bar.building_selected.connect(_select)
+	# Another game was loaded.
+	building_manager.runner.simulation.exploration.replaced.connect(_history.clear)
 	hide()
 
 
@@ -50,6 +54,10 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("remove_building"):
 		_remove_under_mouse()
+	elif event.is_action_pressed("pick_building"):
+		_pick_under_mouse()
+	elif event.is_action_pressed("undo_building"):
+		_undo()
 	elif _definition == null:
 		return
 	elif event.is_action_pressed("place_building"):
@@ -182,6 +190,7 @@ func _place_at(tile: Vector2i) -> void:
 			build_bar.show_missing(simulation.get_missing_items(_definition.cost))
 		return
 	placed.emit(building)
+	_history.add_placed(building, _is_dragging and not _dragged.is_empty())
 	if _is_dragging:
 		_dragged[tile] = building.id
 
@@ -221,8 +230,39 @@ func _remove_under_mouse() -> void:
 	var building: PlacedBuilding = building_manager.get_building_at_point(get_global_mouse_position())
 	if building != null:
 		_dragged.erase(building.tile)
+		_history.add_removed(building_manager.runner.simulation, building)
 		building_manager.runner.simulation.remove_building(building.id)
 		removed.emit()
+
+
+## Selects the same building, turned the same way.
+func _pick_under_mouse() -> void:
+	if _is_mouse_over_interface() or build_bar.is_screen_open():
+		return
+	var building: PlacedBuilding = building_manager.get_building_at_point(get_global_mouse_position())
+	if building != null:
+		_rotation = building.rotation
+		build_bar.show_category(building.definition.category)
+		_select(building.definition)
+
+
+func _undo() -> void:
+	if _is_dragging or build_bar.is_screen_open():
+		return
+	if _history.is_empty():
+		build_bar.show_error("Nothing to undo")
+		return
+	var simulation: Simulation = building_manager.runner.simulation
+	var restored: PlacedBuilding = _history.get_next_restored()
+	if restored == null:
+		_history.undo(simulation)
+		removed.emit()
+	elif not building_manager.can_place(restored.definition, restored.tile):
+		build_bar.show_error("Something is in the way of the %s" % restored.definition.display_name)
+	elif _history.undo(simulation):
+		placed.emit(simulation.buildings.get_at(restored.tile))
+	else:
+		build_bar.show_error("You no longer have what the %s cost" % restored.definition.display_name)
 
 
 func _draw() -> void:

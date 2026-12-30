@@ -12,7 +12,7 @@
 
 ## Tasks
 
-### 1. [ ] Balance
+### 1. [x] Balance
 - autonomous_industry: Fuel 20, components 25. signaling: circuits 15. No other cost changes.
 - "Power a generator with Fuel by conveyor" completes when a conveyor delivers Fuel into a generator. Reword it.
 - Make the playthrough bot expand like a player: 3 smelters, upgraded drills, Assemblers fed by conveyor, sleeping every night.
@@ -23,10 +23,11 @@
 - Done when: production results are identical with and without it.
 - Choices: smoke is drawn in code. The glow is a brightening picture, not real lights, because only 16 lights can shine on the same ground. "+1" texts also show what a ruin gave. The "Screen shake" setting leaves the shaking of trees and rocks alone.
 
-### 3. [ ] Quality of life
+### 3. [x] Quality of life
 - Q picks the building under the mouse, with its rotation. Ctrl+Z undoes the last placement or removal (up to 20). Ctrl+C / Ctrl+V copies machine settings between machines of the same type.
 - Overview: a graph of each item's production over the last 10 minutes.
 - Done when: undo never creates or loses items. F1 lists the new keys.
+- Choices: a dragged line of conveyors is one step. What was inside a removed building stays with the player when it is brought back. Pasting settings needs the machine within 3 tiles, like its window. The history of the graphs is saved (version 16), and older saves start without it. Also fixed: errors in the log when going from the window of a storage to that of a machine.
 
 ### 4. [ ] Performance
 - Measure 300 machines and 500 belts in view, and at 10x. Fix the slowest parts.

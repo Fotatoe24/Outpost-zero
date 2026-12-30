@@ -62,12 +62,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	var index: int = (event as InputEventKey).physical_keycode - KEY_1
-	if index < 0 or index > KEY_9 - KEY_1 or screens.any(func(screen: Control) -> bool: return screen.visible):
+	if index < 0 or index > KEY_9 - KEY_1 or is_screen_open():
 		return
 	var buildings: Array[BuildingDefinition] = _get_buildings(_shown)
 	if index < buildings.size():
 		building_selected.emit(buildings[index])
 		get_viewport().set_input_as_handled()
+
+
+## Whether something covers the world.
+func is_screen_open() -> bool:
+	return screens.any(func(screen: Control) -> bool: return screen.visible)
 
 
 func show_category(shown: BuildingDefinition.Category) -> void:

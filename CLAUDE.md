@@ -38,6 +38,7 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Assembler:** 40 kW. Makes 2 wire from 1 copper ingot (5 seconds, the default), 1 circuit from 3 wire and 1 iron ingot (10 seconds) or 1 Mechanical Component from 2 iron ingots (5 seconds).
 - **Inputs:** `input_capacity` is per item, so one can't take the space of another. Only the fuels of a generator share it. A mixed conveyor that ends in a machine still jams for good if it brings too much of one item, because nothing can pass the first item on it.
 - **Woodcutter:** cuts real trees within 6 tiles, up to 4 wood per minute with 5 or more trees. 4 wood make 2 Fuel, which is what one generator burns per minute.
+- **Undo:** Ctrl+Z undoes the last 20 placements and removals, a line of conveyors as one. A removed building comes back with its rotation, upgrades and settings for exactly what it gave back. What was inside stays with the player. Loading a game clears it.
 - **Machine settings:** on or off, power priority (machines that use power) and output limit (machines that make items). Storage and shelters have none. Machines that are off or at their limit are not a problem and show no icon.
 - **Research:** 21 technologies in three tiers (`data/technologies`), which unlock buildings, recipes and upgrades or have effects of their own. The one Research Station (40 kW, `max_count`) works on the technology chosen with Y, once it has received all its items. Switching or removing the station keeps items and progress with each technology. Electronics unlocks copper and the Assembler, and Metallurgy steel. Fast Logistics, Advanced Power and Signaling (the Beacon) cost steel and circuits. Autonomous Industry needs the 15 that need neither copper nor steel, and makes machines that make items 25% faster, not generators or campfires. Locks only stop placing, choosing and buying, never what is already in use.
 - **Upgrades:** Workbench (conveyors), drill (4 ore per minute, 30 kW), smelter (2x as fast, 50 kW) and generator (100 kW), all unlocked by research.
@@ -60,7 +61,7 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Sound:** effects are in `data/sounds`, named after their file in `assets/audio`. Machines with a `loop_sound` are heard while they work, the nearest 4 at once. Day and night ambience blend with the light (`data/audio.tres`). Volumes and fullscreen are kept in `user://settings.cfg`.
 - **Animations:** the player chops, mines, picks, hammers, eats, drinks and collapses, and hits shake the target and show splinters or sparks. A swing takes about 0.5 seconds (`swing_seconds` in `data/player.tres`), and the last hit of an item is always when it is gathered. After dying, the player gets up at the shelter once the collapse has been seen.
 - **Effects:** smoke from working chimneys, a soft glow around working machines at night, "+1 wood" texts, new buildings that pop up, and a small screen shake for 2x2 buildings, which the settings can turn off.
-- **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview.
+- **Production info:** rates over the last 60 game seconds, reasons for stopped or slow machines, status icons, and a factory overview with a graph of what was made of each item in the last 10 minutes.
 
 Not built yet: everything else in the design document.
 
@@ -77,7 +78,10 @@ Not built yet: everything else in the design document.
 | Left click and drag | Place a line of conveyors |
 | Click a slot | Move 1 item, in a machine's window. Shift+click moves all, and a right click takes inputs back |
 | R | Rotate conveyors |
+| Q | Pick the building under the mouse, with its rotation |
 | X | Remove the building under the mouse, and take its items and cost |
+| Ctrl+Z | Undo the last placement or removal |
+| Ctrl+C / Ctrl+V | Copy the settings of the machine under the mouse, or the open one, to another of the same type within 3 tiles |
 | Right click or Esc | Leave build mode, close panels |
 | Esc | Pause, if nothing is open |
 | Tab | Factory overview |
@@ -124,6 +128,8 @@ Not built yet: everything else in the design document.
 - Building descriptions are in `data/buildings`, without numbers. `BuildTooltip` adds those from the definition.
 - `Diagnostics.explain()` says why a machine is stopped or slow, and `get_tip()` what to do about it.
 - The controls list is in `ControlsPanel`; update it when controls change.
+- `BuildHistory` holds what `BuildingPlacer` can undo, and `Simulation.restore_building()` brings a removed building back. `MachineState.get_settings()` and `Simulation.apply_settings()` hold everything the player can set, so add new settings to both.
+- `ProductionLog` counts what machines made in steps of 10 seconds, for the graphs. `RateHistory` is per machine and only has the last minute.
 - `Exploration` holds the explored tiles, and `RuinData` the ruins. `Gathering` searches them, and `Simulation` gives what they hold and emits `ruin_searched`.
 - `WorldData.PATCHES` are the two patches the trees were scattered around, so they must never change. Add others to `later_patches` in `data/exploration.tres`, where nothing grows but what regions added, which is then taken off. The older `patches` there must not change either, because the plants of the regions were scattered around them. `WorldData.patches` has all of them.
 - `WorldData.get_region()` says where a tile lies. Never move a region's edge or change what it adds without a new save version, because saves refer to tiles.
@@ -163,13 +169,14 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_animations.gd` checks that hits land when items are gathered, directions, effects, building, eating, sleeping and dying
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_effects.gd` checks smoke, glow, texts and shaking, and that the simulation is the same without them
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_quality_of_life.gd` checks picking, undo (every item counted in 3000 random steps), copying settings, the production log and its graphs
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_ui.gd` checks the build bar's keys and tooltip, F and G, every way to move items in a machine's window, tips, and the theme's margins and fonts
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder> <width>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder. With a width (1280 or 1920) it only checks that size
 
 ## Saves
 
-- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 15 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position. 13: ruins and explored tiles. In older saves, everything near buildings counts as explored, and ruins with a building in the way stand on the nearest free place. 14: which gatherables a game doesn't have. Older saves keep theirs, and get those of the regions where nothing is in the way. 15: how long splitters wait, and the Beacon.
+- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 16 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position. 13: ruins and explored tiles. In older saves, everything near buildings counts as explored, and ruins with a building in the way stand on the nearest free place. 14: which gatherables a game doesn't have. Older saves keep theirs, and get those of the regions where nothing is in the way. 15: how long splitters wait, and the Beacon. 16: what was made in the last 10 minutes.
 - `buildings.json`, from before there were slots, is moved into slot 1 once, and a copy stays as `buildings_imported.json`.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

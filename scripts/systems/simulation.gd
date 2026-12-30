@@ -36,6 +36,7 @@ var exploration := Exploration.new()
 var exploration_settings: ExplorationSettings = load("res://data/exploration.tres")
 var progress := ObjectiveProgress.new()
 var research := Research.new()
+var production := ProductionLog.new()
 var survival_settings: SurvivalSettings = load("res://data/survival.tres")
 var clock := DayClock.new(survival_settings)
 var survival := Survival.new(survival_settings)
@@ -120,6 +121,7 @@ func tick() -> void:
 	for machine: MachineState in machines.values():
 		if not machine.is_storage() and machine.tick():
 			_count_products(machine)
+	production.tick()
 	belts.tick()
 	var gathered: StringName = gathering.tick(player_position, player_settings.gather_reach, is_gathering and not _is_key_spent)
 	if gathered != &"":
@@ -233,6 +235,16 @@ func set_recipe(machine: MachineState, recipe: RecipeDefinition) -> void:
 		machine.set_recipe(recipe)
 
 
+## Changes everything that MachineState.get_settings() returned for a machine of
+## the same type.
+func apply_settings(machine: MachineState, settings: Dictionary) -> void:
+	machine.is_on = settings["is_on"]
+	machine.priority = settings["priority"]
+	machine.output_limit = settings["output_limit"]
+	if settings["recipe"] != null:
+		set_recipe(machine, settings["recipe"])
+
+
 ## What a building gathers from, or would if it stood there. Null for others.
 func get_gather_area(definition: BuildingDefinition, footprint: Rect2i) -> GatherArea:
 	return GatherArea.new(gatherables, buildings, definition, footprint) if definition.is_gatherer() else null
@@ -268,6 +280,25 @@ func remove_building(id: int) -> void:
 	if belts.splitters.has(id):
 		belts.splitters[id].move_all_to(player_inventory)
 	buildings.remove(id)
+
+
+## Places a building again that was removed, with its upgrades and settings, for
+## exactly what the player got for it. What was inside stays with the player.
+## Returns null, and takes nothing, if it doesn't fit or the player lacks items.
+func restore_building(removed: PlacedBuilding, settings: Dictionary) -> PlacedBuilding:
+	var cost: Dictionary[StringName, int] = removed.get_refund()
+	if not can_place(removed.definition, removed.tile) or is_at_max_count(removed.definition):
+		return null
+	if cost.keys().any(func(item_id: StringName) -> bool: return player_inventory.get_count(item_id) < cost[item_id]):
+		return null
+	for item_id: StringName in cost:
+		player_inventory.remove(item_id, cost[item_id])
+	var building: PlacedBuilding = buildings.place(removed.definition, removed.tile, removed.rotation, removed.is_free)
+	for is_upgrade_free: bool in removed.upgrades:
+		buildings.upgrade(building.id, is_upgrade_free)
+	if not settings.is_empty():
+		apply_settings(machines[building.id], settings)
+	return building
 
 
 ## Whether the player could use some food or water.
@@ -371,6 +402,7 @@ func to_dictionary() -> Dictionary:
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
 	saved["research"] = research.to_dictionary()
+	saved["production"] = production.to_dictionary()
 	saved["clock"] = clock.ticks
 	saved["survival"] = survival.to_dictionary()
 	saved["surviving_night"] = _is_surviving_night
@@ -401,6 +433,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	for id: int in belts.splitters:
 		belts.splitters[id].copy_from(loaded.belts.splitters[id])
 	_second_ticks = loaded._second_ticks
+	production.copy_from(loaded.production)
 	gatherables.copy_from(loaded.gatherables)
 	gathering.reset()
 	ruins.copy_from(loaded.ruins)
@@ -443,6 +476,8 @@ func _read(saved: Dictionary) -> bool:
 	if not JsonValues.is_whole_number(saved_ticks) or saved_ticks < 0 or saved_ticks >= TICKS_PER_SECOND:
 		return false
 	_second_ticks = int(saved_ticks)
+	if not saved.has("production") or not production.read(saved["production"]):
+		return false
 	if not _read_survival(saved) or not _read_hands_free(saved) or not _read_session(saved):
 		return false
 	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
@@ -598,6 +633,7 @@ func _count_products(machine: MachineState) -> void:
 			help_called.emit()
 	for item_id: StringName in machine.produces:
 		progress.add(ObjectiveProgress.get_made_key(item_id), machine.produces[item_id])
+		production.record(item_id, machine.produces[item_id])
 		if machine.was_conveyor_fed:
 			progress.add(ObjectiveProgress.get_conveyor_fed_key(item_id), machine.produces[item_id])
 

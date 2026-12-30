@@ -1,6 +1,6 @@
 class_name FactoryOverview
 extends Control
-## Tab screen: item rates, power networks and stopped machines. Clicking a
+## Tab screen: item rates with graphs, power networks and stopped machines. Clicking a
 ## stopped machine moves the camera to it.
 
 const REFRESH_SECONDS := 0.25
@@ -12,6 +12,8 @@ const ICON_SIDE := 24.0
 var _until_refresh: float = 0.0
 ## Item ID -> labels for the amount made and used.
 var _item_labels: Dictionary[StringName, Array] = {}
+## Item ID -> graph below its name.
+var _item_graphs: Dictionary[StringName, ProductionGraph] = {}
 ## One row for each power network, with a line below for what else there is to say.
 var _network_rows: Array[StatRow] = []
 var _network_notes: Array[Label] = []
@@ -28,8 +30,10 @@ var _stopped_buttons: Dictionary[int, Button] = {}
 func _ready() -> void:
 	(%Title as TitleBar).closed.connect(hide)
 	for item: ItemDefinition in Diagnostics.get_machine_items():
-		_items.add_child(ItemIcon.new(item, ICON_SIDE))
-		_add_item_label(item.display_name).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var icon := ItemIcon.new(item, ICON_SIDE)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_items.add_child(icon)
+		_add_item_name(item)
 		_item_labels[item.id] = [_add_item_label("", UiColors.GREEN), _add_item_label("", UiColors.ORANGE)]
 	hide()
 
@@ -62,6 +66,7 @@ func _refresh() -> void:
 		var used: int = Diagnostics.get_total_used(simulation, item_id)
 		_item_labels[item_id][0].text = Diagnostics.format_rate(made)
 		_item_labels[item_id][1].text = Diagnostics.format_rate(used)
+		_item_graphs[item_id].amounts = simulation.production.get_series(item_id)
 	_refresh_power(simulation.get_power_networks())
 	_refresh_stopped(simulation)
 
@@ -105,14 +110,25 @@ func _refresh_stopped(simulation: Simulation) -> void:
 		_stopped_buttons[machine.building.id].text = text
 
 
-func _add_item_label(text: String, color := Color.WHITE) -> Label:
+func _add_item_name(item: ItemDefinition) -> void:
+	var cell := VBoxContainer.new()
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.add_theme_constant_override("separation", 0)
+	var label := Label.new()
+	label.text = item.display_name
+	cell.add_child(label)
+	_item_graphs[item.id] = ProductionGraph.new()
+	cell.add_child(_item_graphs[item.id])
+	_items.add_child(cell)
+
+
+func _add_item_label(text: String, color: Color) -> Label:
 	var label := Label.new()
 	label.text = text
-	if color != Color.WHITE:
-		label.theme_type_variation = &"StrongLabel"
-		label.add_theme_color_override("font_color", color)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		label.custom_minimum_size.x = 64.0
+	label.theme_type_variation = &"StrongLabel"
+	label.add_theme_color_override("font_color", color)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.custom_minimum_size.x = 64.0
 	_items.add_child(label)
 	return label
 

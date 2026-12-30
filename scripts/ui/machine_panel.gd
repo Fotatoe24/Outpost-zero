@@ -1,7 +1,8 @@
 class_name MachinePanel
 extends Control
 ## Opens when a nearby building is clicked. Shows its status and moves items
-## between it and the player.
+## between it and the player. Ctrl+C and Ctrl+V copy settings from the machine under
+## the mouse, or the one that is open, to another.
 
 ## The player wants to see the research screen.
 signal research_requested
@@ -37,6 +38,9 @@ var _input_slots: Dictionary[StringName, ItemSlot] = {}
 var _output_slots: Dictionary[StringName, ItemSlot] = {}
 ## The player's items, only shown for storage.
 var _player_slots: Dictionary[StringName, ItemSlot] = {}
+## What was copied, and from what type of machine. Null if nothing was.
+var _copied_settings: Dictionary = {}
+var _copied_from: BuildingDefinition
 
 @onready var _title: TitleBar = %Title
 @onready var _picture: TextureRect = %Picture
@@ -95,6 +99,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		_open_under_mouse()
+	elif event.is_action_pressed("copy_settings", false, true):
+		_copy_settings()
+	elif event.is_action_pressed("paste_settings", false, true):
+		_paste_settings()
 	elif event.is_action_pressed("cancel_build"):
 		close()
 
@@ -104,6 +112,40 @@ func close() -> void:
 		_machine = null
 		range_outline.hide()
 		hide()
+
+
+func _copy_settings() -> void:
+	var machine: MachineState = _get_pointed_machine()
+	if machine == null:
+		build_bar.show_error("Point at a machine to copy its settings")
+		return
+	_copied_settings = machine.get_settings()
+	_copied_from = machine.definition
+	build_bar.show_status("Copied the settings of the %s" % _copied_from.display_name)
+
+
+func _paste_settings() -> void:
+	var machine: MachineState = _get_pointed_machine()
+	if _copied_from == null:
+		build_bar.show_error("Copy settings with Ctrl+C first")
+	elif machine == null or machine.definition != _copied_from:
+		build_bar.show_error("These settings are for a %s" % _copied_from.display_name)
+	elif not _is_in_reach(machine.building):
+		build_bar.show_error("Too far away")
+	else:
+		runner.simulation.apply_settings(machine, _copied_settings)
+		build_bar.show_status("Pasted the settings")
+
+
+## The machine under the mouse, or else the one that is open. Null if it has no
+## settings.
+func _get_pointed_machine() -> MachineState:
+	var machine: MachineState = _machine
+	if get_viewport().gui_get_hovered_control() == null:
+		var building: PlacedBuilding = building_manager.get_building_at_point(placer.get_global_mouse_position())
+		if building != null:
+			machine = runner.simulation.machines.get(building.id)
+	return machine if machine != null and not machine.is_storage() else null
 
 
 func _open_under_mouse() -> void:
@@ -255,7 +297,8 @@ func _update_slots(
 	if slots.keys() == ids and (slots.is_empty() or slots.values()[0].tooltip_text.ends_with(hint)):
 		return
 	for slot: ItemSlot in slots.values():
-		parent.remove_child(slot)
+		# Not always `parent`, because storage has its slots elsewhere.
+		slot.get_parent().remove_child(slot)
 		slot.queue_free()
 	slots.clear()
 	for id: StringName in ids:

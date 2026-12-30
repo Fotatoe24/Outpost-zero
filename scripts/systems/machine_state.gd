@@ -132,6 +132,13 @@ func set_recipe(new_recipe: RecipeDefinition) -> void:
 	conveyed_input.clear()
 
 
+## What the player set, to give it to another machine of the same type.
+func get_settings() -> Dictionary:
+	return {
+		"is_on": is_on, "priority": priority, "output_limit": output_limit, "recipe": recipe if has_recipe_choice() else null
+	}
+
+
 ## Call when the current technology changes.
 func follow_research() -> void:
 	var technology: TechnologyDefinition = research.current
