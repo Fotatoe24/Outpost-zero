@@ -58,7 +58,7 @@ static func create(p_seed: int) -> GeneratedWorld:
 	return GeneratedWorld.new((load("res://data/world.tres") as WorldSettings).size, p_seed)
 
 
-func _init(p_size: Vector2i, p_seed: int, p_generator: int = DRESSED) -> void:
+func _init(p_size: Vector2i, p_seed: int, p_generator: int = DANGEROUS) -> void:
 	generator = p_generator
 	super(p_size, p_seed)
 
@@ -115,9 +115,10 @@ func _generate() -> void:
 	for tile: Vector2i in ruins:
 		_clear_areas.append(Rect2i(tile, ruins[tile].footprint).grow(_settings.place_clearance))
 	_count_plant_chances()
-	if generator == DRESSED:
+	if generator >= DRESSED:
 		dressing = WorldDressing.new(self, _ash_index)
 		props = dressing.props
+		radiation = dressing.radiation
 		var house: RuinDefinition = (load("res://data/dressing.tres") as DressingSettings).house
 		for tile: Vector2i in dressing.houses:
 			ruins[tile] = house
@@ -349,7 +350,7 @@ func _create_chunk(chunk: Vector2i) -> Chunk:
 	created.deposits.resize(Grid.CHUNK_SIZE * Grid.CHUNK_SIZE)
 	for patch: Rect2i in patches:
 		for tile: Vector2i in Grid.get_footprint_tiles(patch.intersection(area)):
-			if _is_in_patch(patch, tile):
+			if is_in_patch(patch, tile):
 				created.deposits[Grid.get_index_in_chunk(tile)] = patches[patch] + 1
 	# One tile more on each side, because plants depend on what is beside them.
 	var around: Rect2i = area.grow(1)
@@ -370,7 +371,7 @@ func _create_chunk(chunk: Vector2i) -> Chunk:
 
 
 ## A rounded area with an uneven edge.
-func _is_in_patch(patch: Rect2i, tile: Vector2i) -> bool:
+static func is_in_patch(patch: Rect2i, tile: Vector2i) -> bool:
 	var half: Vector2 = Vector2(patch.size) / 2.0
 	var offset: Vector2 = (Vector2(tile - patch.position) + Vector2(0.5, 0.5) - half) / half
 	var phase: float = Grid.hash_tile(patch.position) % 628 / 100.0

@@ -18,4 +18,6 @@ items = Dictionary[StringName, int]({
 })
 harm_radius = 1.5
 harm = 2.0
+radiation = 2.0
+radiation_reach = 2.0
 yard_share = 5

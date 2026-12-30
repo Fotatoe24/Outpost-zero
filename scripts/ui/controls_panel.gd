@@ -5,7 +5,7 @@ extends Control
 const CONTROLS: Array[Array] = [
 	["WASD or arrow keys", "Walk"],
 	["E (hold)", "Gather, search, dismantle, fight, repair, sleep"],
-	["F / G", "Eat / drink"],
+	["F / G / H", "Eat / drink / use medicine"],
 	["1 to 9", "Pick a building from the open tab"],
 	["Left click", "Place a building, or open one nearby"],
 	["Left click and drag", "Place a line of conveyors"],

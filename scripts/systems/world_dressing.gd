@@ -10,6 +10,7 @@ extends RefCounted
 enum Detail {
 	LINE_X, LINE_Y, CROSSING_X, CROSSING_Y, RAIL_X, RAIL_Y, RAIL_X_BROKEN, RAIL_Y_BROKEN,
 	OIL, PUDDLE, RUBBLE, WEEDS, TRACKS_X, TRACKS_Y,
+	RADIATION, RADIATION_SPECKS,
 }
 
 ## What is known about a tile, as bits.
@@ -39,6 +40,12 @@ const TURN_PLACES: Array[int] = [0, 4, 8, 12, 16]
 const LINK_SHIFTS: Array[int] = [0, 1, -1, 8, -8, 12, -12, 18, -18]
 const TRIES := 30
 const NO_PLACE := Vector2i(-1, -1)
+## Tries for each patch of radiation, and how far to the side of its middle a sign
+## can stand.
+const PATCH_TRIES := 150
+const SIGN_SHIFT := 12
+## Percentage of radiating tiles with more than specks.
+const RADIATION_SHARE := 45
 
 
 ## A straight piece, 3 tiles wide.
@@ -59,8 +66,11 @@ var yards: Array[Rect2i] = []
 ## damaged a fence is.
 var props: Dictionary[Vector2i, Vector2i] = {}
 var houses: Array[Vector2i] = []
+## Areas of ground that radiate.
+var radiation: Array[Rect2i] = []
 
 var _settings: DressingSettings
+var _place_settings: PlaceSettings
 var _size: Vector2i
 var _start: Vector2i
 var _marks := PackedByteArray()
@@ -75,6 +85,7 @@ var _ash_index: int
 
 func _init(world: GeneratedWorld, ash_index: int) -> void:
 	_settings = load("res://data/dressing.tres")
+	_place_settings = load("res://data/places.tres")
 	_size = world.size
 	_start = world.start_tile
 	_ash_index = ash_index
@@ -102,6 +113,9 @@ func _init(world: GeneratedWorld, ash_index: int) -> void:
 	_plan_yards()
 	_plan_houses()
 	_plan_roadsides()
+	# Last, so that everything else is the same with it.
+	if world.generator >= WorldData.DANGEROUS:
+		_plan_radiation(world)
 
 
 ## Whether plants can grow on a tile.
@@ -142,6 +156,11 @@ func pave(chunk: GeneratedWorld.Chunk, around: Rect2i, regions: PackedByteArray)
 				var detail: int = _get_detail(tile, marks, has_road[index] == 1, is_ash)
 				if detail >= 0 and not chunk.gatherables.has(tile):
 					chunk.details[tile] = detail
+	for patch: Rect2i in radiation:
+		for tile: Vector2i in Grid.get_footprint_tiles(patch.intersection(around.grow(-1))):
+			if GeneratedWorld.is_in_patch(patch, tile):
+				var is_strong: bool = Grid.hash_tile(tile, _salt + 2) % 100 < RADIATION_SHARE
+				chunk.details[tile] = Detail.RADIATION if is_strong else Detail.RADIATION_SPECKS
 
 
 ## 0 to 2, or 3 where nothing is left.
@@ -421,6 +440,87 @@ func _plan_railways() -> void:
 func _add_detail(tile: Vector2i, detail: Detail) -> void:
 	if not _details.has(tile):
 		_details[tile] = detail
+
+
+## In the deep ash, half of them near a rich deposit, but never on it. Away from
+## roads and ruins, with signs around them.
+func _plan_radiation(world: GeneratedWorld) -> void:
+	var settings: PlaceSettings = _place_settings
+	var rich: Array[Rect2i] = []
+	for patch: Rect2i in world.patches:
+		if DepositCatalog.get_all()[world.patches[patch]].drill_speed > 1.0:
+			rich.append(patch)
+	var count: int = _random.randi_range(settings.patch_count.x, settings.patch_count.y)
+	for attempt: int in PATCH_TRIES * count:
+		if radiation.size() == count:
+			return
+		var side := Vector2i(
+			_random.randi_range(settings.patch_side.x, settings.patch_side.y),
+			_random.randi_range(settings.patch_side.x, settings.patch_side.y)
+		)
+		var area := Rect2i(Vector2i(_random.randi_range(0, _size.x - 1), _random.randi_range(0, _size.y - 1)), side)
+		if attempt % 2 == 0 and not rich.is_empty():
+			area = _get_area_beside(rich[_random.randi_range(0, rich.size() - 1)], side, settings.patch_ore_distance)
+		if _can_radiate(world, area):
+			radiation.append(area)
+			_mark(area, KEPT)
+			_plan_signs(area, settings.patch_reach)
+
+
+## A random area at some distance from another one.
+func _get_area_beside(other: Rect2i, side: Vector2i, distance: Vector2i) -> Rect2i:
+	var gap: int = _random.randi_range(distance.x, distance.y)
+	var direction: Vector2i = SIDES[_random.randi_range(0, SIDES.size() - 1)]
+	var place: Vector2i = other.get_center() - side / 2
+	if direction.x != 0:
+		place.x = other.end.x + gap if direction.x > 0 else other.position.x - gap - side.x
+	else:
+		place.y = other.end.y + gap if direction.y > 0 else other.position.y - gap - side.y
+	return Rect2i(place, side)
+
+
+func _can_radiate(world: GeneratedWorld, area: Rect2i) -> bool:
+	var settings: PlaceSettings = _place_settings
+	if not _is_inside(area.grow(ceili(settings.patch_reach) + settings.sign_distance)):
+		return false
+	if area.get_center().distance_to(_start) < settings.patch_start_distance:
+		return false
+	if not _has_no_marks(area.grow(1), TAKEN | NEAR | ROAD | RAIL | BLOCKED):
+		return false
+	if radiation.any(func(other: Rect2i) -> bool: return PathFinder.get_gap(other, area) < settings.patch_gap):
+		return false
+	if world.patches.keys().any(func(patch: Rect2i) -> bool: return PathFinder.get_gap(patch, area) < settings.patch_ore_distance.x):
+		return false
+	for tile: Vector2i in world.ruins:
+		if PathFinder.get_gap(Rect2i(tile, world.ruins[tile].footprint), area) < settings.patch_ruin_distance:
+			return false
+	return _is_deep_ash(world, area.get_center())
+
+
+func _is_deep_ash(world: GeneratedWorld, center: Vector2i) -> bool:
+	for step: Vector2i in Grid.get_footprint_tiles(Rect2i(-1, -1, 3, 3)):
+		var tile: Vector2i = center + step * _place_settings.patch_depth
+		if not world.has_tile(tile) or world._find_region(tile) != _ash_index:
+			return false
+	return true
+
+
+## One on each side of something that radiates, just before that begins.
+func _plan_signs(area: Rect2i, reach: float) -> void:
+	var kind: int = PropCatalog.find_index(&"radiation_sign")
+	var edge: Rect2i = area.grow(ceili(reach) + _place_settings.sign_distance)
+	for side: Vector2i in SIDES:
+		for index: int in 2 * SIGN_SHIFT + 1:
+			# 0, 1, -1, 2, -2, ...
+			var shift: int = (index + 1) / 2 * (1 if index % 2 == 1 else -1)
+			var tile: Vector2i = area.get_center() + Vector2i(side.y, side.x) * shift
+			if side.x != 0:
+				tile.x = edge.end.x - 1 if side.x > 0 else edge.position.x
+			else:
+				tile.y = edge.end.y - 1 if side.y > 0 else edge.position.y
+			if _can_place(kind, 0, tile):
+				_place(kind, 0, tile)
+				break
 
 
 func _plan_pylons() -> void:

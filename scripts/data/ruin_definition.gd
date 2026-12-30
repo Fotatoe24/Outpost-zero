@@ -21,6 +21,11 @@ enum Kind { TRUCK, FACTORY, TOWER }
 ## Small ones hold no logs or notes, and have a smaller sign on the map.
 @export var is_small: bool = false
 
+@export_group("Radiation")
+## Per second beside it, and how many tiles away that drops to 0.
+@export var radiation: float = 0.0
+@export var radiation_reach: float = 0.0
+
 @export_group("After the ending")
 ## Where smoke comes from at night, in pixels of the sprite.
 @export var smoke_points: Array[Vector2] = []

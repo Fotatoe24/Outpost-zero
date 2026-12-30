@@ -28,7 +28,8 @@ extends RefCounted
 ## 23: adds enemies and damage.
 ## 24: adds the props the player dismantled. The worlds of older games have none.
 ## 25: adds what the player wears, and whether there are weight and wear.
-const VERSION := 25
+## 26: adds radiation and injuries, and worlds with dangerous places.
+const VERSION := 26
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.
 const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}
@@ -164,6 +165,8 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 25:
 		# Games that started without weight and wear stay without them.
 		contents["gear"] = null
+	if version < 26:
+		contents["ailments"] = null
 
 
 ## Version 16 had one text for the whole map, with one bit per tile. Returns false

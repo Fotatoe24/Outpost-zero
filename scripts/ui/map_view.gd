@@ -193,6 +193,10 @@ func _get_spots() -> Array[Spot]:
 		var area := Rect2i(marker.tile, Vector2i.ONE)
 		if _is_shown(area):
 			_add_spot(spots, MapMarker.Kind.DEATH if marker.is_death else MapMarker.Kind.MARKER, marker.name, area).marker = marker
+	# A detector also notices what the player hasn't seen yet.
+	if simulation.has_detector():
+		for source: Radiation.Source in simulation.radiation.get_near(simulation.player_position, simulation.ailments.settings.detector_range):
+			_add_spot(spots, MapMarker.Kind.RADIATION, "Radiation", source.area)
 	var tower: RuinData.Ruin = simulation.ruins.get_added()
 	if tower != null and not tower.is_searched and GameSettings.has_story() and _is_shown(tower.get_footprint()):
 		_add_spot(spots, MapMarker.Kind.UNKNOWN, "Unknown", tower.get_footprint())

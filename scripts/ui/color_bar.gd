@@ -6,6 +6,8 @@ const HEIGHT := 12.0
 
 @export var color := UiColors.GOLD:
 	set(value):
+		if value == color:
+			return
 		color = value
 		if is_node_ready():
 			_apply_color()

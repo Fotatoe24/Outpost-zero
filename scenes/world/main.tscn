@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3]
+[gd_scene load_steps=54 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/travel_fade.tscn" id="fade"]
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
@@ -51,6 +51,9 @@
 [ext_resource type="Script" path="res://scripts/entities/enemy_manager.gd" id="46"]
 [ext_resource type="Script" path="res://scripts/entities/combat_view.gd" id="47"]
 [ext_resource type="Script" path="res://scripts/systems/prop_manager.gd" id="48"]
+
+[ext_resource type="Script" path="res://scripts/ui/radiation_edge.gd" id="49"]
+[ext_resource type="Script" path="res://scripts/audio/detector_clicks.gd" id="50"]
 
 [sub_resource type="ShaderMaterial" id="weather"]
 shader = ExtResource("38")
@@ -205,6 +208,16 @@ always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), 
 
 [node name="Interface" type="CanvasLayer" parent="."]
 
+[node name="RadiationEdge" type="TextureRect" parent="Interface" node_paths=PackedStringArray("runner")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("49")
+runner = NodePath("../../SimulationRunner")
+
 [node name="BuildBar" parent="Interface" node_paths=PackedStringArray("runner", "screens") instance=ExtResource("6")]
 runner = NodePath("../../SimulationRunner")
 screens = [NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../JournalScreen"), NodePath("../WorkersScreen"), NodePath("../GearScreen"), NodePath("../ControlsPanel")]
@@ -328,6 +341,10 @@ player = NodePath("../Entities/Player")
 placer = NodePath("../BuildingPlacer")
 build_bar = NodePath("../Interface/BuildBar")
 survival_panel = NodePath("../Interface/SurvivalPanel")
+
+[node name="DetectorClicks" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("runner")]
+script = ExtResource("50")
+runner = NodePath("../SimulationRunner")
 
 [node name="MachineSounds" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player")]
 script = ExtResource("23")

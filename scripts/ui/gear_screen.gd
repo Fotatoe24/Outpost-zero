@@ -107,6 +107,8 @@ static func describe_effect(gear: GearDefinition) -> String:
 		return "Warmth lasts %sx as long" % _format(gear.warmth_time)
 	if gear.harm_share != 1.0:
 		return "%d%% less damage" % roundi((1.0 - gear.harm_share) * 100.0)
+	if gear.radiation_share != 1.0:
+		return "%d%% less radiation" % roundi((1.0 - gear.radiation_share) * 100.0)
 	return "Carries %d kg" % roundi(gear.carry_kg)
 
 

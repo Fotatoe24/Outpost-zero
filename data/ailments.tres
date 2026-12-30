@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AilmentSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ailment_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+fall_seconds = 300.0
+irradiated_above = 50
+irradiated_recovery = 0.5
+health_seconds = 120.0
+treat_from = 20
+detector_item = &"detector"
+detector_range = 12.0
+clicks_per_second = Vector2(0.7, 14)
+injury_health = 15.0
+pause_seconds = 3.0
+injured_walk = 0.75

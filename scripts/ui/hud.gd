@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## The player's items and their weight, worn gear, the objective, the most important keys, the simulation
+## The player's items and their weight, worn gear, radiation and injuries, the objective, the most important keys, the simulation
 ## speed and whether building is free.
 
 @export var runner: SimulationRunner
@@ -13,6 +13,11 @@ var _slots: Dictionary[StringName, ItemSlot] = {}
 @onready var _weight_text: Label = %WeightText
 @onready var _worn: Control = %Worn
 @onready var _worn_text: Label = %WornText
+@onready var _radiation: Control = %Radiation
+@onready var _radiation_bar: ColorBar = %RadiationBar
+@onready var _radiation_text: Label = %RadiationText
+@onready var _injured: Control = %Injured
+@onready var _injured_text: Label = %InjuredText
 @onready var _speed: Label = %Speed
 @onready var _free_building: Label = %FreeBuilding
 @onready var _sleeping: Label = %Sleeping
@@ -57,6 +62,7 @@ func _process(_delta: float) -> void:
 			_weight_text.text += ", walking slower"
 			_weight_text.modulate = UiColors.RED
 	_show_worn(gear)
+	_show_ailments(runner.simulation.ailments)
 
 
 ## What needs a repair soon.
@@ -68,3 +74,13 @@ func _show_worn(gear: Gear) -> void:
 			texts.append("%s %d%%" % [piece.item.display_name, floori(piece.get_condition())])
 	_worn.visible = not texts.is_empty()
 	_worn_text.text = ", ".join(texts)
+
+
+## Radiation stays hidden until the player has met some.
+func _show_ailments(ailments: Ailments) -> void:
+	_radiation.visible = ailments.was_exposed
+	_radiation_bar.value = ailments.get_radiation()
+	_radiation_bar.color = UiColors.RED if ailments.is_irradiated() else UiColors.GOLD
+	_radiation_text.text = "%d%s" % [floori(ailments.get_radiation()), ", irradiated" if ailments.is_irradiated() else ""]
+	_injured.visible = ailments.is_injured
+	_injured_text.text = "Injured, walking %d%% slower" % roundi((1.0 - ailments.settings.injured_walk) * 100.0)

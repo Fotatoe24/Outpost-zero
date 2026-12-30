@@ -28,6 +28,9 @@ extends GatherTargetDefinition
 @export var harm_radius: float = 0.0
 ## Health per game second.
 @export var harm: float = 0.0
+## Radiation per second beside it, and how many tiles away that drops to 0.
+@export var radiation: float = 0.0
+@export var radiation_reach: float = 0.0
 
 @export_group("Where it stands")
 ## How common it is, relative to the others in the same kind of place.

@@ -2,10 +2,11 @@ class_name MapMarker
 extends Control
 ## One of the signs on the map, for its legend. Also draws them on the map.
 
-enum Kind { PLAYER, BUILDING, PATCH, RICH_PATCH, RUIN, SEARCHED_RUIN, SHELTER, MARKER, DEATH, UNKNOWN }
+enum Kind { PLAYER, BUILDING, PATCH, RICH_PATCH, RUIN, SEARCHED_RUIN, SHELTER, MARKER, DEATH, UNKNOWN, RADIATION }
 
 const SIDE := 20.0
 const RUIN_ICON: Texture2D = preload("res://assets/sprites/icon_ruin.png")
+const RADIATION_ICON: Texture2D = preload("res://assets/sprites/Update2_Dangerous_Places/icon_radiation.png")
 const BACK_COLOR := Color("1b1e24")
 
 var _kind: Kind
@@ -40,6 +41,8 @@ static func draw_on(canvas: CanvasItem, kind: Kind, center: Vector2, side: float
 		Kind.RUIN, Kind.SEARCHED_RUIN:
 			var is_searched: bool = kind == Kind.SEARCHED_RUIN
 			_draw_badge(canvas, center, side, UiColors.DIM.darkened(0.4) if is_searched else UiColors.BLUE, RUIN_ICON)
+		Kind.RADIATION:
+			_draw_badge(canvas, center, side, UiColors.RED, RADIATION_ICON)
 		Kind.SHELTER:
 			_draw_badge(canvas, center, side, UiColors.GREEN, null)
 			_draw_house(canvas, center, half * 0.6, UiColors.GREEN)

@@ -31,6 +31,8 @@ const HANDMADE := 1
 const GENERATED := 2
 ## Like GENERATED, with roads, houses and everything else of WorldDressing.
 const DRESSED := 3
+## Like DRESSED, with radiation in the ash and the places of data/places.tres.
+const DANGEROUS := 4
 
 ## The world that all games had. This seed was picked for having plenty of
 ## everything near the start.
@@ -63,6 +65,8 @@ var ruins: Dictionary[Vector2i, RuinDefinition] = {}
 ## First tile -> index into PropCatalog, and variant: 1 for turned ones, or how
 ## damaged a fence is. Only new worlds have any.
 var props: Dictionary[Vector2i, Vector2i] = {}
+## Areas of ground that radiate. Only new worlds have any.
+var radiation: Array[Rect2i] = []
 
 # Only for this kind of world:
 
@@ -128,7 +132,7 @@ static func read(saved: Variant, current: WorldData) -> WorldData:
 	for side: int in [int(saved["width"]), int(saved["height"])]:
 		if side < MIN_SIDE or side > MAX_SIDE or side % Grid.CHUNK_SIZE != 0:
 			return null
-	if saved["generator"] < HANDMADE or saved["generator"] > DRESSED:
+	if saved["generator"] < HANDMADE or saved["generator"] > DANGEROUS:
 		return null
 	if saved["seed"] < 0 or saved["seed"] > MAX_SEED:
 		return null

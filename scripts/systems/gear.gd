@@ -115,6 +115,14 @@ func get_harm_share() -> float:
 	return share
 
 
+## Share of the radiation that gets through to the player.
+func get_radiation_share() -> float:
+	var share: float = 1.0
+	for piece: Piece in _worn.values():
+		share *= lerpf(1.0, piece.item.gear.radiation_share, _get_strength(piece))
+	return share
+
+
 ## Call for every item gathered and every prop dismantled.
 func use_tool(tool: StringName) -> void:
 	if not tool.is_empty():

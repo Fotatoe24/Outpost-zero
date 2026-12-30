@@ -10,6 +10,12 @@ const SEED_COUNT := 200
 ## What _get_fingerprint() gives for some seeds. Saves only hold the seed, so if
 ## these change, so do the worlds that people play in.
 const FINGERPRINTS: Dictionary[int, String] = {
+	1: "f2519921b3ec0153475289d6e4ede02762cd9d3cb975e4670f517b4fcd95570a",
+	2: "31ddea7d2d0f35b18464c48b2b8a02655989a73aa5be425ad5c5e9ce87cfb2dd",
+	3: "b01a087c87553be350effb805df17ca2fbc5f9787cbfd748ebff66bb83ceec83",
+}
+## The same for worlds from before there was radiation, with generator 3.
+const DRESSED_FINGERPRINTS: Dictionary[int, String] = {
 	1: "7417e803c1ac4534e0498c0b40ea540316b1e02f4b0b620f1edd20cff0b38e35",
 	2: "abe9c7b95f5ff824b9b5025322d206d98bf13483237366ff19a433a200b15a87",
 	3: "98d319e0a1f34d0037432c27e3a2075b8a4e4104310760ead3dd7acaec1120a9",
@@ -51,7 +57,13 @@ class Report:
 	var broken_in_ash: float = 0.0
 	var broken_elsewhere: float = 0.0
 	var counts: Dictionary[StringName, int] = {}
+	## The strongest on any deposit.
+	var ore_radiation: float = 0.0
 
+
+## Radiation per second that mining a deposit may cost at most, which is little
+## more than what goes away in the same time elsewhere.
+const MOST_ORE_RADIATION := 0.5
 
 var _failures: int = 0
 var _reports: Array[Report] = []
@@ -86,10 +98,15 @@ func _run() -> void:
 
 func _test_seeds() -> void:
 	# Loaded before several threads need them at once.
-	GeneratedWorld.create(0).get_region(Vector2i.ZERO)
+	var loaded: GeneratedWorld = GeneratedWorld.create(0)
+	loaded.get_region(Vector2i.ZERO)
+	var radiation := Radiation.new(loaded, RuinData.new(loaded), PropData.new(loaded))
+	# And kept, or every thread would load the settings again.
+	var settings: Array[Resource] = [load("res://data/places.tres"), load("res://data/dressing.tres"), load("res://data/world.tres")]
 	_reports.resize(_seed_count)
 	var started: int = Time.get_ticks_msec()
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(_examine, _seed_count))
+	assert(radiation != null and not settings.is_empty())
 	print("      %d worlds in %d s" % [_seed_count, (Time.get_ticks_msec() - started) / 1000])
 	var bad: Array[String] = []
 	for index: int in _seed_count:
@@ -122,6 +139,8 @@ func _test_seeds() -> void:
 	_expect(far_rich > 2.0 * near_rich, "and more often rich: %d%% and %d%%" % [near_rich * 100.0, far_rich * 100.0])
 
 
+	var most_radiation: float = _get_most(func(report: Report) -> float: return report.ore_radiation)
+	_expect(most_radiation > 0.0 and most_radiation <= MOST_ORE_RADIATION, "at most %.2f radiation per second on deposits" % most_radiation)
 	_print_dressing()
 
 
@@ -197,6 +216,7 @@ func _examine(index_in_part: int) -> void:
 		if world.get_region(tile).id != &"dirt":
 			report.problems.append("%s at the start" % world.get_region(tile).id)
 			break
+	_examine_radiation(world, tiles, report)
 	_flood(tiles, width, world.start_tile)
 	_examine_patches(world, tiles, report)
 	for tile: Vector2i in plants:
@@ -208,6 +228,43 @@ func _examine(index_in_part: int) -> void:
 	for tile: Vector2i in world.props:
 		if not _is_reached(tiles, width, _get_prop_area(world, tile)):
 			report.problems.append("prop at %s can't be reached" % tile)
+
+
+## Signs come before radiation, and there is a way to every deposit without any.
+func _examine_radiation(world: GeneratedWorld, solid: PackedByteArray, report: Report) -> void:
+	var radiation := Radiation.new(world, RuinData.new(world), PropData.new(world))
+	var signs: Array[Vector2i] = []
+	for tile: Vector2i in world.props:
+		if PropCatalog.IDS[world.props[tile].x] == &"radiation_sign":
+			signs.append(tile)
+	report.counts[&"radiation"] = world.radiation.size()
+	var tiles: PackedByteArray = solid.duplicate()
+	for source: Radiation.Source in radiation.get_all():
+		var around: Rect2i = source.area.grow(ceili(source.reach))
+		for tile: Vector2i in Grid.get_footprint_tiles(around.intersection(Rect2i(Vector2i.ZERO, world.size))):
+			tiles[tile.y * world.size.x + tile.x] = 1
+		if source.area.grow(ceili(source.reach)).has_point(world.start_tile):
+			report.problems.append("radiation at the start")
+		if source.reach < 3.0:
+			continue
+		var near: int = signs.filter(func(tile: Vector2i) -> bool: return around.grow(3).has_point(tile) and not around.has_point(tile)).size()
+		if near < 2:
+			report.problems.append("%d signs around %s at %s" % [near, source.name, source.area])
+	for tile: Vector2i in signs:
+		if radiation._sources.any(func(source: Radiation.Source) -> bool: return Grid.get_distance(Vector2(tile) + Vector2(0.5, 0.5), source.area) < source.reach):
+			report.problems.append("a sign inside radiation at %s" % tile)
+	for area: Rect2i in world.radiation:
+		if world.get_region(area.get_center()).id != &"ash" or area.get_center().distance_to(world.start_tile) < 60.0:
+			report.problems.append("radiation outside the deep ash at %s" % area)
+		for tile: Vector2i in Grid.get_footprint_tiles(area):
+			if world.has_road(tile) or world.get_deposit_index(tile) >= 0:
+				report.problems.append("radiation on something at %s" % tile)
+	_flood(tiles, world.size.x, world.start_tile)
+	for patch: Rect2i in world.patches:
+		if not _is_reached(tiles, world.size.x, patch):
+			report.problems.append("only through radiation to %s" % patch)
+		for tile: Vector2i in Grid.get_footprint_tiles(patch):
+			report.ore_radiation = maxf(report.ore_radiation, radiation.get_rate(Vector2(tile) + Vector2(0.5, 0.5)))
 
 
 func _get_prop_area(world: GeneratedWorld, tile: Vector2i) -> Rect2i:
@@ -435,6 +492,9 @@ func _test_same_forever() -> void:
 	for world_seed: int in FINGERPRINTS:
 		var found: String = _get_fingerprint(GeneratedWorld.create(world_seed))
 		_expect(found == FINGERPRINTS[world_seed], "seed %d: the same world as ever (%s)" % [world_seed, found])
+	for world_seed: int in DRESSED_FINGERPRINTS:
+		var world := GeneratedWorld.new(Vector2i(512, 512), world_seed, WorldData.DRESSED)
+		_expect(_get_fingerprint(world) == DRESSED_FINGERPRINTS[world_seed] and world.radiation.is_empty(), "seed %d: and without radiation for older saves" % world_seed)
 	for world_seed: int in BARE_FINGERPRINTS:
 		var world := GeneratedWorld.new(Vector2i(512, 512), world_seed, WorldData.GENERATED)
 		_expect(_get_fingerprint(world) == BARE_FINGERPRINTS[world_seed] and world.props.is_empty(), "seed %d: and without roads for older saves" % world_seed)
@@ -633,7 +693,7 @@ func _test_saves() -> void:
 	simulation.is_gathering = false
 	SaveManager.save_game(simulation, SAVE_PATH)
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	_expect(saved["world"] == {"generator": 3.0, "width": 512.0, "height": 512.0, "seed": 42.0}, "saves the seed: %s" % saved["world"])
+	_expect(saved["world"] == {"generator": 4.0, "width": 512.0, "height": 512.0, "seed": 42.0}, "saves the seed: %s" % saved["world"])
 	_expect(saved["ruins"].size() == 1 and saved["explored"].size() < 16 and saved["gatherables"].size() in range(1, 10), "and only what was changed or visited")
 	_expect(simulation.world_data._chunks.size() < 20, "only %d of 256 chunks were made" % simulation.world_data._chunks.size())
 	for world: WorldData in [simulation.world_data, WorldData.new(), GeneratedWorld.create(42), GeneratedWorld.create(43)]:
@@ -649,7 +709,7 @@ func _test_saves() -> void:
 	_expect(loaded.buildings.get_all().size() == 3 and loaded.ruins.get_searched_count() == 1 and loaded.markers.get_all().is_empty(), "with its shelters and its searched ruin, and no markers")
 	var before: String = _to_text(loaded)
 	var damages: Dictionary[String, Callable] = {
-		"an unknown generator": func(contents: Dictionary) -> void: contents["world"]["generator"] = 4.0,
+		"an unknown generator": func(contents: Dictionary) -> void: contents["world"]["generator"] = 5.0,
 		"no generator": func(contents: Dictionary) -> void: contents["world"].erase("generator"),
 		"a ruin that isn't there": func(contents: Dictionary) -> void: contents["ruins"][0]["x"] += 3.0,
 		"another ruin there": func(contents: Dictionary) -> void: contents["ruins"][0]["id"] = "nothing",

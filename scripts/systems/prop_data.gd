@@ -72,9 +72,14 @@ func get_neighbors(prop: Prop) -> int:
 ## The nearby one that hurts whoever stands at a grid position, or null.
 func get_harmful_at(position: Vector2) -> Prop:
 	for prop: Prop in _harmful:
-		if Grid.get_distance(position, prop.get_footprint()) <= prop.definition.harm_radius:
+		if prop.definition.harm > 0.0 and Grid.get_distance(position, prop.get_footprint()) <= prop.definition.harm_radius:
 			return prop
 	return null
+
+
+## Those that hurt or radiate.
+func get_harmful() -> Array[Prop]:
+	return _harmful
 
 
 func remove(prop: Prop) -> void:
@@ -140,5 +145,5 @@ func _add_all() -> void:
 		for covered: Vector2i in Grid.get_footprint_tiles(prop.get_footprint()):
 			_by_tile[covered] = prop
 		_by_chunk.get_or_add(Grid.tile_to_chunk(tile), []).append(prop)
-		if prop.definition.harm_radius > 0.0:
+		if prop.definition.harm_radius > 0.0 or prop.definition.radiation > 0.0:
 			_harmful.append(prop)

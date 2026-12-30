@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"make_bandage"
+inputs = Dictionary[StringName, int]({
+&"cloth": 2
+})
+outputs = Dictionary[StringName, int]({
+&"bandage": 1
+})
+seconds = 5.0

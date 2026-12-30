@@ -1,7 +1,7 @@
 class_name SurvivalPanel
 extends Control
 ## The player's needs, the time of day, warnings, and the message after dying.
-## F eats and G drinks.
+## F eats, G drinks and H uses medicine.
 
 ## A new warning is shown.
 signal warned
@@ -43,6 +43,12 @@ const DAMAGED_ICON := preload("res://assets/sprites/status_damaged.png")
 const TOXIC_ICON := preload("res://assets/sprites/barrels_toxic.png")
 ## Their name.
 const TOXIC_WARNING := "%s hurt you! Step away, or hold E to dismantle them."
+const RADIATION_ICON := preload("res://assets/sprites/Update2_Dangerous_Places/icon_radiation.png")
+const BANDAGE_ICON := preload("res://assets/sprites/Update2_Dangerous_Places/item_bandage.png")
+const CRITICAL_WARNING := "Radiation is draining your health! Get away, and take rad pills with H."
+const RADIATION_WARNING := "Radiation! It builds up while you stay here."
+const IRRADIATED_NOTICE := "Irradiated: health recovers slowly. Rad pills help, with H."
+const INJURED_NOTICE := "Injured: you walk slower until you use a bandage with H."
 const DISMANTLE_HINT := "Hold E to dismantle the %s."
 const SEARCH_HINT := "Hold E to search the %s."
 const NOTICE_SECONDS := 10.0
@@ -90,6 +96,8 @@ func _ready() -> void:
 	# Before that, it would hide the collapse.
 	player.got_up.connect(_show_death)
 	runner.simulation.night_noticed.connect(_show_notice.bind(NIGHT_NOTICE, ICONS[Survival.Need.WARMTH]))
+	runner.simulation.ailments.injured.connect(_show_notice.bind(INJURED_NOTICE, BANDAGE_ICON))
+	runner.simulation.ailments.irradiated.connect(_show_notice.bind(IRRADIATED_NOTICE, RADIATION_ICON))
 	runner.simulation.weather.warned.connect(_on_weather_warned)
 	runner.simulation.combat.warned.connect(_on_attack_warned)
 
@@ -121,6 +129,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_consume(Survival.Need.FOOD, "Not hungry", "No food. Pick berries with E.")
 	elif event.is_action_pressed("drink"):
 		_consume(Survival.Need.WATER, "Not thirsty", "No water. Build a Water Collector.")
+	elif event.is_action_pressed("heal"):
+		_use_medicine()
 
 
 func _consume(need: Survival.Need, full_message: String, missing_message: String) -> void:
@@ -137,6 +147,21 @@ func _consume(need: Survival.Need, full_message: String, missing_message: String
 		build_bar.show_status("%s: %d health" % [item.display_name, roundi(item.health_change)])
 
 
+func _use_medicine() -> void:
+	var ailments: Ailments = runner.simulation.ailments
+	var item: ItemDefinition = runner.simulation.use_medicine()
+	if item != null:
+		build_bar.show_status("You used: %s" % item.display_name)
+		if not item.cures_injury:
+			consumed.emit(Survival.Need.WATER)
+	elif ailments.is_injured:
+		build_bar.show_error("No bandage. Make one from cloth at a Workbench.")
+	elif ailments.get_radiation() >= ailments.settings.treat_from:
+		build_bar.show_error("No rad pills. Hospitals have some.")
+	else:
+		build_bar.show_error("You need no medicine")
+
+
 func _get_message(simulation: Simulation) -> String:
 	var warning: int = simulation.survival.get_warning()
 	_is_hint = false
@@ -149,6 +174,10 @@ func _get_message(simulation: Simulation) -> String:
 	if _is_urgent:
 		_icon = ICONS[Survival.Need.HEALTH]
 		return LOSING_HEALTH + WARNINGS[warning]
+	if simulation.ailments.is_critical():
+		_is_urgent = true
+		_icon = RADIATION_ICON
+		return CRITICAL_WARNING
 	if not _notice_timer.is_stopped():
 		_icon = _notice_icon
 		return _notice
@@ -156,6 +185,9 @@ func _get_message(simulation: Simulation) -> String:
 		_icon = ICONS[warning]
 		_is_urgent = warning == Survival.Need.HEALTH
 		return WARNINGS[warning]
+	if simulation.radiation.get_rate(simulation.player_position) > 0.0:
+		_icon = RADIATION_ICON
+		return RADIATION_WARNING
 	var defenses: Defenses = simulation.defenses
 	if defenses.near_enemy != null:
 		_is_hint = true

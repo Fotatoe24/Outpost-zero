@@ -25,6 +25,8 @@ const DETAILS: Array[Texture2D] = [
 	preload("res://assets/sprites/decal_oil.png"), preload("res://assets/sprites/decal_puddle.png"),
 	preload("res://assets/sprites/decal_rubble.png"), preload("res://assets/sprites/decal_weeds.png"),
 	preload("res://assets/sprites/decal_tracks_x.png"), preload("res://assets/sprites/decal_tracks_y.png"),
+	preload("res://assets/sprites/Update2_Dangerous_Places/ground_radiation_1.png"),
+	preload("res://assets/sprites/Update2_Dangerous_Places/ground_radiation_2.png"),
 ]
 ## One column for each combination of neighbors, and one row for each step of
 ## damage.

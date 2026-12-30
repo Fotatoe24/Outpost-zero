@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PlaceSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/place_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+patch_count = Vector2i(8, 12)
+patch_side = Vector2i(6, 10)
+patch_strength = 1.5
+patch_reach = 4.0
+patch_depth = 12
+patch_start_distance = 60.0
+patch_gap = 24
+patch_ore_distance = Vector2i(3, 6)
+patch_ruin_distance = 8
+sign_distance = 1

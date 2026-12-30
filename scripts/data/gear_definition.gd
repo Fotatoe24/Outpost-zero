@@ -20,5 +20,7 @@ extends Resource
 @export var warmth_time: float = 1.0
 ## Share of the damage that still gets through.
 @export var harm_share: float = 1.0
+## Share of the radiation that still gets through.
+@export var radiation_share: float = 1.0
 ## Backpacks: what the player can carry without getting slower. 0 for others.
 @export var carry_kg: float = 0.0

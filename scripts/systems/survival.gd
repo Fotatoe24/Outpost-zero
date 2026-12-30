@@ -47,9 +47,11 @@ func change_health_by_item(amount: float) -> void:
 
 ## Warmth drops while it is cold. The rates are how fast needs drop, compared to
 ## normal. `harm` is the health lost per second to something near, which also
-## stops it from recovering.
+## stops it from recovering. `recovery_rate` is how fast it recovers otherwise,
+## compared to normal.
 func tick(
-	is_cold: bool, is_warm: bool, is_sleeping: bool, water_rate: float = 1.0, warmth_rate: float = 1.0, harm: float = 0.0
+	is_cold: bool, is_warm: bool, is_sleeping: bool, water_rate: float = 1.0, warmth_rate: float = 1.0, harm: float = 0.0,
+	recovery_rate: float = 1.0
 ) -> void:
 	var rate: float = settings.sleep_need_rate if is_sleeping else 1.0
 	_add_share(Need.FOOD, settings.food_seconds, -rate)
@@ -63,7 +65,7 @@ func tick(
 	if harm > 0.0:
 		change(Need.HEALTH, -harm / Simulation.TICKS_PER_SECOND)
 	elif not is_losing_health() and _get_lowest_need_value() > settings.recover_above * UNITS:
-		_add_share(Need.HEALTH, settings.health_recovery_seconds, 1.0)
+		_add_share(Need.HEALTH, settings.health_recovery_seconds, recovery_rate)
 
 
 func is_dead() -> bool:

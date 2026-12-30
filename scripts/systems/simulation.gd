@@ -65,6 +65,9 @@ var combat: Combat
 var defenses: Defenses
 ## What the player wears. Weight and wear are off until turned on.
 var gear := Gear.new(player_inventory)
+## What radiates, and what that and big hits did to the player.
+var radiation: Radiation
+var ailments := Ailments.new()
 
 ## Real seconds played, however fast time passes in the game.
 var playtime: float = 0.0
@@ -111,6 +114,7 @@ func _init(p_world_data: WorldData) -> void:
 	gatherables = GatherableData.new(world_data)
 	ruins = RuinData.new(world_data)
 	props = PropData.new(world_data)
+	radiation = Radiation.new(world_data, ruins, props)
 	buildings.world_data = world_data
 	exploration.map_size = world_data.size
 	gathering = Gathering.new(
@@ -195,10 +199,11 @@ func tick() -> void:
 	var harm: float = harmful.definition.harm * gear.get_harm_share() if harmful != null else 0.0
 	if harmful != null:
 		gear.take_harm()
+	ailments.tick(radiation.get_rate(player_position) * gear.get_radiation_share(), harm / TICKS_PER_SECOND)
 	survival.tick(
 		clock.is_night() or weather.is_cold(), _is_warm(), is_sleeping,
 		region.water_rate * weather.get_water_rate(), region.warmth_rate * weather.get_warmth_rate(),
-		harm
+		harm + ailments.get_harm(), ailments.get_recovery_rate()
 	)
 	_use_supplies()
 	_count_hands_free()
@@ -425,9 +430,26 @@ func consume(need: Survival.Need) -> ItemDefinition:
 	return item
 
 
+## Uses up one item that helps against what is wrong with the player, against
+## injuries first. Returns what it was, or null if nothing helps or is needed.
+func use_medicine() -> ItemDefinition:
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if player_inventory.get_count(item.id) > 0 and ailments.can_treat(item):
+			player_inventory.remove(item.id, 1)
+			ailments.treat(item)
+			item_consumed.emit(item)
+			return item
+	return null
+
+
+## Whether the player carries what finds radiation.
+func has_detector() -> bool:
+	return player_inventory.get_count(ailments.settings.detector_item) > 0
+
+
 ## Whether the player can sleep here and now by holding the gather key.
 func can_sleep() -> bool:
-	return clock.is_night() and not survival.is_losing_health() and get_near_shelter() != null
+	return clock.is_night() and not survival.is_losing_health() and not ailments.is_critical() and get_near_shelter() != null
 
 
 ## The nearest shelter the player stands beside, or null.
@@ -500,7 +522,7 @@ func get_region() -> RegionDefinition:
 ## How fast the player walks compared to normal.
 func get_walk_speed() -> float:
 	var is_on_road: bool = path_finder.is_on_road(Vector2i(player_position.floor()))
-	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0) * gear.get_walk_share()
+	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0) * gear.get_walk_share() * ailments.get_walk_share()
 
 
 ## Null if the generator has no fuel.
@@ -562,6 +584,7 @@ func to_dictionary() -> Dictionary:
 	saved["explored"] = exploration.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
 	saved["gear"] = gear.to_dictionary()
+	saved["ailments"] = ailments.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
 	saved["research"] = research.to_dictionary()
 	saved["production"] = production.to_dictionary()
@@ -630,6 +653,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	story.copy_from(loaded.story)
 	player_inventory.copy_from(loaded.player_inventory)
 	gear.copy_from(loaded.gear)
+	ailments.copy_from(loaded.ailments)
 	playtime = loaded.playtime
 	# Older saves don't say, so the player stays, but not in another world.
 	if saved["player_position"] != null or is_other_world:
@@ -647,6 +671,7 @@ func _change_world(new_world: WorldData) -> void:
 	gatherables.change_world(new_world)
 	ruins.change_world(new_world)
 	props.change_world(new_world)
+	radiation.change_world(new_world)
 	world_changed.emit()
 
 
@@ -692,6 +717,8 @@ func _read(saved: Dictionary) -> bool:
 	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
 		return false
 	if not saved.has("gear") or (saved["gear"] != null and not gear.read(saved["gear"])):
+		return false
+	if not saved.has("ailments") or (saved["ailments"] != null and not ailments.read(saved["ailments"])):
 		return false
 	if saved["progress"] == null:
 		_estimate_progress()
@@ -1107,6 +1134,7 @@ func _respawn_player() -> void:
 	if story.has_happened(ObjectiveProgress.get_made_key(&"steel")):
 		story.happen(Story.DIED_AFTER_STEEL)
 	survival.set_all(survival_settings.respawn_needs)
+	ailments.clear()
 	_restart_hands_free()
 	_is_surviving_night = false
 	is_sleeping = false

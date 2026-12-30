@@ -16,3 +16,8 @@ extends Resource
 @export var water: float = 0.0
 ## Negative if it is unhealthy.
 @export var health_change: float = 0.0
+
+@export_group("Medicine")
+## Radiation it adds. Negative if it removes some.
+@export var radiation_change: float = 0.0
+@export var cures_injury: bool = false
