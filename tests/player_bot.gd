@@ -74,6 +74,17 @@ func _search_ruin(tile: Vector2i) -> void:
 	_set_key(KEY_E, false)
 
 
+## Skips what comes once the Beacon has finished, and goes on playing.
+func _skip_ending() -> void:
+	var ending: EndingScreen = _main.get_node("EndingScreen")
+	if ending.visible:
+		await _wait(70)
+		await _press(KEY_ESCAPE)
+		_expect(ending.is_over(), "a key skips the ending")
+		await _press(KEY_ESCAPE)
+		_expect(not ending.visible and not paused, "and the game goes on")
+
+
 ## Until there are enough, or nothing is left here.
 func _hold_gather(item_id: StringName, amount: int) -> void:
 	_set_key(KEY_E, true)

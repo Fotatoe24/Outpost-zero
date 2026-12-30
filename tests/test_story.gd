@@ -1,7 +1,7 @@
 extends SceneTree
 ## Checks the texts of the story against docs/STORY.md, when each is found, saves
-## of every version, the journal, the opening and the setting. In a window, a
-## folder after -- gets pictures.
+## of every version, the journal, the opening, the radio, the ending with what
+## comes after it, and the setting. In a window, a folder after -- gets pictures.
 
 ## Of its own, because this may run twice at once.
 var _save_path: String = "user://test_story_%d.json" % OS.get_process_id()
@@ -20,12 +20,15 @@ func _run() -> void:
 	_test_ruins()
 	_test_entries()
 	_test_radio()
+	_test_after_ending()
 	_test_saves()
 	_test_old_saves()
 	await _wait(1)
 	await _test_in_game()
 	await _test_opening()
 	await _test_radio_in_game()
+	await _test_ending()
+	await _test_finished_save()
 	print("%d failures" % _failures)
 	quit(_failures)
 
@@ -47,6 +50,13 @@ func _test_texts() -> void:
 	for line: StoryText in _settings.radio_lines:
 		_expect(document.contains("| %s |\n" % line.text), "radio: %s" % line.text)
 	_expect(_settings.radio_lines.size() == 12, "12 lines on the radio")
+	for text: String in [_settings.answered, _settings.resume, _settings.thanks]:
+		_expect(document.contains("Text: **%s**" % text), "ending: %s" % text)
+	for number: int in [2, 3, 4]:
+		_expect(document.contains("*%s*" % (_settings.outpost_online % number)), "ending: outpost %d" % number)
+	for index: int in _settings.morning_lines.size():
+		_expect(document.contains("  %d. %s\n" % [index + 1, _settings.morning_lines[index]]), "morning: %s" % _settings.morning_lines[index])
+	_expect(_settings.morning_lines.size() == 5 and document.contains("only says \"%s\"" % _settings.objective_text), "5 mornings, and what the objectives say")
 	_expect(document.contains("\"%s\"" % _settings.note_message), "the message for notes")
 	_expect(_settings.opening.size() == 3 and _settings.logs.size() == 12 and _settings.entries.size() == 10, "3 lines, 12 logs and 10 entries")
 	var counts: Array[int] = [0, 0, 0]
@@ -257,6 +267,202 @@ func _test_radio_in_game() -> void:
 	DirAccess.remove_absolute(GameSettings.path)
 
 
+## Mornings, the tower and the last log, in both kinds of worlds.
+func _test_after_ending() -> void:
+	for world: WorldData in [WorldData.new(), GeneratedWorld.create(1), GeneratedWorld.create(2)]:
+		var simulation := Simulation.new(world)
+		var spoken: Array[String] = []
+		simulation.story.line_spoken.connect(func(text: String, _clarity: float) -> void: spoken.append(text))
+		_pass_morning(simulation)
+		_expect(spoken.is_empty(), "no line in the morning before the ending")
+		simulation.story.end()
+		for morning: int in 2:
+			_pass_morning(simulation)
+		_expect(spoken == _settings.morning_lines.slice(0, 2) and simulation.ruins.get_added() == null, "one on each morning after it: %s" % [spoken])
+		_pass_morning(simulation)
+		var tower: RuinData.Ruin = simulation.ruins.get_added()
+		_expect(tower != null, "a tower on the third morning")
+		var side: int = maxi(world.size.x, world.size.y)
+		_expect(tower.tile.distance_to(world.start_tile) >= side * 0.35, "at %s, %d tiles from the start" % [tower.tile, tower.tile.distance_to(world.start_tile)])
+		var is_free: bool = Grid.get_footprint_tiles(tower.get_footprint().grow(1)).all(func(tile: Vector2i) -> bool:
+			return world.has_tile(tile) and not simulation.gatherables.is_blocked(tile) and world.get_deposit_index(tile) < 0 and (simulation.ruins.get_at(tile) == null or tile == tower.tile))
+		_expect(is_free, "on free ground")
+		var count: int = simulation.ruins.get_all().size()
+		for morning: int in 4:
+			_pass_morning(simulation)
+		_expect(spoken == _settings.morning_lines and simulation.ruins.get_all().size() == count, "after five the radio is silent, and there is only one tower")
+		_expect(SaveManager.save_game(simulation, _save_path) == OK, "saved with an unsearched tower")
+		var loaded := Simulation.new(WorldData.new())
+		_expect(SaveManager.load_game(loaded, _save_path) == OK and _to_text(loaded) == _to_text(simulation) and loaded.ruins.get_added().tile == tower.tile, "and loaded")
+		# Walks there and searches it.
+		loaded.player_position = Vector2(tower.tile) + Vector2(0.5, 1.6)
+		loaded.is_gathering = true
+		loaded.survival.set_all(100)
+		for tick: int in 55:
+			loaded.tick()
+		var logs: Array[StoryText] = loaded.story.get_found_logs()
+		_expect(logs == [_settings.last_log] and loaded.story.get_found_notes().is_empty(), "it only holds the last log")
+		_expect(_get_entries(loaded).back() == "I left the gate open.", "and the survivor writes the last entry")
+		_expect(SaveManager.save_game(loaded, _save_path) == OK and SaveManager.load_game(simulation, _save_path) == OK, "saved over a running game")
+		_expect(_to_text(loaded) == _to_text(simulation) and simulation.ruins.get_added().is_searched, "with the tower searched")
+		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
+		var twice: Dictionary = saved.duplicate(true)
+		twice["ruins"].append(twice["ruins"].back())
+		_expect(not simulation.load_dictionary(twice), "two such towers are rejected")
+		var outside: Dictionary = saved.duplicate(true)
+		outside["ruins"].back()["x"] = 5000.0
+		_expect(not simulation.load_dictionary(outside), "and one outside the map")
+		SaveManager.save_game(Simulation.new(world), _save_path)
+		_expect(SaveManager.load_game(simulation, _save_path) == OK and simulation.ruins.get_added() == null and not simulation.story.is_over, "a new game has none")
+	DirAccess.remove_absolute(_save_path)
+
+
+func _pass_morning(simulation: Simulation) -> void:
+	var day: int = simulation.clock.get_day_ticks()
+	simulation.clock.ticks = (simulation.clock.ticks / day + 1) * day - 1
+	simulation.survival.set_all(100)
+	simulation.tick()
+
+
+func _test_ending() -> void:
+	GameSettings.set_story(false)
+	_main = MainMenu.create_game(WorldData.new())
+	root.add_child(_main)
+	var runner: SimulationRunner = _main.get_node("SimulationRunner")
+	_simulation = runner.simulation
+	_simulation.free_building = true
+	var ending: EndingScreen = _main.get_node("EndingScreen")
+	await _wait(3)
+	_simulation.exploration.reveal(Vector2i(70, 66), 20)
+	_place_near(_simulation, &"advanced_generator", Vector2i(70, 66)).input.add(&"coal", 50)
+	var beacon: MachineState = _place_near(_simulation, &"beacon", Vector2i(70, 70))
+	await _wait(12)
+	beacon.progress = beacon.duration - 2
+	await _wait(20)
+	_expect(ending.visible and paused and _simulation.story.is_over, "the Beacon starts the ending, also without the story")
+	var ticks: int = _simulation.clock.ticks
+	await _press(KEY_ESCAPE)
+	_expect(not ending.is_over() and not (_main.get_node("Interface/PauseMenu") as Control).visible, "a key in the first second does nothing")
+	var seen: Array[String] = []
+	var lights: Array[int] = [0]
+	var is_silent: bool = true
+	var machine_start: float = 0.0
+	var pictures: Dictionary[String, float] = {"ending_1": 6.5, "ending_2": 11.0, "ending_3": 18.0, "ending_4": 25.0, "ending_5": 31.0, "ending_6": 37.0}
+	while not ending.is_over() and ending._time < 100.0:
+		await process_frame
+		if ending._text.modulate.a == 1.0 and (seen.is_empty() or seen.back() != ending._text.text):
+			seen.append(ending._text.text)
+		if ending._view.lights != lights.back():
+			lights.append(ending._view.lights)
+		if machine_start == 0.0 and not ending._players.is_empty():
+			machine_start = ending._time
+			_expect(ending._players.size() == 4 and ending._players.all(func(player: AudioStreamPlayer) -> bool: return player.playing), "all %d machine sounds start at once" % ending._players.size())
+		is_silent = is_silent and (ending._time >= 27.0 or ending._players.is_empty())
+		for picture: String in pictures.keys():
+			if ending._time >= pictures[picture]:
+				pictures.erase(picture)
+				await _save_picture(picture)
+	_expect(is_silent and machine_start > 26.9, "silent until %.1f s" % machine_start)
+	_expect(seen.slice(0, 4) == ["Someone answered.", "Outpost 2. Online.", "Outpost 3. Online.", "Outpost 4. Online."], "first texts: %s" % [seen.slice(0, 5)])
+	_expect(seen.slice(-3) == ["Outpost 214. Online.", "Good morning. Production will resume.", "Thank you for your cooperation."], "last texts: %s" % [seen.slice(-3)])
+	var sorted: Array[int] = lights.duplicate()
+	sorted.sort()
+	_expect(lights.slice(0, 4) == [0, 1, 2, 3] and lights == sorted and lights.back() == 213, "one light, another, then many, up to %d" % lights.back())
+	_expect(ending._results.visible and ending._players.is_empty() and absf(ending._time - 40.0) < 0.1 and _simulation.clock.ticks == ticks, "results after %.1f s, while the game stood still" % ending._time)
+	var rows: Array[String] = []
+	for label: Label in ending._rows.get_children():
+		rows.append(label.text)
+	_expect(rows == ["Days survived", "1", "Playtime", "0 h 0 min", "Items made", "0", "Deaths", "0", "Logs found", "0 / 12", "Notes found", "0 / 15"], "results: %s" % [rows])
+	await _wait(2)
+	await _save_picture("ending_results")
+	await _press(KEY_M)
+	_expect(ending.visible and not (_main.get_node("Interface/MapScreen") as Control).visible, "other keys do nothing")
+	(ending.get_node("%KeepPlaying") as Button).pressed.emit()
+	await _wait(6)
+	_expect(not ending.visible and not paused and _simulation.clock.ticks > ticks, "Keep playing goes on")
+	var objectives: ObjectivePanel = _main.get_node("Interface/Hud/%ObjectivePanel")
+	_expect(objectives._title.text == "Continue." and not objectives._goals.visible and not objectives._hint.visible and not objectives._number.visible, "the objectives only say to continue")
+
+	# The old factories at night.
+	var workshop: RuinData.Ruin = _simulation.ruins.get_all()[0]
+	_expect(SmokeView.get_awake_ruins(_simulation).is_empty(), "by day the old factories sleep")
+	_simulation.exploration.reveal(workshop.tile, 12)
+	_simulation.clock.ticks = 4500
+	(_main.get_node("Entities/Player") as Player).move_to(Vector2(workshop.tile) + Vector2(1.0, 3.5))
+	await _wait(30)
+	_expect(SmokeView.get_awake_ruins(_simulation) == [workshop], "at night those that were found glow and smoke")
+	await _save_picture("old_factory")
+
+	GameSettings.set_story(true)
+	_simulation.survival.set_all(100)
+	for morning: int in 3:
+		_pass_morning(_simulation)
+	await _wait(3)
+	var tower: RuinData.Ruin = _simulation.ruins.get_added()
+	var ruins: RuinManager = _main.get_node("RuinManager")
+	_expect(ruins._views.has(tower) and not ruins._views[tower].visible, "the tower stands in the dark")
+	await _press(KEY_M)
+	var view: MapView = (_main.get_node("Interface/MapScreen") as MapScreen)._view
+	var spot: MapView.Spot = view.get_spot_at(view.grid_to_view(Vector2(tower.tile) + Vector2(0.5, 0.5)))
+	_expect(spot != null and spot.kind == MapMarker.Kind.UNKNOWN and spot.name == "Unknown", "an unknown marker on the map")
+	await _save_picture("unknown")
+	GameSettings.set_story(false)
+	_expect(view.get_spot_at(view.grid_to_view(Vector2(tower.tile) + Vector2(0.5, 0.5))) == null, "but not without the story")
+	GameSettings.set_story(true)
+	await _press(KEY_M)
+	_simulation._on_ruin_searched(tower)
+	await _wait(3)
+	var panel: LogPanel = _main.get_node("Interface/LogPanel")
+	_expect(panel.visible and panel._title.title == "Fresh ink", "the tower gives the last log")
+	_expect(view._get_spots().all(func(shown: MapView.Spot) -> bool: return shown.kind != MapMarker.Kind.UNKNOWN), "and the marker is gone")
+	await _save_picture("last_log")
+
+	runner.allows_testing = false
+	await _press(KEY_F4)
+	_expect(not ending.visible, "F4 does nothing in a release build")
+	runner.allows_testing = true
+	await _press(KEY_F4)
+	_expect(ending.visible, "F4 plays the ending")
+	await _wait(70)
+	await _press(KEY_SPACE)
+	_expect(ending.is_over() and ending._results.visible, "any key skips to the results")
+	await _press(KEY_ESCAPE)
+	_expect(not ending.visible and not paused and not (_main.get_node("Interface/PauseMenu") as Control).visible, "Esc goes on playing")
+	await _press(KEY_F4)
+	(ending.get_node("%MainMenu") as Button).pressed.emit()
+	await _wait(3)
+	_expect(not paused and current_scene is MainMenu, "Main menu opens it")
+	current_scene.free()
+
+
+## Finished before there was a story.
+func _test_finished_save() -> void:
+	_main = MainMenu.create_game(WorldData.new())
+	root.add_child(_main)
+	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
+	var journal: JournalScreen = _main.get_node("Interface/JournalScreen")
+	var ending: EndingScreen = _main.get_node("EndingScreen")
+	await _press(KEY_J)
+	_expect(journal.visible and not journal._ending_button.visible, "a game that isn't finished can't watch the ending")
+	await _press(KEY_J)
+	_expect((_main.get_node("BuildingManager") as BuildingManager).load_game("res://tests/data/save_v20.json") == OK, "the finished save loads")
+	await _wait(5)
+	_expect(not ending.visible and not _simulation.story.is_over and not (_main.get_node("Interface/BuildBar") as BuildBar)._story_line.visible, "nothing plays by itself")
+	await _press(KEY_J)
+	_expect(journal._ending_button.visible, "its journal offers the ending")
+	await _save_picture("journal_finished")
+	journal._ending_button.pressed.emit()
+	await _wait(3)
+	_expect(ending.visible and not journal.visible and _simulation.story.is_over, "which then plays")
+	await _wait(70)
+	await _press(KEY_SPACE)
+	_expect((ending._rows.get_child(7) as Label).text == "1", "it knows of the last death")
+	await _press(KEY_ESCAPE)
+	_expect(not paused, "and the game goes on")
+	_main.free()
+	DirAccess.remove_absolute(GameSettings.path)
+
+
 func _test_saves() -> void:
 	for world: WorldData in [GeneratedWorld.create(3), WorldData.new()]:
 		var simulation := Simulation.new(world)
@@ -276,6 +482,8 @@ func _test_saves() -> void:
 		"a number": func(contents: Dictionary) -> void: contents["story"] = 3.0,
 		"no logs": func(contents: Dictionary) -> void: contents["story"].erase("found"),
 		"a number as a log": func(contents: Dictionary) -> void: contents["story"]["found"] = [1.0],
+		"a number as the end": func(contents: Dictionary) -> void: contents["story"]["is_over"] = 1.0,
+		"half a morning": func(contents: Dictionary) -> void: contents["story"]["mornings"] = 0.5,
 		"no events": func(contents: Dictionary) -> void: contents["story"]["events"] = "none",
 	}
 	var running := Simulation.new(WorldData.new())
@@ -287,6 +495,10 @@ func _test_saves() -> void:
 		_expect(not running.load_dictionary(contents) and _to_text(running) == before, "rejects %s and changes nothing" % damage)
 	saved["story"]["found"].append("log_of_a_later_version")
 	_expect(running.load_dictionary(saved), "but not a log it doesn't know")
+	saved["story"].erase("is_over")
+	saved["story"].erase("mornings")
+	running.story.end()
+	_expect(running.load_dictionary(saved) and not running.story.is_over and running.story.mornings == 0, "nor one from before there was an ending")
 	DirAccess.remove_absolute(_save_path)
 
 

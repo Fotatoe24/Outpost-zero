@@ -25,7 +25,7 @@ func _ready() -> void:
 	(%Save as Button).pressed.connect(_slots.open.bind(true))
 	(%Load as Button).pressed.connect(_slots.open.bind(false))
 	(%Settings as Button).pressed.connect(_settings.open)
-	(%MainMenu as Button).pressed.connect(_leave)
+	(%MainMenu as Button).pressed.connect(leave)
 	_slots.slot_chosen.connect(_on_slot_chosen)
 	_slots.closed.connect(_on_slots_closed)
 	hide()
@@ -99,11 +99,13 @@ func _on_slots_closed() -> void:
 		resume()
 
 
-func _leave() -> void:
+## Saves and opens the main menu.
+func leave() -> void:
 	var error: Error = autosaver.save()
 	if error == OK:
 		_open_main_menu()
 	else:
+		pause()
 		_confirm.ask("The autosave failed: %s.\nLeave anyway?" % error_string(error), "Leave", _open_main_menu)
 
 

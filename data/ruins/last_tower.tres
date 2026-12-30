@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RuinDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ruin_tower.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
+id = &"last_tower"
+display_name = "Signal tower"
+kind = 2
+footprint = Vector2i(1, 1)
+reveal_radius = 25
+sprite = ExtResource("2")

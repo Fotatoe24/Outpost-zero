@@ -5,6 +5,7 @@ extends PanelContainer
 const MESSAGE_SECONDS := 3.0
 
 var _progress: ObjectiveProgress
+var _story: Story
 var _overview: FactoryOverview
 var _is_open: bool = true
 ## Titles of completed objectives still to be announced, the first one now.
@@ -21,8 +22,9 @@ var _goal_rows: Array[GoalRow] = []
 
 
 ## The overview uses the same space, so this hides while it is open.
-func setup(progress: ObjectiveProgress, overview: FactoryOverview) -> void:
+func setup(progress: ObjectiveProgress, story: Story, overview: FactoryOverview) -> void:
 	_progress = progress
+	_story = story
 	_overview = overview
 	_progress.completed.connect(_on_completed)
 	_progress.replaced.connect(_on_replaced)
@@ -51,15 +53,16 @@ func _update_visibility() -> void:
 func _refresh() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
 	var current: ObjectiveDefinition = _progress.get_current()
-	var is_message: bool = not _messages.is_empty()
-	_title.modulate = UiColors.GREEN if is_message or current == null else Color.WHITE
-	_goals.visible = not is_message and current != null
+	var is_message: bool = not _story.is_over and not _messages.is_empty()
+	var is_finished: bool = _story.is_over or current == null
+	_title.modulate = UiColors.GREEN if is_message else Color.WHITE
+	_goals.visible = not is_message and not is_finished
 	_hint.visible = _goals.visible
 	_number.visible = _goals.visible
 	if is_message:
 		_title.text = "Done: %s" % _messages[0]
-	elif current == null:
-		_title.text = "Help is on the way"
+	elif is_finished:
+		_title.text = _story.settings.objective_text
 	else:
 		_number.text = "OBJECTIVE %d / %d" % [all.find(current) + 1, all.size()]
 		_title.text = current.title

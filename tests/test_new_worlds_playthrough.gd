@@ -227,6 +227,7 @@ func _call_for_help() -> void:
 		if _machine(generator).input.get_total() < 12:
 			await _refuel(generator, 40)
 		await _wait(1)
+	await _skip_ending()
 	await _press(KEY_T)
 
 

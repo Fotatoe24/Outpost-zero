@@ -61,6 +61,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeadingLabel"
 
+[node name="WatchEnding" type="Button" parent="Panel/Window/Margin/Layout/Top"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(160, 32)
+layout_mode = 2
+focus_mode = 0
+text = "Watch the ending"
+
 [node name="Scroll" type="ScrollContainer" parent="Panel/Window/Margin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(624, 440)

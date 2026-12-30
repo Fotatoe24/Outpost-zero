@@ -121,7 +121,7 @@ func _run() -> void:
 	await _press(KEY_O)
 	await _wait(400)
 	var panel: ObjectivePanel = _main.get_node("Interface/Hud/%ObjectivePanel")
-	_expect(panel.visible and panel._title.text == "Help is on the way", "the panel says help is on the way")
+	_expect(panel.visible and panel._title.text == "Continue.", "the panel says to continue")
 	var before: Vector2 = _player.global_position
 	_set_key(KEY_D, true)
 	await _wait(20)
@@ -176,11 +176,9 @@ func _run_beacon() -> void:
 	await _walk_to(BESIDE_SHELTER)
 	await _press(KEY_T)
 	await _wait_until_done(32)
+	_expect((_main.get_node("EndingScreen") as EndingScreen).visible, "the ending plays, also without the story")
+	await _skip_ending()
 	await _press(KEY_T)
-	var ending: EndingPanel = _main.get_node("Interface/EndingPanel")
-	_expect(ending.visible, "a message says that help is on the way: %s" % ending._time.text)
-	await _press(KEY_ESCAPE)
-	_expect(not ending.visible and not paused, "Esc closes it, and the game goes on")
 
 
 func _check(count: int) -> void:

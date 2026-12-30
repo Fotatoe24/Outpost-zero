@@ -2,6 +2,7 @@ class_name GlowView
 extends Node2D
 ## A soft glow around working machines at night. Drawn as a picture that brightens
 ## what is below, because only a few real lights can shine on the same ground.
+## After the ending, the old factories glow, too.
 
 const STRENGTH := 0.24
 
@@ -37,6 +38,12 @@ func get_glowing() -> Array[MachineState]:
 func _draw() -> void:
 	var color := Color(Building.LIGHT_COLOR, STRENGTH * runner.simulation.clock.get_darkness())
 	for machine: MachineState in get_glowing():
-		var size := Vector2(Grid.TILE_SIZE) * machine.definition.glow_radius * 2.0
-		var center: Vector2 = Grid.get_footprint_center(machine.building.get_footprint())
-		draw_texture_rect(Building.get_light_texture(), Rect2(center - size / 2.0, size), false, color)
+		_draw_glow(machine.building.get_footprint(), machine.definition.glow_radius, color)
+	for ruin: RuinData.Ruin in SmokeView.get_awake_ruins(runner.simulation):
+		_draw_glow(ruin.get_footprint(), ruin.definition.glow_radius, color)
+
+
+func _draw_glow(footprint: Rect2i, radius: float, color: Color) -> void:
+	var size := Vector2(Grid.TILE_SIZE) * radius * 2.0
+	var center: Vector2 = Grid.get_footprint_center(footprint)
+	draw_texture_rect(Building.get_light_texture(), Rect2(center - size / 2.0, size), false, color)

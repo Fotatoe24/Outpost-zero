@@ -33,6 +33,7 @@ const TESTING_CONTROLS: Array[Array] = [
 	["T", "Switch 10x speed on or off"],
 	["F2", "Switch free building on or off"],
 	["F3", "Find the next log"],
+	["F4", "Play the ending"],
 ]
 
 @export var runner: SimulationRunner

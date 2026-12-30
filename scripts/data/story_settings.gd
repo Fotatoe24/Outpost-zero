@@ -38,3 +38,41 @@ extends Resource
 ## share of that.
 @export var static_volume_db: float = -14.0
 @export var least_static: float = 0.15
+
+@export_group("Ending")
+## The texts, in order. Times are seconds since the ending began.
+@export var answered: String
+## With %d for the number.
+@export var outpost_online: String
+@export var resume: String
+@export var thanks: String
+@export var first_outpost: int = 2
+@export var last_outpost: int = 214
+## How many outposts are named one by one before the number races up.
+@export var outposts_named: int = 3
+@export var lights_before_names: int = 40
+## Until it is night.
+@export var night_seconds: float = 4.0
+@export var answered_at: float = 4.0
+@export var lights_at: float = 8.5
+@export var outposts_at: float = 16.0
+@export var outpost_seconds: float = 1.8
+@export var race_seconds: float = 4.5
+@export var machines_at: float = 27.0
+@export var resume_at: float = 28.5
+@export var black_at: float = 33.5
+@export var thanks_at: float = 34.5
+@export var results_at: float = 40.0
+
+@export_group("After the ending")
+## On the radio, one each morning.
+@export var morning_lines: Array[String] = []
+## All the objectives panel says.
+@export var objective_text: String
+## Stands somewhere from this morning on, and holds the last log.
+@export var last_tower: RuinDefinition
+@export var last_tower_morning: int = 3
+## At least this far from the start, as a share of the map's side, and this many
+## tiles from the player.
+@export var last_tower_distance: float = 0.35
+@export var last_tower_player_distance: float = 30.0

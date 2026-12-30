@@ -493,7 +493,7 @@ func _test_interface() -> void:
 		for goal: ObjectiveGoal in objective.goals:
 			simulation.progress.add(goal.counter, goal.amount)
 	await _wait(28 * 185)
-	_expect(panel._title.text == "Help is on the way", "after the last one")
+	_expect(panel._title.text == "Continue.", "after the last one")
 	_write(JSON.parse_string(_to_text(_create())).merged({"version": 9.0}))
 	(main.get_node("BuildingManager") as BuildingManager).load_game(SAVE_PATH)
 	await _wait(2)

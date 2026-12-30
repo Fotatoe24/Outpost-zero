@@ -103,13 +103,17 @@ func _check_size(size: Vector2i) -> void:
 	var controls: ControlsPanel = _main.get_node("Interface/ControlsPanel")
 	await _check_research(size)
 	await _check_map(size)
-	var ending: EndingPanel = _main.get_node("Interface/EndingPanel")
+	var ending: EndingScreen = _main.get_node("EndingScreen")
 	_simulation.help_called.emit()
 	await _wait(3)
-	var message: Control = ending.get_node("Panel")
-	_expect(ending.visible and root.get_visible_rect().encloses(message.get_global_rect()), "%s: the last message fits" % size)
+	ending._time = ending._settings.results_at
+	ending._refresh()
+	await _wait(3)
+	var message: Control = ending._results
+	_expect(ending.visible and root.get_visible_rect().encloses(message.get_global_rect()), "%s: the results of the ending fit" % size)
 	await _save_screenshot("%d_ending" % size.x)
-	ending.hide()
+	ending._close()
+	_simulation.story.is_over = false
 	controls.show()
 	await _wait(3)
 	var list: Rect2 = (controls.get_node("Panel") as Control).get_global_rect()

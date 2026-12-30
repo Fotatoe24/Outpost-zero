@@ -24,6 +24,10 @@ const BEACON_POWERED := &"beacon_powered"
 const VISITED_PREFIX := "visited_"
 
 var settings: StorySettings = load("res://data/story.tres")
+## Whether the ending was played.
+var is_over: bool = false
+## Since the ending.
+var mornings: int = 0
 
 ## IDs of the logs and notes found, in that order.
 var _found: Dictionary[StringName, bool] = {}
@@ -71,6 +75,19 @@ func get_known_events() -> Array[StringName]:
 	return _known_events.keys()
 
 
+## The player sees the ending. What comes after it only begins once.
+func end() -> void:
+	is_over = true
+
+
+## Call every morning. The radio says one more thing on each after the ending.
+func pass_morning() -> void:
+	if is_over:
+		mornings += 1
+		if mornings <= settings.morning_lines.size():
+			line_spoken.emit(settings.morning_lines[mornings - 1], 1.0)
+
+
 func is_found(text: StoryText) -> bool:
 	return _found.has(text.id)
 
@@ -84,6 +101,16 @@ func get_found_logs() -> Array[StoryText]:
 
 func get_found_notes() -> Array[StoryText]:
 	return settings.notes.filter(is_found)
+
+
+## Such as "3 / 12". The last log only counts once it is found.
+func describe_logs() -> String:
+	var count: int = get_found_logs().size()
+	return "%d / %d" % [count, settings.logs.size() + int(is_found(settings.last_log))]
+
+
+func describe_notes() -> String:
+	return "%d / %d" % [get_found_notes().size(), settings.notes.size()]
 
 
 ## Everything one author wrote that the player has: logs, then notes, and what the
@@ -136,10 +163,12 @@ func find_last_log() -> void:
 func copy_from(other: Story) -> void:
 	_found = other._found.duplicate()
 	_events = other._events.duplicate()
+	is_over = other.is_over
+	mornings = other.mornings
 
 
 func to_dictionary() -> Dictionary:
-	return {"found": _to_names(_found), "events": _to_names(_events)}
+	return {"found": _to_names(_found), "events": _to_names(_events), "is_over": is_over, "mornings": mornings}
 
 
 ## Returns false if the saved values are invalid. Unknown names are left out, so
@@ -147,6 +176,13 @@ func to_dictionary() -> Dictionary:
 func read(saved: Variant) -> bool:
 	if not saved is Dictionary:
 		return false
+	# The first saves with a story didn't have these two yet.
+	var was_over: Variant = saved.get("is_over", false)
+	var passed: Variant = saved.get("mornings", 0.0)
+	if not was_over is bool or not JsonValues.is_whole_number(passed) or passed < 0:
+		return false
+	is_over = was_over
+	mornings = int(passed)
 	var known_texts: Dictionary[StringName, bool] = {settings.last_log.id: true}
 	for text: StoryText in settings.logs + settings.notes:
 		known_texts[text.id] = true

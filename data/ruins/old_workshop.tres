@@ -16,3 +16,5 @@ items = Dictionary[StringName, int]({
 &"iron_ingot": 8
 })
 sprite = ExtResource("2")
+smoke_points = Array[Vector2]([Vector2(64, 18)])
+glow_radius = 3.0

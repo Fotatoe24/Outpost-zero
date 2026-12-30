@@ -3,6 +3,7 @@
 2D isometric industrial automation and survival game. Single-player, Windows PC.
 
 - Game design: `docs/Outpost_Zero_GDD.md`
+- Story, with every text: `docs/STORY.md`
 - Tech stack and architecture: `docs/Outpost_Zero_Tech_Stack.md`
 
 ## Project rules
@@ -23,7 +24,7 @@
 
 ## Current state
 
-The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound, the interface in the style of `docs/ui_mockup.png`, exploration, copper, steel and circuits, and the late game: the Advanced Generator, fast conveyors and the Beacon.
+The factory prototype (tech stack document, section 7) and MVP steps 1 (gathering, building costs, Workbench), 2 (objectives, clearer UI), 3 (day and night, basic survival), 4 (automated food and water), 5 (Woodcutter, Fuel, upgrades, machine settings) and 6 (research, all three tiers) are complete, and so are the menus, autosave and sound, the interface in the style of `docs/ui_mockup.png`, exploration, copper, steel and circuits, and the late game: the Advanced Generator, fast conveyors and the Beacon, and the story.
 
 - **World:** new games are 512x512 tiles, made from a seed that New Game shows and lets the player type. Every seed gives other regions, patches, ruins and plants. The start is always dirt with iron, coal, trees, rocks, scrap and berries nearby, and copper in a forest within 60 tiles. Farther out, patches get bigger and more often rich. At least 8 are copper, 4 of them large, more than 150 tiles away and in different directions, in forests or else in dirt. Patches of the same ore are at least 12 tiles apart. About 40 ruins, more than twice as dense in the ash. All numbers are in `data/world.tres`. 32x32 chunks, loaded around the player and the camera.
 - **Older world:** games from before that keep theirs, 128x128 tiles and the same for all. The tests use it, too, because `main.tscn` started directly does. One iron and one coal patch at the start, 3 more of each farther away, and a rich one of each deep in the ash. 3 copper patches in the forest, 46 tiles or more from the start.
@@ -51,7 +52,7 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Production:** drills mine the deposit they stand on, generators burn coal or Fuel, coal first. Recipes are in `data/recipes`.
 - **Power:** running generators with overlapping ranges form one network. In a shortage, high priority is served first, then the oldest buildings (lowest IDs). Water Purifiers and Beacons start on High.
 - **Advanced Generator:** 300 kW within 8 tiles, and burns 4 coal or Fuel per minute, twice as much as a generator.
-- **Beacon:** 200 kW, only one. Once it has run for 10 minutes without a break, someone answers and a message ends the story, but the game goes on. Any stop, also a tick without power, starts it over. Loading a save doesn't. After that it needs no power.
+- **Beacon:** 200 kW, only one. Once it has run for 10 minutes without a break, someone answers and the ending plays, but the game goes on. Any stop, also a tick without power, starts it over. Loading a save doesn't. After that it needs no power.
 - **Power poles:** link everything within 8 tiles into one network and power machines within 3. They work without fuel, but need a source somewhere.
 - **Solar panels and batteries:** have no range, so they must stand in a generator's range or within 8 tiles of a pole. Panels give 25 kW by day and are used before fuel. Batteries give 20 kW for 3 minutes, only when the rest isn't enough. They charge from what running generators and panels have to spare, never start a generator, and after running empty wait for 10% charge.
 - **Conveyors:** 1 tile per second, 2 items per tile, with corners, side joins and queues. Machines only load belts that point directly away from them.
@@ -60,6 +61,10 @@ The factory prototype (tech stack document, section 7) and MVP steps 1 (gatherin
 - **Storage:** holds 100 items, a Warehouse 500.
 - **Player:** eight-direction movement, unlimited inventory, starts with nothing, uses buildings within 3 tiles and gathers within 1 (`data/player.tres`).
 - **Objectives:** 32 steps in `data/objectives`, from gathering wood to a full day without eating or drinking by hand then Autonomous Industry, and last the Beacon. That day is any 10 minutes in a row, and shelters must supply both food and water in it. Saves refer to them by ID, so their order can change. Everything counts from the start of the game and in any order, and completed ones stay completed.
+- **Story:** all texts are in `data/story.tres`, exactly as in `docs/STORY.md`. A new game opens with black screens that any key skips. Ruins give the 12 main logs in order, in a panel that doesn't pause the game, and found notes. Older worlds have few ruins, so each gives 2 logs there. The survivor writes entries at milestones. J opens the journal with everything found, sorted by who wrote it. In older saves, searched ruins count, and there is no opening.
+- **Radio:** lines at milestones, above the messages for 6 seconds, one at a time, with static made in code. They wait for warnings about health.
+- **Ending:** 40 seconds with the game paused, then the results. Any key skips to them. Finished games can watch it from the journal. After it, the objectives only say "Continue.", factory ruins that were found glow and smoke at night, and the radio speaks on five mornings. On the third, a tower appears far from the start, with an unknown marker on the map and the last log in it.
+- **Story setting:** off means no opening, log panels, radio or unknown marker. The journal still collects everything, and the ending always plays.
 - **Menus:** the game starts in the main menu. Esc closes what is open, and otherwise pauses. 3 save slots, and an autosave every 5 minutes, when the window closes and when leaving to the main menu (`data/saves.tres`). New Game asks for the seed and whether there is weather. Overwriting a slot, loading over a running game and replacing the autosave with a new game are confirmed first.
 - **Interface:** item slots at the top left, tabs with building slots at the bottom, and a tooltip with the cost as have / need. Warnings and messages are on dark panels with an icon right above the tabs, and those about health have a red border. A machine's window shows its picture, status, reason and tip, input > progress > output, bars for its rates, and Take all, Fill and Settings. Storage shows its own items and the player's. Take all takes the products, or everything if the building makes nothing.
 - **Sound:** effects are in `data/sounds`, named after their file in `assets/audio`. Machines with a `loop_sound` are heard while they work, the nearest 4 at once. Day and night ambience blend with the light (`data/audio.tres`). Volumes and fullscreen are kept in `user://settings.cfg`.
@@ -92,8 +97,10 @@ Not built yet: everything else in the design document.
 | Y | Research |
 | M | Map. Drag to move it, zoom with the wheel, click a shelter to travel there or a marker to change it, right click to place a marker |
 | T | Toggle 10x speed, for testing (debug builds only) |
+| J | Journal |
 | O | Hide or show the objectives |
 | F1 | List of all controls |
+| F3 / F4 | Find the next log / play the ending with all that follows it, for testing (debug builds only) |
 | F2 | Toggle free building, for testing (debug builds only). Also ignores research locks, and research needs no items |
 | F6 / F9 | Open the list of saves to save / load |
 
@@ -110,7 +117,7 @@ Not built yet: everything else in the design document.
 - Machines with `other_recipes` count cycles per recipe. `MachineState.recipe` is the one in use. Change it through `Simulation.set_recipe()`, which returns the inputs.
 - `SplitterState` holds the items of a splitter, and `BeltSystem` moves them. Every item is moved by one append and one removal in the same step.
 - `SplitterState.resting` holds how long a splitter waits before the next item from or to each belt (`splitter_seconds`). Items from machines and splitters enter a belt at `BeltState.get_entry_position()`, which keeps fast ones full.
-- `BuildingDefinition.is_beacon` makes a machine start over when it stops, and rest once its recipe is done (`MachineState.has_called`). `Simulation.help_called` opens the `EndingPanel`.
+- `BuildingDefinition.is_beacon` makes a machine start over when it stops, and rest once its recipe is done (`MachineState.has_called`). `Simulation.help_called` starts the `EndingScreen`.
 - `PowerSolver` finds the networks and decides which sources run. Ask `are_joined()` whether two power buildings share one.
 - Load research before machines, because their speed depends on it. A Research Station's progress always comes from the research.
 - `MainMenu` loads a save into the game scene before showing it, and turns on the `Autosaver`. Started directly, `main.tscn` never autosaves, so tests can't touch the player's saves. Tests that save must set `SaveSlots.folder` and `GameSettings.path`.
@@ -143,6 +150,9 @@ Not built yet: everything else in the design document.
 - `DepositDefinition.drill_speed` makes a patch rich, and `counts_as` names the objective counters for buildings on it. New deposits go at the end of `DepositCatalog`.
 - `TechnologyDefinition.requires` is drawn as lines, except for cards that cover several columns. Their `effect` says what they need. The tree scrolls.
 - `Simulation.start_travel()` starts a trip, and `get_travel_problem()` says why there can't be one. The player stays at the first shelter until the last tick, so a game saved on the way goes on there. `TravelFade` holds the `SimulationRunner` until the screen is black, and keeps all input from the game.
+- `Story` holds the logs and notes found, what has happened, and the mornings since the ending. Tell it with `story.happen(event)`, or `recall()` for older saves, which announces nothing. Events are the counters of `ObjectiveProgress` and the constants of `Story`. It emits `log_found`, `note_found` and `line_spoken`, which `LogPanel` and `StoryLine` show. Texts are `StoryText`s and times are in `StorySettings`.
+- `EndingScreen` shows everything from its `_time` alone, and pauses the tree, which stops all sound. Its own machine sounds only play from `machines_at` to `black_at`.
+- The tower after the ending is `data/ruins/last_tower.tres`, not in `RuinCatalog`. `RuinData.add()` adds it, `get_added()` returns it, and it is always the last ruin.
 - `MapMarkers` holds the markers. `MapView` finds the `Spot` under the mouse, and only moves where it gets the mouse, so not on the minimap.
 - While a `LineEdit` has the focus, the `Player` doesn't walk or gather, because it asks for held keys directly.
 - `FogView` darkens the ground below everything that stands on it. Views on unexplored tiles must hide themselves.
@@ -190,6 +200,7 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_effects.gd` checks smoke, glow, texts and shaking, and that the simulation is the same without them
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player.gd` plays five days carefully and one carelessly
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_careful_player_weather.gd` plays nine days with every weather like a careful player, whose health must stay above 40
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_story.gd` checks every text against `docs/STORY.md`, logs, notes, entries, the journal, the opening, the radio, the ending and what follows it, the setting, and saves. In a window, a folder after `--` gets pictures
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_weather.gd` checks when weather comes, warnings, every effect, saves, and that a prepared factory never stops in a dust storm. In a window, a folder after `--` gets pictures
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_quality_of_life.gd` checks picking, undo (every item counted in 3000 random steps), copying settings, the production log and its graphs
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_ui.gd` checks the build bar's keys and tooltip, F and G, every way to move items in a machine's window, tips, and the theme's margins and fonts
@@ -201,8 +212,8 @@ Not a test: `godot --path . -s res://tests/benchmark.gd` measures the frame rate
 
 ## Saves
 
-- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 20 (`SaveManager.VERSION`).
-- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position. 13: ruins and explored tiles. In older saves, everything near buildings counts as explored, and ruins with a building in the way stand on the nearest free place. 14: which gatherables a game doesn't have. Older saves keep theirs, and get those of the regions where nothing is in the way. 15: how long splitters wait, and the Beacon. 16: what was made in the last 10 minutes. 17: the size and seed of the world, explored tiles per visited chunk, and only gatherables that differ from a new game. Older saves get 128x128 and seed 68. 18: which generator made the world, and in generated ones only the searched ruins. Older saves keep the older world. 19: the markers on the map. 20: the weather. Older saves have none.
+- Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 21 (`SaveManager.VERSION`).
+- 1: buildings. 2: machine contents and player inventory. 3: items on belts. 4: production history. 5: gatherables that aren't full, and which buildings were free. 6: objective progress, items the player has had, and which machine inputs came by conveyor. 7: time of day, needs, and whether the player has survived the night so far. 8: shelter supplies, and the time without eating or drinking by hand. 9: upgrades, machine settings and chosen recipes. 10: research. In older saves, everything in use or ever used counts as researched. 11: splitters and battery charge. 12: playtime and the player's position. 13: ruins and explored tiles. In older saves, everything near buildings counts as explored, and ruins with a building in the way stand on the nearest free place. 14: which gatherables a game doesn't have. Older saves keep theirs, and get those of the regions where nothing is in the way. 15: how long splitters wait, and the Beacon. 16: what was made in the last 10 minutes. 17: the size and seed of the world, explored tiles per visited chunk, and only gatherables that differ from a new game. Older saves get 128x128 and seed 68. 18: which generator made the world, and in generated ones only the searched ruins. Older saves keep the older world. 19: the markers on the map. 20: the weather. Older saves have none. 21: the story. In older saves, searched ruins and what has clearly happened count.
 - `buildings.json`, from before there were slots, is moved into slot 1 once, and a copy stays as `buildings_imported.json`.
 - Older versions must always load. When the format changes, raise the version and convert old saves in `SaveManager._upgrade`.
 - Invalid saves are rejected without changing the running game.

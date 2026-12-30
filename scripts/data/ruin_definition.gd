@@ -18,3 +18,9 @@ enum Kind { TRUCK, FACTORY, TOWER }
 ## Tiles around it that become explored.
 @export var reveal_radius: int = 0
 @export var sprite: Texture2D
+
+@export_group("After the ending")
+## Where smoke comes from at night, in pixels of the sprite.
+@export var smoke_points: Array[Vector2] = []
+## Of the glow at night, in tiles. 0 for none.
+@export var glow_radius: float = 0.0

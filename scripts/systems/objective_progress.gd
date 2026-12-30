@@ -18,7 +18,9 @@ const CALLED_FOR_HELP := &"called_for_help"
 ## What items delivered to any kind of generator are counted for.
 const GENERATOR := &"generator"
 const SHELTER := &"shelter"
+const DIED := &"died"
 const SEARCHED_RUIN := &"searched_ruin"
+const MADE_PREFIX := "made_"
 const CONVEYED_PREFIX := "conveyed_"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
@@ -45,7 +47,7 @@ static func get_gathered_key(item_id: StringName) -> StringName:
 
 
 static func get_made_key(item_id: StringName) -> StringName:
-	return StringName("made_%s" % item_id)
+	return StringName(MADE_PREFIX + item_id)
 
 
 ## For products of which every ingredient came by conveyor.
@@ -116,6 +118,19 @@ func is_done(objective: ObjectiveDefinition) -> bool:
 ## Whether a counter has ever counted anything.
 func has_counted(counter: StringName) -> bool:
 	return _counts.get(counter, 0) > 0
+
+
+func get_count(counter: StringName) -> int:
+	return _counts.get(counter, 0)
+
+
+## Items of every kind that machines have made.
+func get_total_made() -> int:
+	var total: int = 0
+	for counter: StringName in _counts:
+		if counter.begins_with(MADE_PREFIX):
+			total += _counts[counter]
+	return total
 
 
 ## Whether any item was ever delivered by conveyor.

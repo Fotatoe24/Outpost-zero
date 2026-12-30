@@ -280,6 +280,7 @@ func _call_for_help() -> void:
 		if _machine(ADVANCED_GENERATOR).input.get_total() < 10:
 			await _refuel(ADVANCED_GENERATOR, 40)
 		await _wait(1)
+	await _skip_ending()
 	await _press(KEY_T)
 	_end_task()
 

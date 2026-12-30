@@ -2,7 +2,7 @@ class_name MapMarker
 extends Control
 ## One of the signs on the map, for its legend. Also draws them on the map.
 
-enum Kind { PLAYER, BUILDING, PATCH, RICH_PATCH, RUIN, SEARCHED_RUIN, SHELTER, MARKER, DEATH }
+enum Kind { PLAYER, BUILDING, PATCH, RICH_PATCH, RUIN, SEARCHED_RUIN, SHELTER, MARKER, DEATH, UNKNOWN }
 
 const SIDE := 20.0
 const RUIN_ICON: Texture2D = preload("res://assets/sprites/icon_ruin.png")
@@ -50,6 +50,13 @@ static func draw_on(canvas: CanvasItem, kind: Kind, center: Vector2, side: float
 				center + Vector2(half * 0.6, -half * 1.6), center + Vector2(half * 0.6, -half * 0.8),
 			])
 			_draw_sign(canvas, flag, UiColors.ORANGE)
+		Kind.UNKNOWN:
+			_draw_badge(canvas, center, side, UiColors.RED, null)
+			var font: Font = ThemeDB.get_project_theme().default_font
+			var font_size := int(side * 0.75)
+			var width: float = font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+			var place := Vector2(-width, font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0
+			canvas.draw_string(font, (center + place).round(), "?", HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, UiColors.TEXT)
 		Kind.DEATH:
 			for direction: Vector2 in [Vector2(1.0, 1.0), Vector2(1.0, -1.0)]:
 				canvas.draw_line(center - direction * half * 0.6, center + direction * half * 0.6, BACK_COLOR, half * 0.7)

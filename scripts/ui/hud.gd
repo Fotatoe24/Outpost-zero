@@ -21,7 +21,7 @@ func _ready() -> void:
 	runner.simulation.player_inventory.changed.connect(_update_items)
 	runner.speed_changed.connect(_update_speed)
 	runner.free_building_changed.connect(_free_building.set_visible)
-	(%ObjectivePanel as ObjectivePanel).setup(runner.simulation.progress, overview)
+	(%ObjectivePanel as ObjectivePanel).setup(runner.simulation.progress, runner.simulation.story, overview)
 	_update_items()
 	_update_speed(runner.speed)
 

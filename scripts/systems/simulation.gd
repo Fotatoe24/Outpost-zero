@@ -29,6 +29,8 @@ enum TravelProblem { NONE, NO_SHELTER, ALREADY_THERE, NIGHT, TOO_FAR_TODAY }
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
 const PLAYER_RADIUS := 0.3
+## Places tried for the tower that appears after the ending.
+const LAST_TOWER_ATTEMPTS := 2000
 
 var world_data: WorldData
 var buildings := BuildingData.new()
@@ -581,7 +583,7 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	if not gatherables.read(saved.get("gatherables")) or not buildings.load_dictionary(saved):
 		return false
-	if not ruins.read(saved.get("ruins"), world_data, buildings) or not saved.has("explored"):
+	if not ruins.read(saved.get("ruins"), world_data, buildings, story.settings.last_tower) or not saved.has("explored"):
 		return false
 	if is_older and saved["missing_gatherables"] == null:
 		_leave_out_new_gatherables()
@@ -762,6 +764,31 @@ func _estimate_story() -> void:
 				story.recall(Story.TOWER_SEARCHED)
 	if progress.has_counted(ObjectiveProgress.CALLED_FOR_HELP):
 		story.recall(Story.BEACON_POWERED)
+	# They weren't counted, but the last one left a marker.
+	if not progress.has_counted(ObjectiveProgress.DIED) and markers.get_all().size() > markers.get_count():
+		progress.add(ObjectiveProgress.DIED)
+
+
+## On free ground far from the start, where the player can't see it appear. If no
+## place is found, the next morning tries again.
+func _add_last_tower() -> void:
+	var settings: StorySettings = story.settings
+	var random := RandomNumberGenerator.new()
+	random.seed = world_data.world_seed + clock.ticks
+	var distance: float = settings.last_tower_distance * maxi(world_data.size.x, world_data.size.y)
+	for attempt: int in LAST_TOWER_ATTEMPTS:
+		var tile := Vector2i(random.randi_range(2, world_data.size.x - 3), random.randi_range(2, world_data.size.y - 3))
+		if tile.distance_to(world_data.start_tile) < distance or Vector2(tile).distance_to(player_position) < settings.last_tower_player_distance:
+			continue
+		var is_free: bool = Grid.get_footprint_tiles(Rect2i(tile, settings.last_tower.footprint).grow(1)).all(
+			func(near: Vector2i) -> bool:
+				if buildings.get_at(near) != null or ruins.get_at(near) != null:
+					return false
+				return gatherables.find_in_layout(near) == null and world_data.get_deposit_index(near) < 0
+		)
+		if is_free:
+			ruins.add(settings.last_tower, tile)
+			return
 
 
 ## For the story, until both have happened.
@@ -816,6 +843,7 @@ func _count_products(machine: MachineState) -> void:
 		var is_first: bool = not progress.has_counted(ObjectiveProgress.CALLED_FOR_HELP)
 		progress.add(ObjectiveProgress.CALLED_FOR_HELP)
 		if is_first:
+			story.end()
 			help_called.emit()
 	if machine.definition.is_drill():
 		story.happen(Story.DRILL_WORKED)
@@ -848,6 +876,10 @@ func _tick_clock() -> void:
 	var notice_ticks: int = roundi(survival_settings.night_notice_seconds * TICKS_PER_SECOND)
 	if clock.get_day() == 1 and clock.get_ticks_until_night() == notice_ticks:
 		night_noticed.emit()
+	if clock.is_morning():
+		story.pass_morning()
+		if story.mornings >= story.settings.last_tower_morning and ruins.get_added() == null:
+			_add_last_tower()
 	if clock.is_nightfall():
 		_is_surviving_night = true
 		story.happen(Story.NIGHT_STARTED)
@@ -969,6 +1001,7 @@ func _get_place_at(shelter: PlacedBuilding) -> Vector2:
 ## Buildings and time are not affected.
 func _respawn_player() -> void:
 	var died_at: Vector2i = Vector2i(player_position.floor()).clamp(Vector2i.ZERO, world_data.size - Vector2i.ONE)
+	progress.add(ObjectiveProgress.DIED)
 	markers.mark_death(died_at, "Died on day %d" % clock.get_day())
 	_travel_target = null
 	var lost: Dictionary[StringName, int] = {}
@@ -1007,7 +1040,10 @@ func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
 	if ruin.definition.reveal_radius > 0:
 		exploration.reveal(ruin.tile, ruin.definition.reveal_radius)
 	progress.add(ObjectiveProgress.SEARCHED_RUIN)
-	story.search_ruin(ruin.definition.kind, _get_logs_per_ruin())
+	if ruin.is_added:
+		story.find_last_log()
+	else:
+		story.search_ruin(ruin.definition.kind, _get_logs_per_ruin())
 	if ruin.definition.kind == RuinDefinition.Kind.TOWER:
 		story.happen(Story.TOWER_SEARCHED)
 	ruin_searched.emit(ruin)

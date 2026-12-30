@@ -3,6 +3,8 @@ extends RefCounted
 ## Every ruin on the map, where it stands and whether it has been searched. They
 ## are solid, stay forever and can't be built on.
 
+## One was added after the start of the game.
+signal added(ruin: Ruin)
 ## A ruin was searched.
 signal changed(ruin: Ruin)
 ## Everything was replaced by a saved state.
@@ -14,6 +16,8 @@ class Ruin:
 	## First tile (lowest X and Y).
 	var tile: Vector2i
 	var is_searched: bool = false
+	## Whether the world didn't have it at the start.
+	var is_added: bool = false
 
 	func get_footprint() -> Rect2i:
 		return Rect2i(tile, definition.footprint)
@@ -50,6 +54,22 @@ func get_at(tile: Vector2i) -> Ruin:
 	return _by_tile.get(tile)
 
 
+## The one that was added after the start of the game, or null.
+func get_added() -> Ruin:
+	return _ruins.back() if not _ruins.is_empty() and _ruins.back().is_added else null
+
+
+## There can be only one, on a place where nothing is.
+func add(definition: RuinDefinition, tile: Vector2i) -> void:
+	var ruin := Ruin.new()
+	ruin.definition = definition
+	ruin.tile = tile
+	ruin.is_added = true
+	_ruins.append(ruin)
+	_index_tiles_of(ruin)
+	added.emit(ruin)
+
+
 func can_search(tile: Vector2i) -> bool:
 	return _by_tile.has(tile) and not _by_tile[tile].is_searched
 
@@ -65,6 +85,13 @@ func mark_searched(ruin: Ruin) -> void:
 
 ## Both must be of the same world.
 func copy_from(other: RuinData) -> void:
+	if get_added() != null:
+		_ruins.pop_back()
+	if other.get_added() != null:
+		var ruin := Ruin.new()
+		ruin.definition = other.get_added().definition
+		ruin.is_added = true
+		_ruins.append(ruin)
 	for index: int in _ruins.size():
 		_ruins[index].tile = other._ruins[index].tile
 		_ruins[index].is_searched = other._ruins[index].is_searched
@@ -72,11 +99,11 @@ func copy_from(other: RuinData) -> void:
 	replaced.emit()
 
 
-## In a generated world, only those that were searched.
+## In a generated world, only those that were searched, and the added one.
 func to_array() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for ruin: Ruin in _ruins:
-		if _is_generated and not ruin.is_searched:
+		if _is_generated and not ruin.is_searched and not ruin.is_added:
 			continue
 		entries.append({
 			"id": String(ruin.definition.id), "x": ruin.tile.x, "y": ruin.tile.y, "searched": ruin.is_searched
@@ -84,8 +111,9 @@ func to_array() -> Array[Dictionary]:
 	return entries
 
 
-## Returns false if the saved values are invalid.
-func read(entries: Variant, world_data: WorldData, buildings: BuildingData) -> bool:
+## Returns false if the saved values are invalid. `later` is the ruin that can be
+## added after the start.
+func read(entries: Variant, world_data: WorldData, buildings: BuildingData, later: RuinDefinition) -> bool:
 	if not entries is Array:
 		return false
 	for entry: Variant in entries:
@@ -93,7 +121,17 @@ func read(entries: Variant, world_data: WorldData, buildings: BuildingData) -> b
 			return false
 		if not JsonValues.is_whole_number(entry.get("x")) or not JsonValues.is_whole_number(entry.get("y")):
 			return false
-	return _read_searched(entries, buildings) if _is_generated else _read_moved(entries, world_data, buildings)
+	var is_later := func(entry: Dictionary) -> bool: return entry["id"] == String(later.id)
+	var others: Array = entries.filter(func(entry: Dictionary) -> bool: return not is_later.call(entry))
+	if not (_read_searched(others, buildings) if _is_generated else _read_moved(others, world_data, buildings)):
+		return false
+	for entry: Dictionary in entries.filter(is_later):
+		var tile := Vector2i(int(entry["x"]), int(entry["y"]))
+		if get_added() != null or not world_data.has_tile(tile) or buildings.get_at(tile) != null or _by_tile.has(tile):
+			return false
+		add(later, tile)
+		get_added().is_searched = entry["searched"]
+	return true
 
 
 func _read_searched(entries: Array, buildings: BuildingData) -> bool:
