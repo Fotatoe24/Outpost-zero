@@ -1,11 +1,12 @@
 extends SceneTree
 ## Measures how fast a factory of 300 machines and 500 conveyors runs, all of it
-## in loaded chunks and most of it on the screen. Not a test, because the numbers
+## in loaded chunks and most of it on the screen, and then with 40 enemies. Not a test, because the numbers
 ## depend on the computer. Needs a window:
 ## godot --path . -s res://tests/benchmark.gd
 
 const MACHINES := 300
 const BELTS := 500
+const ENEMIES := 40
 const WARM_UP_SECONDS := 2.0
 const MEASURE_SECONDS := 4.0
 ## Ten of these stand side by side in each row of the grid.
@@ -45,6 +46,14 @@ func _run() -> void:
 			else:
 				_simulation.clock.ticks = 600
 			await _measure("%s, %2dx" % ["night" if is_night else "day  ", speed], speed)
+	_measure_ticks()
+	_runner.set_physics_process(true)
+	_simulation.combat.set_difficulty(&"normal")
+	for is_night: bool in [false, true]:
+		_simulation.clock.ticks = 600
+		if is_night:
+			_simulation.clock.ticks += _simulation.clock.get_ticks_until_night() + 600
+		await _measure("%s, %d enemies" % ["night" if is_night else "day  ", ENEMIES], SimulationRunner.NORMAL_SPEED)
 	_measure_ticks()
 	quit()
 
@@ -90,6 +99,23 @@ func _feed() -> void:
 			belt.items.append(BeltState.Item.new(&"iron_ore", 0, belt.building.rotation))
 
 
+## So that there are always 40, on their way or biting.
+func _send_enemies() -> void:
+	var combat: Combat = _simulation.combat
+	combat.attacks.clear()
+	for enemy: Enemy in combat.enemies.duplicate():
+		if enemy.state == Enemy.State.LEAVING:
+			combat.remove_enemy(enemy)
+	while combat.enemies.size() < ENEMIES:
+		var side: String = Combat.SIDES.keys()[combat.enemies.size() % 4]
+		combat.send_group(side, _simulation.buildings.get_all()[0], 1.0)
+		for enemy: Enemy in combat.enemies:
+			enemy.leaves_at = _simulation.clock.ticks + 100_000
+	combat.enemies.resize(ENEMIES)
+	for building: PlacedBuilding in combat.damaged.values():
+		combat.repair_building(building, 1000)
+
+
 func _measure(what: String, speed: int) -> void:
 	_runner.speed = speed
 	var start: int = Time.get_ticks_usec()
@@ -109,6 +135,8 @@ func _measure(what: String, speed: int) -> void:
 		if now > next_feed:
 			next_feed = now + 1_000_000
 			_feed()
+			if _simulation.combat.difficulty.has_enemies:
+				_send_enemies()
 	var total: float = 0.0
 	for frame: float in frames:
 		total += frame

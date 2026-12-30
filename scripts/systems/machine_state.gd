@@ -62,6 +62,8 @@ var research: Research
 
 ## Beacons: whether someone answered. It has nothing left to do then.
 var has_called: bool = false
+## Beacons: whether damage or an attack only pauses it. Set by Combat.
+var is_excused: bool = false
 
 ## Turrets and repair stations: whether there is something to shoot at or repair.
 ## Set by Defenses, like the column of the sheet and the number of shots so far.
@@ -391,7 +393,7 @@ func tick() -> bool:
 		# Another machine took the last item in this very tick.
 		status = Status.NOTHING_TO_GATHER
 	if status != Status.WORKING:
-		if definition.is_beacon:
+		if definition.is_beacon and (not is_excused or status == Status.SWITCHED_OFF):
 			progress = 0
 		if not PROBLEMS.has(status):
 			stopped_ticks = 0

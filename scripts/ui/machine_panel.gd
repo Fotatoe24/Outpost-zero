@@ -440,7 +440,10 @@ func _get_notes() -> Array[String]:
 	if _machine.is_battery():
 		notes.append("Lasts %d s when full" % roundi(_machine.definition.battery_seconds))
 	if _machine.definition.is_beacon and not _machine.has_called:
-		notes.append("Starts over if it stops")
+		if simulation.combat.difficulty.has_enemies:
+			notes.append("Enemies will notice it, and come in %d waves. Damage only pauses it, but any other stop starts it over" % simulation.combat.settings.beacon_waves.size())
+		else:
+			notes.append("Starts over if it stops")
 	if _machine.gather_area != null:
 		notes.append("%ss in range: %d, cut down: %d" % [
 			_machine.gather_area.definition.display_name,

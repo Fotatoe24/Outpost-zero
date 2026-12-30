@@ -24,6 +24,7 @@ func _ready() -> void:
 	(%Resume as Button).pressed.connect(resume)
 	(%Save as Button).pressed.connect(_slots.open.bind(true))
 	(%Load as Button).pressed.connect(_slots.open.bind(false))
+	_settings.simulation = runner.simulation
 	(%Settings as Button).pressed.connect(_settings.open)
 	(%MainMenu as Button).pressed.connect(leave)
 	_slots.slot_chosen.connect(_on_slot_chosen)

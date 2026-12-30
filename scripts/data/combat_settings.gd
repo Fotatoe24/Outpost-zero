@@ -44,6 +44,12 @@ extends Resource
 ## After this long, they give up.
 @export var attack_seconds: float = 120.0
 
+@export_group("Beacon")
+## A wave is on its way when the Beacon has done this share of its work, and how
+## large each is, from 0 to 1. More threat makes them larger.
+@export var beacon_waves: Array[float] = []
+@export var wave_sizes: Array[float] = []
+
 @export_group("Finding ways")
 ## Tiles of the shared map that are worked out per tick, and altogether.
 @export var field_tiles_per_tick: int = 300

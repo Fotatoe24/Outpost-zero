@@ -38,6 +38,7 @@ func _run() -> void:
 	_test_player()
 	_test_ammo()
 	_test_defended_factory()
+	_test_beacon()
 	_test_saves()
 	_test_old_saves()
 	_test_speed()
@@ -578,6 +579,76 @@ func _test_defended_factory() -> void:
 		_expect(lost == 0 and simulation.combat.enemies.is_empty(), "two turrets stop a small attack from the %s, %d damage" % [side, smelter.building.damage])
 
 
+func _test_beacon() -> void:
+	var simulation := _create()
+	var generator: MachineState = _place(simulation, &"advanced_generator", Vector2i(56, 60))
+	generator.input.add(&"coal", 50)
+	var beacon: MachineState = _place(simulation, &"beacon", Vector2i(60, 60))
+	simulation.combat.attacks.clear()
+	var waves: Array[Combat.Attack] = []
+	var warned_at: Array[int] = []
+	var sizes: Array[int] = []
+	simulation.combat.warned.connect(func(_attack: Combat.Attack, _is_soon: bool) -> void: warned_at.append(beacon.progress))
+	simulation.combat.attack_started.connect(func(attack: Combat.Attack) -> void: waves.append(attack))
+	_tick(simulation, 100)
+	_expect(beacon.status == MachineState.Status.WORKING and beacon.progress == 100, "the Beacon calls")
+	var saved: Array[String] = []
+	while not beacon.has_called and simulation.clock.ticks < 2 * DAY:
+		var count: int = waves.size()
+		simulation.tick()
+		generator.input.add(&"coal", 50)
+		if waves.size() > count:
+			sizes.append(simulation.combat.enemies.size())
+			# Beaten at once, except for the damage that is tested below.
+			simulation.combat.enemies.clear()
+		if beacon.progress == 2200 and saved.is_empty():
+			saved.append("done")
+			SaveManager.save_game(simulation, _save_path)
+			var loaded := Simulation.new(WorldData.new())
+			_expect(SaveManager.load_game(loaded, _save_path) == OK and _to_text(loaded) == _to_text(simulation), "it can be saved in between")
+	_expect(warned_at == [300, 2100, 3900], "3 warnings while it works: %s" % [warned_at])
+	var sides: Dictionary[String, bool] = {}
+	for attack: Combat.Attack in waves:
+		sides[attack.side] = true
+	_expect(waves.size() == 3 and sides.size() == 3, "3 waves from different sides: %s" % [sides.keys()])
+	_expect(sizes[0] < sizes[1] and sizes[1] < sizes[2] and sizes[2] == 13, "each larger: %s" % [sizes])
+	_expect(beacon.has_called, "and then someone answers")
+
+	# What damage does, and what else does.
+	simulation = _create()
+	generator = _place(simulation, &"advanced_generator", Vector2i(56, 60))
+	beacon = _place(simulation, &"beacon", Vector2i(60, 60))
+	generator.input.add(&"coal", 50)
+	_tick(simulation, 1000)
+	simulation.combat.enemies.clear()
+	var progress: int = beacon.progress
+	for building: PlacedBuilding in [beacon.building, generator.building]:
+		simulation.combat.damage_building(building, 1000)
+		_tick(simulation, 50)
+		_expect(beacon.status != MachineState.Status.WORKING and beacon.progress == progress, "damage to the %s pauses it" % building.definition.display_name)
+		simulation.combat.repair_building(building, 50)
+		_tick(simulation, 1)
+		progress += 1
+		_expect(beacon.status == MachineState.Status.WORKING and beacon.progress == progress, "and it goes on where it was")
+	simulation.combat.enemies.clear()
+	generator.is_on = false
+	_tick(simulation, 1)
+	_expect(beacon.progress == 0, "without power for another reason it starts over")
+	generator.is_on = true
+	_tick(simulation, 301)
+	_expect(simulation.combat._wave_sides.size() == 1 and simulation.combat.attacks.any(func(attack: Combat.Attack) -> bool: return attack.wave == 1), "and so do the waves")
+	simulation.combat.damage_building(generator.building, 1000)
+	beacon.is_on = false
+	_tick(simulation, 2)
+	_expect(beacon.progress == 0 and simulation.combat._wave_sides.is_empty() and simulation.combat.attacks.all(func(attack: Combat.Attack) -> bool: return attack.wave == 0), "switched off, it starts over in any case")
+	# Peaceful.
+	simulation = _create(&"peaceful")
+	_place(simulation, &"advanced_generator", Vector2i(56, 60)).input.add(&"coal", 50)
+	beacon = _place(simulation, &"beacon", Vector2i(60, 60))
+	_tick(simulation, 1500)
+	_expect(beacon.progress == 1500 and simulation.combat.attacks.is_empty(), "nobody comes to a peaceful one")
+
+
 func _add_enemy(simulation: Simulation, definition: EnemyDefinition, position: Vector2) -> Enemy:
 	var enemy: Enemy = simulation.combat._create_enemy(definition, Vector2i(position.floor()))
 	enemy.position = position
@@ -616,6 +687,7 @@ func _test_saves() -> void:
 		"another difficulty": func(contents: Dictionary) -> void: contents["combat"]["difficulty"] = "impossible",
 		"no threat": func(contents: Dictionary) -> void: contents["combat"].erase("threat"),
 		"an unknown side": func(contents: Dictionary) -> void: contents["combat"]["attacks"][0]["side"] = "up",
+		"an unknown wave": func(contents: Dictionary) -> void: contents["combat"]["attacks"][0]["wave"] = 9.0,
 		"an unknown enemy": func(contents: Dictionary) -> void: contents["combat"]["enemies"][0]["type"] = "cat",
 		"an enemy outside": func(contents: Dictionary) -> void: contents["combat"]["enemies"][0]["x"] = 4000.5,
 		"unknown items": func(contents: Dictionary) -> void: contents["combat"]["drops"][0]["items"] = {"gold": 5.0},

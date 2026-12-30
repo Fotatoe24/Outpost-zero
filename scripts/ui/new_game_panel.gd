@@ -1,16 +1,20 @@
 class_name NewGamePanel
 extends Control
-## Shows the seed of the world of a new game, and whether it has weather and
-## workers. The player can change all of them.
+## Shows the seed of the world of a new game, and whether it has weather,
+## workers and enemies. The player can change all of them.
 
-signal chosen(world_seed: int, has_weather: bool, has_workers: bool)
+signal chosen(world_seed: int, has_weather: bool, has_workers: bool, difficulty: StringName)
+
+const USUAL_DIFFICULTY := &"normal"
 
 var _has_weather: bool = true
 var _has_workers: bool = true
+var _difficulty: StringName = USUAL_DIFFICULTY
 
 @onready var _seed: LineEdit = %Seed
 @onready var _weather: Button = %Weather
 @onready var _workers: Button = %Workers
+@onready var _enemies: DifficultyRow = %Enemies
 @onready var _start: Button = %Start
 
 
@@ -22,6 +26,7 @@ func _ready() -> void:
 	(%Random as Button).pressed.connect(_pick_random)
 	_weather.pressed.connect(func() -> void: _set_weather(not _has_weather))
 	_workers.pressed.connect(func() -> void: _set_workers(not _has_workers))
+	_enemies.chosen.connect(func(id: StringName) -> void: _difficulty = id)
 	(%Cancel as Button).pressed.connect(hide)
 	(%Title as TitleBar).closed.connect(hide)
 	hide()
@@ -38,6 +43,8 @@ func open() -> void:
 	_pick_random()
 	_set_weather(true)
 	_set_workers(true)
+	_difficulty = USUAL_DIFFICULTY
+	_enemies.show_chosen(_difficulty)
 	show()
 
 
@@ -72,4 +79,4 @@ func _on_text_changed(text: String) -> void:
 func _choose() -> void:
 	if not _seed.text.is_empty():
 		hide()
-		chosen.emit(int(_seed.text), _has_weather, _has_workers)
+		chosen.emit(int(_seed.text), _has_weather, _has_workers, _difficulty)

@@ -27,6 +27,8 @@ class Attack:
 	var start: int
 	## One of SIDES.
 	var side: String
+	## Which of the waves against the Beacon it is, from 1, or 0 for others.
+	var wave: int = 0
 
 
 ## Items a rat dropped, for the player to pick up.
@@ -58,6 +60,10 @@ var _threat: int = 0
 var _rat_ticks: Array[int] = []
 ## How often something was decided by chance, so that each time is different.
 var _count: int = 0
+## ID of the Beacon, or 0.
+var _beacon: int = 0
+## Where the waves came from since it started.
+var _wave_sides: Array[String] = []
 
 
 func _init(
@@ -84,6 +90,7 @@ func set_difficulty(id: StringName) -> void:
 		_clear_enemies()
 		attacks.clear()
 		_rat_ticks.clear()
+		_wave_sides.clear()
 		_threat = 0
 	elif not had_enemies:
 		var first: int = (settings.first_attack_day - 1) * _clock.get_day_ticks()
@@ -109,11 +116,18 @@ func get_attackers() -> Array[Enemy]:
 func tick(player_position: Vector2) -> void:
 	if not drops.is_empty():
 		_pick_up(player_position)
-	if not difficulty.has_enemies:
-		return
+	if difficulty.has_enemies:
+		_tick_enemies()
+	if _machines.has(_beacon):
+		var beacon: MachineState = _machines[_beacon]
+		beacon.is_excused = not beacon.has_called and (_has_broken() or not get_attackers().is_empty())
+
+
+func _tick_enemies() -> void:
 	if _clock.ticks % Simulation.TICKS_PER_SECOND == 0:
 		_update_threat()
 	_tick_rats()
+	_tick_beacon()
 	_tick_attacks()
 	if enemies.is_empty():
 		return
@@ -165,6 +179,7 @@ func clear() -> void:
 	_clear_enemies()
 	attacks.clear()
 	drops.clear()
+	_wave_sides.clear()
 
 
 ## The buildings must already be the same.
@@ -176,6 +191,7 @@ func copy_from(other: Combat) -> void:
 	_threat = other._threat
 	_rat_ticks = other._rat_ticks
 	_count = other._count
+	_wave_sides = other._wave_sides
 	_brain.clear()
 	enemies_changed.emit()
 	drops_changed.emit()
@@ -184,7 +200,7 @@ func copy_from(other: Combat) -> void:
 func to_dictionary() -> Dictionary:
 	var saved_attacks: Array[Dictionary] = []
 	for attack: Attack in attacks:
-		saved_attacks.append({"start": attack.start, "side": attack.side})
+		saved_attacks.append({"start": attack.start, "side": attack.side, "wave": attack.wave})
 	var saved_drops: Array[Dictionary] = []
 	for drop: Drop in drops:
 		var items: Dictionary = {}
@@ -192,7 +208,7 @@ func to_dictionary() -> Dictionary:
 			items[String(item_id)] = drop.items[item_id]
 		saved_drops.append({"x": drop.tile.x, "y": drop.tile.y, "items": items})
 	return {
-		"difficulty": String(difficulty.id), "threat": _threat, "count": _count, "rats": _rat_ticks,
+		"difficulty": String(difficulty.id), "threat": _threat, "count": _count, "rats": _rat_ticks, "wave_sides": _wave_sides,
 		"attacks": saved_attacks, "drops": saved_drops,
 		"enemies": enemies.map(func(enemy: Enemy) -> Dictionary: return enemy.to_dictionary()),
 	}
@@ -211,19 +227,26 @@ func read(saved: Variant) -> bool:
 			return false
 	_threat = int(saved["threat"])
 	_count = int(saved["count"])
-	for key: String in ["rats", "attacks", "drops", "enemies"]:
+	for key: String in ["rats", "wave_sides", "attacks", "drops", "enemies"]:
 		if not saved.get(key) is Array:
 			return false
 	for ticks: Variant in saved["rats"]:
 		if not JsonValues.is_whole_number(ticks) or ticks < 0:
 			return false
 		_rat_ticks.append(int(ticks))
+	for side: Variant in saved["wave_sides"]:
+		if not SIDES.has(side) or _wave_sides.has(side):
+			return false
+		_wave_sides.append(side)
 	for entry: Variant in saved["attacks"]:
 		if not entry is Dictionary or not JsonValues.is_whole_number(entry.get("start")) or not SIDES.has(entry.get("side")):
 			return false
 		var attack := Attack.new()
 		attack.start = int(entry["start"])
 		attack.side = entry["side"]
+		if not JsonValues.is_whole_number(entry.get("wave")) or entry["wave"] < 0 or entry["wave"] > settings.wave_sizes.size():
+			return false
+		attack.wave = int(entry["wave"])
 		attacks.append(attack)
 	for entry: Variant in saved["drops"]:
 		if not entry is Dictionary or not JsonValues.is_whole_number(entry.get("x")) or not JsonValues.is_whole_number(entry.get("y")):
@@ -290,6 +313,30 @@ func _send_rat() -> void:
 			return
 
 
+## While the Beacon calls, waves come from different sides.
+func _tick_beacon() -> void:
+	var beacon: MachineState = _machines.get(_beacon)
+	if beacon == null or beacon.has_called or beacon.progress == 0:
+		if not _wave_sides.is_empty():
+			_wave_sides.clear()
+			attacks.assign(attacks.filter(func(attack: Attack) -> bool: return attack.wave == 0))
+		return
+	var index: int = _wave_sides.size()
+	if index >= settings.beacon_waves.size() or beacon.progress < settings.beacon_waves[index] * beacon.duration:
+		return
+	var sides: Array[String] = SIDES.keys().filter(func(side: String) -> bool: return not _wave_sides.has(side))
+	var attack := Attack.new()
+	attack.start = _clock.ticks + _to_ticks(settings.notice_seconds)
+	attack.side = sides[_get_random().randi_range(0, sides.size() - 1)]
+	attack.wave = index + 1
+	_wave_sides.append(attack.side)
+	_add_attack(attack)
+
+
+func _has_broken() -> bool:
+	return damaged.values().any(func(building: PlacedBuilding) -> bool: return building.is_broken())
+
+
 func _tick_attacks() -> void:
 	for attack: Attack in attacks.duplicate():
 		var ticks_left: int = attack.start - _clock.ticks
@@ -300,6 +347,8 @@ func _tick_attacks() -> void:
 		elif ticks_left <= 0:
 			attacks.erase(attack)
 			_start_attack(attack)
+			if attack.wave > 0:
+				continue
 			var gap: float = lerpf(settings.longest_gap_days, settings.shortest_gap_days, get_threat_share())
 			_plan_attack(_clock.ticks + roundi(gap * _clock.get_day_ticks()))
 
@@ -308,6 +357,10 @@ func _plan_attack(start: int) -> void:
 	var attack := Attack.new()
 	attack.start = start
 	attack.side = SIDES.keys()[_get_random().randi_range(0, SIDES.size() - 1)]
+	_add_attack(attack)
+
+
+func _add_attack(attack: Attack) -> void:
 	attacks.append(attack)
 	attacks.sort_custom(func(a: Attack, b: Attack) -> bool: return a.start < b.start)
 
@@ -320,6 +373,10 @@ func _start_attack(attack: Attack) -> void:
 	if targets.is_empty():
 		return
 	attack_started.emit(attack)
+	if attack.wave > 0 and _machines.has(_beacon):
+		var size: float = maxf(settings.wave_sizes[attack.wave - 1], get_threat_share())
+		send_group(attack.side, _machines[_beacon].building, size)
+		return
 	send_group(attack.side, targets[_get_random().randi_range(0, targets.size() - 1)], get_threat_share())
 
 
@@ -420,11 +477,15 @@ func _announce_health(building: PlacedBuilding, was_switched: bool) -> void:
 func _on_building_added(building: PlacedBuilding) -> void:
 	if building.damage > 0:
 		damaged[building.id] = building
+	if building.definition.is_beacon:
+		_beacon = building.id
 	_brain.invalidate()
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:
 	damaged.erase(building.id)
+	if building.id == _beacon:
+		_beacon = 0
 	_brain.invalidate()
 
 

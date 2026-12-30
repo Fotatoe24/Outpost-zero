@@ -1,10 +1,14 @@
 class_name SettingsPanel
 extends Control
-## Volumes, fullscreen, screen shake and the story. Every change applies and is saved at once.
+## Volumes, fullscreen, screen shake and the story. Every change applies and is
+## saved at once. While playing, also the enemies of that game.
 
 const SLIDER_SIZE := Vector2(260.0, 28.0)
 const PERCENT_WIDTH := 64.0
 const STEP := 5.0
+
+## The game being played. Null in the main menu.
+var simulation: Simulation
 
 var _sliders: Dictionary[StringName, HSlider] = {}
 
@@ -12,6 +16,7 @@ var _sliders: Dictionary[StringName, HSlider] = {}
 @onready var _fullscreen: Button = %Fullscreen
 @onready var _shake: Button = %ScreenShake
 @onready var _story: Button = %Story
+@onready var _enemies: DifficultyRow = %Enemies
 
 
 func _ready() -> void:
@@ -20,6 +25,7 @@ func _ready() -> void:
 	_fullscreen.pressed.connect(_toggle_fullscreen)
 	_shake.pressed.connect(_toggle_shake)
 	_story.pressed.connect(_toggle_story)
+	_enemies.chosen.connect(func(id: StringName) -> void: simulation.combat.set_difficulty(id))
 	(%Back as Button).pressed.connect(hide)
 	(%Title as TitleBar).closed.connect(hide)
 	hide()
@@ -37,6 +43,9 @@ func open() -> void:
 	_show_fullscreen()
 	_show_shake()
 	_show_story()
+	_enemies.visible = simulation != null
+	if simulation != null:
+		_enemies.show_chosen(simulation.combat.difficulty.id)
 	show()
 
 
