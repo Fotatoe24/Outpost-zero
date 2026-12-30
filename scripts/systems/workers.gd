@@ -373,11 +373,15 @@ func _load(worker: Worker) -> void:
 	var from: Inventory = _machines[worker.targets[0]].output
 	var count: int = mini(from.get_count(worker.item), worker.job.most_items)
 	worker.wait_ticks += 1
-	if count == worker.job.most_items or (count > 0 and worker.wait_ticks >= _to_ticks(settings.load_seconds)):
-		worker.carried = from.remove(worker.item, count)
-		worker.wait_ticks = 0
-		_set_status(worker, Worker.WORKING, worker.targets[1])
+	if count == worker.job.most_items or (count > 0 and worker.wait_ticks >= _to_ticks(settings.patience_seconds)):
+		_set_status(worker, Worker.WORKING, worker.targets[0])
+		worker.load_ticks += 1
+		if worker.load_ticks >= _to_ticks(settings.load_seconds):
+			worker.carried = from.remove(worker.item, count)
+			worker.wait_ticks = 0
+			worker.load_ticks = 0
 	else:
+		worker.load_ticks = 0
 		_set_status(worker, Worker.WAITING_FOR_ITEM, worker.targets[0])
 
 
@@ -386,6 +390,10 @@ func _unload(worker: Worker) -> void:
 	var machine: MachineState = _machines[worker.targets[1]]
 	if not machine.can_hold(worker.item):
 		_set_status(worker, Worker.NOT_WANTED, worker.targets[1])
+		return
+	worker.load_ticks += 1
+	if worker.load_ticks < _to_ticks(settings.load_seconds):
+		_set_status(worker, Worker.WORKING, worker.targets[1])
 		return
 	var added: int = machine.add_by_hand(worker.item, worker.carried)
 	worker.carried -= added
@@ -400,13 +408,18 @@ func _walk_to(worker: Worker, id: int) -> bool:
 	if worker.heading_to != id:
 		worker.heading_to = id
 		worker.wait_ticks = 0
+		worker.load_ticks = 0
 		worker.lose_path()
 	if not worker.has_path and not _find_path(worker):
 		_set_status(worker, Worker.NO_PATH, id)
 		return false
 	worker.at = Worker.NOWHERE
 	_set_status(worker, Worker.WALKING, id)
-	var speed: float = settings.tiles_per_second * (settings.run_speed if worker.flee_ticks > 0 else 1.0)
+	var speed: float = settings.tiles_per_second
+	if worker.flee_ticks > 0:
+		speed *= settings.run_speed
+	elif worker.job != null:
+		speed *= worker.job.walk_speed
 	var left_over: float = speed / Simulation.TICKS_PER_SECOND
 	while left_over > 0.0 and not worker.path.is_empty():
 		if _path_finder.is_solid(worker.path[0]):

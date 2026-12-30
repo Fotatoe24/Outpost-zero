@@ -62,6 +62,9 @@ func animate(simulation: Simulation, tick_fraction: float, delta: float) -> void
 	position = Grid.grid_to_screen(_worker.last_position.lerp(_worker.position, tick_fraction)) + _aside
 	var frame_time: float = _time * _settings.walk_frames_per_second
 	if is_moving:
+		# Slower steps for those who walk slower.
+		if _worker.job != null and _worker.flee_ticks == 0:
+			frame_time *= _worker.job.walk_speed
 		_face(Grid.grid_to_screen(_worker.position) - Grid.grid_to_screen(_worker.last_position))
 		_show(WORK if _worker.carried > 0 else 0, frame_time)
 	elif _worker.carried > 0:

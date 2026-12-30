@@ -24,7 +24,9 @@ extends Resource
 ## How long a farmer stays at each farm.
 @export var visit_seconds: float = 10.0
 ## How long a hauler waits for more items before leaving with what is there.
-@export var load_seconds: float = 10.0
+@export var patience_seconds: float = 10.0
+## How long a hauler takes to load, and again to unload.
+@export var load_seconds: float = 3.0
 ## Until someone who found no way looks for one again.
 @export var retry_seconds: float = 10.0
 ## How much faster they run from enemies.

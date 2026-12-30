@@ -57,6 +57,8 @@ var has_path: bool = false
 var retry_ticks: int = 0
 ## Spent at the farm or waiting for items.
 var wait_ticks: int = 0
+## Spent loading or unloading.
+var load_ticks: int = 0
 ## Index of the farm that is next.
 var stop: int = 0
 ## How long they still hide from enemies. Set by Combat.

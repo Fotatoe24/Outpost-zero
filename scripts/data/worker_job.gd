@@ -18,6 +18,8 @@ enum Kind { OPERATOR, FARMER, HAULER }
 @export var sheets: Array[Texture2D] = []
 ## How much faster machines are while the worker is there.
 @export var speed: float = 1.0
+## Compared to other workers, except when running from enemies.
+@export var walk_speed: float = 1.0
 ## Buildings to look after at most.
 @export var most_buildings: int = 1
 ## Tiles between the first building and the others.

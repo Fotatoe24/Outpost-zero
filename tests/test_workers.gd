@@ -26,6 +26,7 @@ func _run() -> void:
 	_test_operator()
 	_test_farmer()
 	_test_hauler()
+	_test_hauler_times()
 	_test_ways()
 	_test_removals()
 	_test_far_away()
@@ -263,9 +264,9 @@ func _test_hauler() -> void:
 	from.input.add(&"wood", 9)
 	_tick(simulation, 1)
 	_expect(worker.carried in [0, 3], "with too few, a little longer")
-	_tick(simulation, 160)
+	_tick(simulation, 260)
 	_expect(to.input.get_count(&"coal") == 3 and from.input.get_total() == 9, "brings 3 coal, and leaves the wood")
-	from.input.add(&"coal", 50)
+	from.input.add(&"coal", 24)
 	var most: int = 0
 	var trips: int = 0
 	var was_carrying: bool = false
@@ -274,20 +275,52 @@ func _test_hauler() -> void:
 		most = maxi(most, worker.carried)
 		trips += int(worker.carried > 0 and not was_carrying)
 		was_carrying = worker.carried > 0
-	_expect(most == 8 and to.input.get_count(&"coal") == 53, "50 coal in %d trips of up to %d" % [trips, most])
+	_expect(most == 4 and to.input.get_count(&"coal") == 27, "24 coal in %d trips of up to %d" % [trips, most])
 	# About 20 tiles there and back.
-	to.input.add(&"stone", 45)
-	from.input.add(&"coal", 8)
+	to.input.add(&"stone", 71)
+	from.input.add(&"coal", 4)
 	_tick(simulation, 300)
-	_expect(worker.carried == 6 and worker.status == Worker.NO_ROOM and to.input.get_total() == 100, "2 fit, and 6 wait with the hauler: %s" % workers.describe_status(worker))
+	_expect(worker.carried == 2 and worker.status == Worker.NO_ROOM and to.input.get_total() == 100, "2 fit, and 2 wait with the hauler: %s" % workers.describe_status(worker))
 	_run_until(simulation, 2 * DAY + 5000)
-	_expect(worker.status == Worker.SLEEPING and worker.carried == 6, "also at night")
+	_expect(worker.status == Worker.SLEEPING and worker.carried == 2, "also at night")
 	var held: int = simulation.player_inventory.get_count(&"coal")
 	workers.assign(worker, null)
-	_expect(simulation.player_inventory.get_count(&"coal") == held + 6 and worker.carried == 0, "the player gets them when the job ends")
+	_expect(simulation.player_inventory.get_count(&"coal") == held + 2 and worker.carried == 0, "the player gets them when the job ends")
 	workers.assign(worker, hauler, [from.building.id, campfire.building.id], &"wood")
 	_run_until(simulation, 3 * DAY + 300)
 	_expect(campfire.status == MachineState.Status.WORKING, "a hauler keeps a campfire burning")
+
+
+func _test_hauler_times() -> void:
+	var simulation := _create()
+	var worker: Worker = _add_worker(simulation, Vector2i(60, 60))
+	var from: MachineState = _place(simulation, &"storage", Vector2i(64, 60))
+	var to: MachineState = _place(simulation, &"storage", Vector2i(84, 60))
+	from.input.add(&"coal", 20)
+	simulation.workers.assign(worker, _job(&"hauler"), [from.building.id, to.building.id], &"coal")
+	while worker.at != from.building.id:
+		_tick(simulation, 1)
+	var ticks: int = 1
+	while worker.carried == 0 and ticks < 100:
+		_tick(simulation, 1)
+		ticks += 1
+	_expect(absi(ticks - 30) <= 1 and worker.carried == 4 and from.input.get_total() == 16, "loads 4 in 3 seconds: %d ticks" % ticks)
+	# Around the storage first, and then straight on.
+	_tick(simulation, 30)
+	var start: Vector2 = worker.position
+	_tick(simulation, 20)
+	var speed: float = Grid.grid_to_screen(worker.position).distance_to(Grid.grid_to_screen(start)) / 2.0
+	# Along the edges of the tiles, where the ground is half as high as wide.
+	var direction: Vector2 = (Grid.grid_to_screen(worker.position) - Grid.grid_to_screen(start)).normalized()
+	var player_speed: float = Player.SPEED / Vector2(direction.x, direction.y * 2.0).length()
+	_expect(absf(speed / player_speed - 0.5) < 0.01, "at half the player's speed: %.1f of %.1f pixels per second" % [speed, player_speed])
+	while worker.at != to.building.id:
+		_tick(simulation, 1)
+	ticks = 1
+	while to.input.get_total() == 0 and ticks < 100:
+		_tick(simulation, 1)
+		ticks += 1
+	_expect(absi(ticks - 30) <= 1 and to.input.get_total() == 4, "unloads in 3 seconds: %d ticks" % ticks)
 
 
 func _test_ways() -> void:
@@ -368,14 +401,14 @@ func _test_removals() -> void:
 	var worker: Worker = _add_worker(simulation, Vector2i(60, 60))
 	var from: MachineState = _place(simulation, &"storage", Vector2i(64, 60))
 	var to: MachineState = _place(simulation, &"storage", Vector2i(80, 60))
-	from.input.add(&"coal", 8)
+	from.input.add(&"coal", 4)
 	simulation.workers.assign(worker, _job(&"hauler"), [from.building.id, to.building.id], &"coal")
 	var lost: Array[Worker] = []
 	simulation.workers.job_lost.connect(func(who: Worker, _was: WorkerJob) -> void: lost.append(who))
-	_tick(simulation, 25)
-	_expect(worker.carried == 8, "on the way with 8 coal")
+	_tick(simulation, 60)
+	_expect(worker.carried == 4 and worker.is_moving(), "on the way with 4 coal")
 	simulation.remove_building(to.building.id)
-	_expect(lost == [worker] and worker.job == null and simulation.player_inventory.get_count(&"coal") == 8, "removing the target ends the job, and the player gets the coal")
+	_expect(lost == [worker] and worker.job == null and simulation.player_inventory.get_count(&"coal") == 4, "removing the target ends the job, and the player gets the coal")
 	var home: int = worker.home
 	simulation.remove_building(home)
 	_tick(simulation, 5)
@@ -402,7 +435,7 @@ func _test_far_away() -> void:
 	var to: MachineState = _place(simulation, &"storage", middle + Vector2i(25, 8))
 	from.input.add(&"coal", 24)
 	simulation.workers.assign(worker, _job(&"hauler"), [from.building.id, to.building.id], &"coal")
-	_tick(simulation, 1200)
+	_tick(simulation, 2000)
 	_expect(to.input.get_count(&"coal") == 24, "works %d tiles from the player" % simulation.player_position.distance_to(middle))
 	var grown: bool = true
 	# A tree doesn't grow back on a worker.
@@ -698,7 +731,7 @@ func _test_in_game() -> void:
 	await _wait(3)
 	_expect(view.frame_coords.x >= 8, "with a crate")
 	await _save_picture("hauling")
-	await _wait(200)
+	await _wait(400)
 	var operator: WorkerView = manager._views[workers[0]]
 	_expect(workers[0].is_on_duty and operator.frame_coords.x >= 8, "the operator works")
 	_expect(campfire.input.get_count(&"wood") > 0 and view.visible, "and the campfire has wood")
