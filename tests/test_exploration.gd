@@ -19,6 +19,7 @@ const FINGERPRINTS: Dictionary[int, String] = {
 	14: "6e48962e5a4f0c4248dacd39eedac136bb626979102cb4f46249647613979cea",
 	15: "142b310cf7ab495e18861519486f0c06b81de4b8431227e11cbb2a81479faef7",
 	16: "6aab424392f40863e4338bc5556c32361197b54787d79b58f0db5a1ca182083b",
+	17: "95edaf207a73dcfd6846aef5111875405697a7dfe4d73690746ff44425e5c413",
 }
 
 var _failures: int = 0
@@ -283,7 +284,7 @@ func _test_saves() -> void:
 ## Version 12 was written with storages where two ruins would be, a Warehouse on
 ## an iron patch and a smelter on the rich one.
 func _test_old_saves() -> void:
-	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16]:
+	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17]:
 		var path: String = "res://tests/data/save_v%d.json" % version
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var simulation := _create()
@@ -391,7 +392,7 @@ func _test_same_worlds() -> void:
 func _test_other_world() -> void:
 	var path: String = _save_other_world()
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	_expect(saved["world"] == {"width": 160.0, "height": 192.0, "seed": 5.0}, "the world is in the save: %s" % saved["world"])
+	_expect(saved["world"] == {"generator": 1.0, "width": 160.0, "height": 192.0, "seed": 5.0}, "the world is in the save: %s" % saved["world"])
 	_expect(saved["explored"].size() == 5 and saved["changed_gatherables"].is_empty(), "with %d visited chunks of 30" % saved["explored"].size())
 	var simulation := _create()
 	_expect(SaveManager.load_game(simulation, path) == OK and simulation.world_data.size == Vector2i(160, 192), "a larger world loads over another one")

@@ -2,32 +2,33 @@ class_name FactoryBot
 extends PlayerBot
 ## Base for tests that build a whole factory in the same place. Plays from an
 ## empty inventory to ingots in storage, and knows how to get and research things.
+## The places are only variables because SettlerBot picks its own.
 
-const HOME := Vector2i(64, 63)
-const GENERATOR := Vector2i(63, 62)
-const SECOND_GENERATOR := Vector2i(63, 64)
-const SMELTER := Vector2i(61, 59)
-const WORKBENCH := Vector2i(65, 65)
-const STORAGE := Vector2i(64, 60)
-const CAMPFIRE := Vector2i(62, 62)
-const COLLECTOR := Vector2i(65, 60)
-const SHELTER := Vector2i(67, 64)
-const BESIDE_SHELTER := Vector2i(66, 64)
+var HOME := Vector2i(64, 63)
+var GENERATOR := Vector2i(63, 62)
+var SECOND_GENERATOR := Vector2i(63, 64)
+var SMELTER := Vector2i(61, 59)
+var WORKBENCH := Vector2i(65, 65)
+var STORAGE := Vector2i(64, 60)
+var CAMPFIRE := Vector2i(62, 62)
+var COLLECTOR := Vector2i(65, 60)
+var SHELTER := Vector2i(67, 64)
+var BESIDE_SHELTER := Vector2i(66, 64)
 ## Supplies the farm and the purifier, which supply the shelter.
-const SUPPLY_COLLECTOR := Vector2i(70, 62)
-const PURIFIER := Vector2i(68, 62)
-const BESIDE_PURIFIER := Vector2i(67, 62)
-const FARM := Vector2i(66, 67)
+var SUPPLY_COLLECTOR := Vector2i(70, 62)
+var PURIFIER := Vector2i(68, 62)
+var BESIDE_PURIFIER := Vector2i(67, 62)
+var FARM := Vector2i(66, 67)
 ## Beside six trees.
-const WOODCUTTER := Vector2i(55, 72)
-const FUEL_WORKBENCH := Vector2i(58, 72)
-const FUEL_GENERATOR := Vector2i(60, 72)
-const STATION := Vector2i(68, 59)
+var WOODCUTTER := Vector2i(55, 72)
+var FUEL_WORKBENCH := Vector2i(58, 72)
+var FUEL_GENERATOR := Vector2i(60, 72)
+var STATION := Vector2i(68, 59)
 ## Within reach of the station.
-const BESIDE_STATION := Vector2i(67, 62)
-const ASSEMBLER := Vector2i(63, 66)
-const COAL_DRILL := Vector2i(66, 57)
-const IRON_DRILLS: Array[Vector2i] = [Vector2i(58, 61), Vector2i(58, 63), Vector2i(56, 64)]
+var BESIDE_STATION := Vector2i(67, 62)
+var ASSEMBLER := Vector2i(63, 66)
+var COAL_DRILL := Vector2i(66, 57)
+var IRON_DRILLS: Array[Vector2i] = [Vector2i(58, 61), Vector2i(58, 63), Vector2i(56, 64)]
 
 ## IDs of objectives in the order they were completed.
 var _completed: Array[StringName] = []

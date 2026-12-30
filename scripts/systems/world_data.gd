@@ -1,7 +1,10 @@
 class_name WorldData
 extends RefCounted
-## Terrain, deposits and gatherables for the whole map. Plain data: it knows
-## nothing about scenes, visuals or which chunks are currently loaded.
+## Terrain, deposits, gatherables and ruins for the whole map. Plain data: it
+## knows nothing about scenes, visuals or which chunks are currently loaded.
+##
+## This is the world of games from before version 18 of the save format, which
+## must never change. New games have a GeneratedWorld.
 
 enum Terrain { DIRT, CONCRETE }
 
@@ -15,7 +18,7 @@ const PATCHES: Dictionary[Rect2i, int] = {
 	Rect2i(64, 54, 6, 6): 1,
 }
 
-## Where the player starts.
+## Where the player starts in this kind of world.
 const START_TILE := Vector2i(64, 64)
 ## Tiles without gatherables around the start and around deposits.
 const START_CLEARANCE := 6
@@ -23,8 +26,12 @@ const DEPOSIT_CLEARANCE := 2
 ## Chance per free tile, in tenths of a percent.
 const GATHERABLE_CHANCE := 43
 
-## The world of new games. This seed was picked for having plenty of everything
-## near the start.
+## Which script made a world. Written to saves.
+const HANDMADE := 1
+const GENERATED := 2
+
+## The world that all games had. This seed was picked for having plenty of
+## everything near the start.
 const DEFAULT_SIZE := Vector2i(128, 128)
 const DEFAULT_SEED := 68
 ## Limits for saves. The places that are the same in every world need the least.
@@ -44,14 +51,22 @@ const SALTS_PER_SEED := 10007
 ## In tiles, always whole chunks.
 var size: Vector2i
 var world_seed: int
+var generator: int = HANDMADE
+## Where the player starts.
+var start_tile: Vector2i = START_TILE
+## Every patch, also the far ones: area -> index into DepositCatalog.
+var patches: Dictionary[Rect2i, int] = {}
+## First tile -> ruin that stands there in a new game.
+var ruins: Dictionary[Vector2i, RuinDefinition] = {}
+
+# Only for this kind of world:
+
 ## Tile -> index into GatherableCatalog, and sprite variant. Never changes.
 var gatherables: Dictionary[Vector2i, Vector2i] = {}
 ## Those that regions added in version 14 of the save format, and those that
 ## new games don't have. Older saves are the other way round where they can be.
 var added_gatherables: Dictionary[Vector2i, bool] = {}
 var removed_gatherables: Dictionary[Vector2i, bool] = {}
-## Every patch, also the far ones: area -> index into DepositCatalog.
-var patches: Dictionary[Rect2i, int] = PATCHES.duplicate()
 
 ## Chunk coordinate -> one terrain ID per tile, row by row.
 var _terrain: Dictionary[Vector2i, PackedByteArray] = {}
@@ -64,6 +79,14 @@ var _deposits: Dictionary[Vector2i, PackedByteArray] = {}
 func _init(p_size: Vector2i = DEFAULT_SIZE, p_seed: int = DEFAULT_SEED) -> void:
 	size = p_size
 	world_seed = p_seed
+	_generate()
+
+
+## Makes everything at once.
+func _generate() -> void:
+	patches = PATCHES.duplicate()
+	for ruin: RuinDefinition in RuinCatalog.get_all():
+		ruins[ruin.tile] = ruin
 	for y: int in size.y / Grid.CHUNK_SIZE:
 		for x: int in size.x / Grid.CHUNK_SIZE:
 			_terrain[Vector2i(x, y)] = _create_layer(Terrain.DIRT)
@@ -86,7 +109,7 @@ func _init(p_size: Vector2i = DEFAULT_SIZE, p_seed: int = DEFAULT_SEED) -> void:
 
 
 func to_dictionary() -> Dictionary:
-	return {"width": size.x, "height": size.y, "seed": world_seed}
+	return {"generator": generator, "width": size.x, "height": size.y, "seed": world_seed}
 
 
 ## The world a save belongs to: `current` if it is the same one, because creating
@@ -94,18 +117,26 @@ func to_dictionary() -> Dictionary:
 static func read(saved: Variant, current: WorldData) -> WorldData:
 	if not saved is Dictionary:
 		return null
-	for key: String in ["width", "height", "seed"]:
+	for key: String in ["generator", "width", "height", "seed"]:
 		if not JsonValues.is_whole_number(saved.get(key)):
 			return null
 	for side: int in [int(saved["width"]), int(saved["height"])]:
 		if side < MIN_SIDE or side > MAX_SIDE or side % Grid.CHUNK_SIZE != 0:
 			return null
+	if saved["generator"] != HANDMADE and saved["generator"] != GENERATED:
+		return null
 	if saved["seed"] < 0 or saved["seed"] > MAX_SEED:
 		return null
 	var saved_size := Vector2i(int(saved["width"]), int(saved["height"]))
-	if saved_size == current.size and int(saved["seed"]) == current.world_seed:
+	var saved_seed := int(saved["seed"])
+	var is_generated: bool = saved["generator"] == GENERATED
+	if saved_size == current.size and saved_seed == current.world_seed and is_generated == current.is_generated():
 		return current
-	return WorldData.new(saved_size, int(saved["seed"]))
+	return GeneratedWorld.new(saved_size, saved_seed) if is_generated else WorldData.new(saved_size, saved_seed)
+
+
+func is_generated() -> bool:
+	return generator == GENERATED
 
 
 func has_tile(tile: Vector2i) -> bool:
@@ -135,6 +166,16 @@ func get_region(tile: Vector2i) -> RegionDefinition:
 ## Index into DepositCatalog, or -1. The tile must be inside the map.
 func get_deposit_index(tile: Vector2i) -> int:
 	return _deposits[Grid.tile_to_chunk(tile)][Grid.get_index_in_chunk(tile)] - 1
+
+
+## The gatherables of one chunk: tile -> index into GatherableCatalog, and sprite
+## variant.
+func get_gatherables_in(chunk: Vector2i) -> Dictionary[Vector2i, Vector2i]:
+	var found: Dictionary[Vector2i, Vector2i] = {}
+	for tile: Vector2i in Grid.get_footprint_tiles(Grid.get_chunk_area(chunk)):
+		if gatherables.has(tile):
+			found[tile] = gatherables[tile]
+	return found
 
 
 ## The deposit covering a whole footprint, or null if any tile differs.

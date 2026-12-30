@@ -23,8 +23,13 @@ func is_explored(tile: Vector2i) -> bool:
 	return _chunks.has(chunk) and _chunks[chunk][Grid.get_index_in_chunk(tile)] == 1
 
 
+## The area must not be larger than a chunk.
 func is_any_explored(area: Rect2i) -> bool:
-	return Grid.get_footprint_tiles(area).any(is_explored)
+	# Most areas on a large map are far from everything explored.
+	for tile: Vector2i in [area.position, Vector2i(area.end.x - 1, area.position.y), Vector2i(area.position.x, area.end.y - 1), area.end - Vector2i.ONE]:
+		if _chunks.has(Grid.tile_to_chunk(tile)):
+			return Grid.get_footprint_tiles(area).any(is_explored)
+	return false
 
 
 ## Every explored tile.

@@ -3,8 +3,6 @@ extends Control
 ## The first screen. Starts the game scene, new or from a save.
 
 const GAME_SCENE := "res://scenes/world/main.tscn"
-## None: start a new game.
-const NEW_GAME := -1
 
 @onready var _continue: Button = %Continue
 @onready var _load: Button = %Load
@@ -13,6 +11,7 @@ const NEW_GAME := -1
 @onready var _slots: SaveSlotsPanel = %SaveSlotsPanel
 @onready var _settings: SettingsPanel = %SettingsPanel
 @onready var _confirm: ConfirmPanel = %ConfirmPanel
+@onready var _new_game: NewGamePanel = %NewGamePanel
 
 
 func _ready() -> void:
@@ -20,11 +19,12 @@ func _ready() -> void:
 	SaveSlots.import_old_save()
 	ClickSound.add_to(get_tree())
 	_continue.pressed.connect(func() -> void: start(SaveSlots.get_newest()))
-	(%NewGame as Button).pressed.connect(_ask_for_new_game)
+	(%NewGame as Button).pressed.connect(_new_game.open)
 	_load.pressed.connect(_slots.open.bind(false))
 	(%Settings as Button).pressed.connect(_settings.open)
 	(%Quit as Button).pressed.connect(func() -> void: get_tree().quit())
 	_slots.slot_chosen.connect(start)
+	_new_game.seed_chosen.connect(_ask_for_new_game)
 	var newest: int = SaveSlots.get_newest()
 	_continue.disabled = newest < 0
 	_load.disabled = newest < 0
@@ -32,21 +32,29 @@ func _ready() -> void:
 		_continue_text.text = "%s: %s" % [SaveSlots.get_slot_name(newest), SaveSlots.get_summary(newest).get_text()]
 
 
-## Replaces this menu with the game. If the save can't be loaded, says so and
-## stays.
+## Replaces this menu with a saved game. If it can't be loaded, says so and stays.
 func start(slot: int) -> void:
 	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
-	if slot != NEW_GAME:
-		var simulation: Simulation = (game.get_node("SimulationRunner") as SimulationRunner).simulation
-		var error: Error = SaveManager.load_game(simulation, SaveSlots.get_file_path(slot))
-		if error != OK:
-			game.free()
-			_message.text = "Load failed: %s" % error_string(error)
-			_slots.hide()
-			return
-	(game.get_node("Autosaver") as Autosaver).is_enabled = true
-	switch_scene(self, game)
-	(game.get_node("BuildingManager") as BuildingManager).place_player()
+	var simulation: Simulation = (game.get_node("SimulationRunner") as SimulationRunner).simulation
+	var error: Error = SaveManager.load_game(simulation, SaveSlots.get_file_path(slot))
+	if error != OK:
+		game.free()
+		_message.text = "Load failed: %s" % error_string(error)
+		_slots.hide()
+		return
+	_open(game)
+
+
+func start_new(world_seed: int) -> void:
+	_open(create_game(GeneratedWorld.create(world_seed)))
+
+
+## The game scene with a new game in a world.
+static func create_game(world: WorldData) -> Node:
+	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
+	(game.get_node("SimulationRunner") as SimulationRunner).simulation = Simulation.new(world)
+	_move_player(game)
+	return game
 
 
 ## Shows a scene instead of another one.
@@ -57,12 +65,25 @@ static func switch_scene(from: Node, to: Node) -> void:
 	from.queue_free()
 
 
-func _ask_for_new_game() -> void:
+## Before the scene is ready, so that it doesn't show other chunks first.
+static func _move_player(game: Node) -> void:
+	var simulation: Simulation = (game.get_node("SimulationRunner") as SimulationRunner).simulation
+	(game.get_node("Entities/Player") as Player).position = Grid.grid_to_screen(simulation.player_position)
+
+
+func _open(game: Node) -> void:
+	_move_player(game)
+	(game.get_node("Autosaver") as Autosaver).is_enabled = true
+	switch_scene(self, game)
+	(game.get_node("BuildingManager") as BuildingManager).place_player()
+
+
+func _ask_for_new_game(world_seed: int) -> void:
 	var autosave: SaveSlots.Summary = SaveSlots.get_summary(SaveSlots.AUTOSAVE)
 	if autosave == null:
-		start(NEW_GAME)
+		start_new(world_seed)
 		return
 	_confirm.ask(
 		"The new game will replace the autosave (%s).\nSaves in slots are kept." % autosave.get_text(),
-		"Start new game", start.bind(NEW_GAME)
+		"Start new game", start_new.bind(world_seed)
 	)

@@ -18,3 +18,8 @@ static func get_all() -> Array[RegionDefinition]:
 		for path: String in PATHS:
 			_definitions.append(load(path))
 	return _definitions
+
+
+## Index of the region with an ID, or -1.
+static func find_index(id: StringName) -> int:
+	return get_all().find_custom(func(region: RegionDefinition) -> bool: return region.id == id)

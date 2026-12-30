@@ -33,7 +33,7 @@ var player_inventory := Inventory.new()
 var player_settings: PlayerSettings = load("res://data/player.tres")
 var gatherables: GatherableData
 var gathering: Gathering
-var ruins := RuinData.new()
+var ruins: RuinData
 var exploration := Exploration.new()
 var exploration_settings: ExplorationSettings = load("res://data/exploration.tres")
 var progress := ObjectiveProgress.new()
@@ -47,7 +47,7 @@ var survival := Survival.new(survival_settings)
 var playtime: float = 0.0
 ## Set by the player: grid position, whether the player walks, and whether the
 ## gather key is held.
-var player_position: Vector2 = Vector2(WorldData.START_TILE) + Vector2(0.5, 0.5)
+var player_position: Vector2
 var is_walking: bool = false
 var is_gathering: bool = false
 var is_sleeping: bool = false
@@ -80,7 +80,9 @@ var _supplied_needs: Dictionary[Survival.Need, bool] = {}
 
 func _init(p_world_data: WorldData) -> void:
 	world_data = p_world_data
+	player_position = Vector2(world_data.start_tile) + Vector2(0.5, 0.5)
 	gatherables = GatherableData.new(world_data)
+	ruins = RuinData.new(world_data)
 	buildings.world_data = world_data
 	exploration.map_size = world_data.size
 	gathering = Gathering.new(
@@ -339,13 +341,20 @@ func get_near_shelter() -> PlacedBuilding:
 
 ## The tile nearest to a grid position that has nothing solid on it.
 func find_free_tile(near: Vector2) -> Vector2i:
-	var best: Vector2i = Vector2i(near.floor())
+	var map := Rect2i(Vector2i.ZERO, world_data.size)
+	var center := Vector2i(near.floor())
+	var best: Vector2i = center
 	var best_distance: float = INF
-	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(Vector2i.ZERO, world_data.size)):
-		var distance: float = near.distance_squared_to(Vector2(tile) + Vector2(0.5, 0.5))
-		if distance < best_distance and not is_solid(tile):
-			best = tile
-			best_distance = distance
+	# Larger and larger squares, because nearly always the first one is enough.
+	# All tiles outside one are at least its radius away.
+	var radius: int = 4
+	while best_distance > radius * radius and radius < 2 * maxi(map.size.x, map.size.y):
+		for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(center, Vector2i.ONE).grow(radius).intersection(map)):
+			var distance: float = near.distance_squared_to(Vector2(tile) + Vector2(0.5, 0.5))
+			if distance < best_distance and not is_solid(tile):
+				best = tile
+				best_distance = distance
+		radius *= 2
 	return best
 
 
@@ -472,6 +481,7 @@ func _change_world(new_world: WorldData) -> void:
 	buildings.world_data = new_world
 	gathering.world_data = new_world
 	gatherables.change_world(new_world)
+	ruins.change_world(new_world)
 	world_changed.emit()
 
 
@@ -791,7 +801,7 @@ func _respawn_player() -> void:
 		var building: PlacedBuilding = buildings.get_by_id(id)
 		if building.definition.is_shelter and (shelter == null or id > shelter.id):
 			shelter = building
-	var near: Vector2 = Vector2(WorldData.START_TILE) + Vector2(0.5, 0.5)
+	var near: Vector2 = Vector2(world_data.start_tile) + Vector2(0.5, 0.5)
 	if shelter != null:
 		near = Vector2(shelter.get_footprint().end) + Vector2(0.5, -0.5)
 	player_position = Vector2(find_free_tile(near)) + Vector2(0.5, 0.5)

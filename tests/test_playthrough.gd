@@ -1,4 +1,4 @@
-extends FactoryBot
+extends WalkingBot
 ## Plays from a new game to the finished Beacon like a player who expands: three
 ## smelters, upgraded drills, Assemblers fed by conveyor, and sleep every night.
 ## Nothing is given for free. Reports when each objective and technology was
@@ -8,7 +8,7 @@ extends FactoryBot
 const THIRD_GENERATOR := Vector2i(62, 64)
 ## Loaded by hand while there is no better power.
 const WEST_GENERATOR := Vector2i(57, 59)
-const HAND_FED: Array[Vector2i] = [SECOND_GENERATOR, THIRD_GENERATOR, WEST_GENERATOR]
+var HAND_FED: Array[Vector2i] = [SECOND_GENERATOR, THIRD_GENERATOR, WEST_GENERATOR]
 const WEST_SMELTER := Vector2i(58, 58)
 const WEST_DRILLS: Array[Vector2i] = [Vector2i(54, 61), Vector2i(54, 63), Vector2i(56, 60)]
 const COMPONENT_ASSEMBLER := Vector2i(61, 57)
@@ -25,8 +25,6 @@ const ADVANCED_GENERATOR := Vector2i(72, 58)
 const BEACON := Vector2i(73, 62)
 ## Longest gap without anything new that is fine, in game seconds.
 const LONG_GAP := 600
-## Tiles of a line of conveyors that are surely on the screen.
-const DRAG_LENGTH := 7
 
 const STAGES: Array[StringName] = [
 	&"_open", &"_automate", &"_expand_iron", &"_grow_food", &"_make_components", &"_make_fuel_line",
@@ -289,19 +287,6 @@ func _call_for_help() -> void:
 # --- Building ---
 
 
-## Gets what a building costs, then builds it.
-func _build_paid(id: StringName, tile: Vector2i) -> void:
-	await _get_items(BuildingCatalog.find(id).cost)
-	await _build(id, tile)
-
-
-func _build(id: StringName, tile: Vector2i) -> void:
-	await _look_after_player()
-	await _approach(tile, BuildingCatalog.find(id).footprint)
-	await super(id, tile)
-	_expect(_is_built(tile) and _simulation.buildings.get_at(tile).definition.id == id, "%s built at %s" % [id, tile])
-
-
 ## A coal drill with conveyors that lead straight into a generator each. Some coal
 ## by hand starts it, and in a shortage it must be the last to stop.
 func _build_power(drill: Vector2i, belts: Array[Vector2i], direction: Vector2i) -> void:
@@ -335,76 +320,6 @@ func _upgrade(tile: Vector2i) -> void:
 	await _get_items(upgrade.cost)
 	await _change_setting(tile, "Upgrade")
 	_expect(_machine(tile).building.get_next_upgrade() == null, "%s at %s upgraded" % [_machine(tile).definition.id, tile])
-
-
-func _change_setting(tile: Vector2i, text: String) -> void:
-	await _approach(tile)
-	await super(tile, text)
-
-
-func _remove(tile: Vector2i) -> void:
-	await _approach(tile)
-	await _move_mouse(_get_click_point(tile))
-	await _press(KEY_X)
-	_expect(not _is_built(tile), "removed %s" % tile)
-
-
-## Conveyors through all corners. The last tile is what they lead into, which may
-## be there already. Long lines are placed in parts, walking along.
-func _lay(corners: Array[Vector2i]) -> void:
-	var tiles: Array[Vector2i] = [corners[0]]
-	for corner: Vector2i in corners.slice(1):
-		while tiles.back() != corner:
-			tiles.append(tiles.back() + (corner - tiles.back()).sign())
-	await _get_items({&"scrap": tiles.size()})
-	var from: int = 0
-	while from < tiles.size() - 1:
-		var to: int = mini(from + DRAG_LENGTH, tiles.size() - 1)
-		# A part must not start on a corner, because that is only turned by the part
-		# that placed it.
-		while to < tiles.size() - 1 and tiles[to + 1] - tiles[to] != tiles[to] - tiles[to - 1]:
-			to -= 1
-		await _approach(tiles[(from + to) / 2])
-		await _drag_conveyors(tiles.slice(from, to + 1))
-		from = to
-	for index: int in tiles.size() - 1:
-		var building: PlacedBuilding = _simulation.buildings.get_at(tiles[index])
-		var direction: int = Grid.DIRECTIONS.find(tiles[index + 1] - tiles[index])
-		_expect(building != null and building.definition.is_belt() and building.rotation == direction, "conveyor at %s" % tiles[index])
-
-
-## Walks to where a building can be used and seen, or placed.
-func _approach(tile: Vector2i, footprint := Vector2i.ZERO) -> void:
-	var area := Rect2i(tile, Vector2i.ONE if footprint == Vector2i.ZERO else footprint)
-	if footprint == Vector2i.ZERO and _is_built(tile):
-		area = _simulation.buildings.get_at(tile).get_footprint()
-	await _walk_path(_find_path(func(from: Vector2i) -> bool:
-		var distance: float = Grid.get_distance(Vector2(from) + Vector2(0.5, 0.5), area)
-		return distance > 0.4 and distance < 2.6))
-
-
-## A visible part of a building, or the middle of an empty tile.
-func _get_click_point(tile: Vector2i) -> Vector2:
-	var manager: BuildingManager = _main.get_node("BuildingManager")
-	var placer: BuildingPlacer = _main.get_node("BuildingPlacer")
-	var building: PlacedBuilding = _simulation.buildings.get_at(tile)
-	var center: Vector2 = Grid.tile_to_screen(tile)
-	if building != null and not placer.is_active():
-		for up: int in range(0, 60, 6):
-			for side: int in [0, 8, -8, 16, -16]:
-				var point: Vector2 = Grid.get_footprint_center(building.get_footprint()) + Vector2(side, 8 - up)
-				if manager.get_building_at_point(point) == building:
-					return root.get_canvas_transform() * point
-	return root.get_canvas_transform() * center
-
-
-func _click_tile(tile: Vector2i) -> void:
-	await _click(_get_click_point(tile))
-
-
-func _click_slot(tile: Vector2i, item_id: StringName, is_insert: bool, is_all: bool) -> void:
-	await _approach(tile)
-	await super(tile, item_id, is_insert, is_all)
 
 
 # --- Getting things ---

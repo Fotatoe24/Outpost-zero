@@ -1,0 +1,98 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/new_game_panel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="title"]
+
+[node name="NewGamePanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Window" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+
+[node name="Title" parent="Panel/Window" instance=ExtResource("title")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "New game"
+
+[node name="Margin" type="MarginContainer" parent="Panel/Window"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Question" type="Label" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+text = "The seed decides what the world looks like.
+The same seed always gives the same world."
+horizontal_alignment = 1
+
+[node name="SeedRow" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="SeedLabel" type="Label" parent="Panel/Window/Margin/Layout/SeedRow"]
+layout_mode = 2
+text = "Seed"
+
+[node name="Seed" type="LineEdit" parent="Panel/Window/Margin/Layout/SeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+alignment = 1
+
+[node name="Random" type="Button" parent="Panel/Window/Margin/Layout/SeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Random"
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Start" type="Button" parent="Panel/Window/Margin/Layout/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Start"
+
+[node name="Cancel" type="Button" parent="Panel/Window/Margin/Layout/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Cancel"

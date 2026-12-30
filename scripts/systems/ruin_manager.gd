@@ -15,10 +15,8 @@ var _views: Dictionary[RuinData.Ruin, RuinView] = {}
 
 func _ready() -> void:
 	var simulation: Simulation = runner.simulation
-	for ruin: RuinData.Ruin in simulation.ruins.get_all():
-		_views[ruin] = VIEW_SCENE.instantiate()
-		view_parent.add_child(_views[ruin])
-		_views[ruin].setup(ruin.definition)
+	_create_views()
+	simulation.world_changed.connect(_create_views)
 	simulation.ruins.changed.connect(_update.unbind(1))
 	simulation.ruins.replaced.connect(_update)
 	simulation.exploration.revealed.connect(_update.unbind(1))
@@ -28,6 +26,16 @@ func _ready() -> void:
 
 func shake(ruin: RuinData.Ruin) -> void:
 	_views[ruin].shake(runner.simulation.player_settings)
+
+
+func _create_views() -> void:
+	for view: RuinView in _views.values():
+		view.queue_free()
+	_views.clear()
+	for ruin: RuinData.Ruin in runner.simulation.ruins.get_all():
+		_views[ruin] = VIEW_SCENE.instantiate()
+		view_parent.add_child(_views[ruin])
+		_views[ruin].setup(ruin.definition)
 
 
 func _update() -> void:

@@ -4,7 +4,7 @@ extends FactoryBot
 ## of each upgrade on the way. Run with --fixed-fps 60.
 
 const THIRD_GENERATOR := Vector2i(62, 64)
-const GENERATORS: Array[Vector2i] = [GENERATOR, SECOND_GENERATOR, THIRD_GENERATOR]
+var GENERATORS: Array[Vector2i] = [GENERATOR, SECOND_GENERATOR, THIRD_GENERATOR]
 
 var _is_busy_surviving: bool = false
 

@@ -19,12 +19,13 @@ var _simulation: Simulation
 var _player: Player
 
 
-func _start_game() -> void:
+## In the world of older games if none is given.
+func _start_game(world: WorldData = WorldData.new()) -> void:
 	# Without a window, text is measured about twice as tall as it is. A smaller
 	# font gives panels their real size, so they don't cover tiles to click.
 	(load("res://scenes/ui/theme.tres") as Theme).default_font_size = 9
 	root.size = Vector2i(1152, 648)
-	_main = (load("res://scenes/world/main.tscn") as PackedScene).instantiate()
+	_main = MainMenu.create_game(world)
 	root.add_child(_main)
 	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
 	_player = _main.get_node("Entities/Player")
@@ -87,8 +88,8 @@ func _find_path(is_goal: Callable) -> Array[Vector2i]:
 	var start: Vector2i = Grid.screen_to_tile(_player.global_position)
 	var came_from: Dictionary[Vector2i, Vector2i] = {start: start}
 	var queue: Array[Vector2i] = [start]
-	while not queue.is_empty():
-		var tile: Vector2i = queue.pop_front()
+	# Grows while it is read, which is faster than removing from its front.
+	for tile: Vector2i in queue:
 		if is_goal.call(tile):
 			var path: Array[Vector2i] = [tile]
 			while path[0] != start:

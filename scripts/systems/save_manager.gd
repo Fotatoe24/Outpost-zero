@@ -21,10 +21,13 @@ extends RefCounted
 ## 16: adds what was made in the last ten minutes.
 ## 17: adds the size and seed of the world, and only holds explored chunks and
 ## gatherables that new games have or lack.
-const VERSION := 17
+## 18: adds which script made the world. Generated ones only hold searched ruins.
+const VERSION := 18
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.
 const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}
+## What made every world before version 18: WorldData.HANDMADE.
+const VERSION_17_GENERATOR := 1.0
 ## What new games started with in version 1, which didn't save it.
 const VERSION_1_ITEMS: Dictionary[String, float] = {"coal": 20.0}
 
@@ -131,9 +134,11 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 		contents["production"] = null
 	if version < 17:
 		# Simulation still reads the list of missing gatherables.
-		contents["world"] = VERSION_16_WORLD
+		contents["world"] = VERSION_16_WORLD.duplicate()
 		if contents.get("explored") is String:
 			contents["explored"] = _split_explored(contents["explored"])
+	if version < 18 and contents.get("world") is Dictionary:
+		contents["world"]["generator"] = VERSION_17_GENERATOR
 
 
 ## Version 16 had one text for the whole map, with one bit per tile. Returns false

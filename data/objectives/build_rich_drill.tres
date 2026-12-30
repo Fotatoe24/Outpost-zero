@@ -12,5 +12,5 @@ amount = 1
 script = ExtResource("1")
 id = &"build_rich_drill"
 title = "Drill a rich deposit"
-hint = "Rich deposits lie deep in the ash wasteland."
+hint = "Rich deposits lie far from the start, most of them in the ash."
 goals = Array[ExtResource("2")]([SubResource("1")])

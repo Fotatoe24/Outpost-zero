@@ -50,13 +50,12 @@ func _update_tiles(tiles: Array[Vector2i]) -> void:
 
 
 func _on_chunk_loaded(chunk: Vector2i) -> void:
-	for gatherable: GatherableData.Gatherable in runner.simulation.gatherables.get_layout():
-		if Grid.tile_to_chunk(gatherable.tile) == chunk:
-			var view: GatherableView = VIEW_SCENE.instantiate()
-			view_parent.add_child(view)
-			view.setup(gatherable)
-			_views[gatherable.tile] = view
-			_update(gatherable)
+	for gatherable: GatherableData.Gatherable in runner.simulation.gatherables.get_layout_in(chunk):
+		var view: GatherableView = VIEW_SCENE.instantiate()
+		view_parent.add_child(view)
+		view.setup(gatherable)
+		_views[gatherable.tile] = view
+		_update(gatherable)
 
 
 func _on_chunk_unloaded(chunk: Vector2i) -> void:

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WorldSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/world_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+size = Vector2i(512, 512)
+region_frequency = Vector2(0.003, 0.0095)
+region_warp = Vector2(15, 45)
+region_share = Vector2(0.2, 0.42)
+start_dirt_radius = 42.0
+place_roughness = 18.0
+start_patch_distance = Vector2(9, 12)
+start_patch_angle = Vector2(80, 180)
+start_patch_side = Vector2i(6, 7)
+copper_distance = Vector2(38, 48)
+copper_forest_radius = 26.0
+patch_spacing = 57
+patch_side = Vector2i(5, 7)
+patch_growth = 6.0
+patch_min_distance = 45.0
+rich_distance = Vector2(60, 200)
+rich_share_elsewhere = 0.4
+copper_share = 0.5
+ruin_count = Vector2i(36, 44)
+first_ruin_distance = Vector2(22, 32)
+ruin_min_distance = 30.0
+ruin_gap = 26.0
+ruin_share_elsewhere = 0.35
+start_clearance = 6
+place_clearance = 2
+edge_margin = 4

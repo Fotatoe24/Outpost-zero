@@ -238,7 +238,7 @@ func _test_saves() -> void:
 	again.erase("production")
 	contents.erase("version")
 	# Version 17 holds these in another way.
-	_expect(again["world"] == {"width": 128.0, "height": 128.0, "seed": 68.0}, "saves: version 15 gets the world of its time")
+	_expect(again["world"] == {"generator": 1.0, "width": 128.0, "height": 128.0, "seed": 68.0}, "saves: version 15 gets the world of its time")
 	var bits: PackedByteArray = Marshalls.base64_to_raw(contents["explored"])
 	var is_same: bool = true
 	for index: int in 128 * 128:

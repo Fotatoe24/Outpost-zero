@@ -1,6 +1,7 @@
 class_name GatherableData
 extends RefCounted
-## Every tree, rock and scrap pile on the map, and when empty ones return.
+## Every tree, rock and scrap pile on the map, and when empty ones return. Those
+## of a generated world are added when something first asks for their chunk.
 
 signal changed(gatherable: Gatherable)
 
@@ -26,6 +27,9 @@ class Gatherable:
 		return maxi(1, roundi(definition.return_seconds * Simulation.TICKS_PER_SECOND))
 
 
+var _world_data: WorldData
+## Chunks of a generated world whose gatherables are here.
+var _known_chunks: Dictionary[Vector2i, bool] = {}
 var _by_tile: Dictionary[Vector2i, Gatherable] = {}
 ## Tiles of those that new games in this world don't have.
 var _missing_in_new: Dictionary[Vector2i, bool] = {}
@@ -39,17 +43,12 @@ func _init(world_data: WorldData) -> void:
 
 ## Replaces everything with what a new game in that world has.
 func change_world(world_data: WorldData) -> void:
+	_world_data = world_data
+	_known_chunks.clear()
 	_by_tile.clear()
 	_empty.clear()
 	_missing_in_new = world_data.removed_gatherables
-	for tile: Vector2i in world_data.gatherables:
-		var kind: Vector2i = world_data.gatherables[tile]
-		var gatherable := Gatherable.new()
-		gatherable.tile = tile
-		gatherable.definition = GatherableCatalog.get_all()[kind.x]
-		gatherable.variant = kind.y
-		gatherable.remaining = gatherable.definition.amount
-		_by_tile[tile] = gatherable
+	_add_all(world_data.gatherables)
 	for tile: Vector2i in _missing_in_new:
 		set_exists(tile, false)
 
@@ -60,17 +59,31 @@ func get_all() -> Array[Gatherable]:
 
 
 ## Also those that only other games have, because loading can change which exist.
+## This makes the whole map, which takes a while if it is generated.
 func get_layout() -> Array[Gatherable]:
+	for y: int in _world_data.size.y / Grid.CHUNK_SIZE:
+		for x: int in _world_data.size.x / Grid.CHUNK_SIZE:
+			_add_chunk(Vector2i(x, y))
 	return _by_tile.values()
+
+
+## Those of get_layout() in one chunk.
+func get_layout_in(chunk: Vector2i) -> Array[Gatherable]:
+	var found: Array[Gatherable] = []
+	for tile: Vector2i in _world_data.get_gatherables_in(chunk):
+		found.append(find_in_layout(tile))
+	return found
 
 
 ## Null if there never is one on this tile.
 func get_at(tile: Vector2i) -> Gatherable:
-	return _by_tile[tile] if _by_tile.has(tile) and _by_tile[tile].exists else null
+	var gatherable: Gatherable = find_in_layout(tile)
+	return gatherable if gatherable != null and gatherable.exists else null
 
 
 ## Like get_at(), but also those that only other games have.
 func find_in_layout(tile: Vector2i) -> Gatherable:
+	_add_chunk(Grid.tile_to_chunk(tile))
 	return _by_tile.get(tile)
 
 
@@ -83,7 +96,8 @@ func set_exists(tile: Vector2i, exists: bool) -> void:
 
 ## Whether one with items left is on a tile.
 func is_blocked(tile: Vector2i) -> bool:
-	return _by_tile.has(tile) and not _by_tile[tile].is_empty()
+	var gatherable: Gatherable = find_in_layout(tile)
+	return gatherable != null and not gatherable.is_empty()
 
 
 ## Takes one item from one that isn't empty.
@@ -110,7 +124,12 @@ func tick(buildings: BuildingData, is_player_on: Callable) -> void:
 			_set_state(gatherable, gatherable.definition.amount, 0)
 
 
+## Both must be of the same world.
 func copy_from(other: GatherableData) -> void:
+	for chunk: Vector2i in other._known_chunks:
+		_add_chunk(chunk)
+	for chunk: Vector2i in _known_chunks:
+		other._add_chunk(chunk)
 	for tile: Vector2i in _by_tile:
 		var source: Gatherable = other._by_tile[tile]
 		_by_tile[tile].exists = source.exists
@@ -128,6 +147,9 @@ func to_array() -> Array[Dictionary]:
 				"remaining": gatherable.remaining,
 				"return_ticks": gatherable.return_ticks,
 			})
+	if _world_data.is_generated():
+		# Not in the order in which chunks were first needed.
+		entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2i(a["x"], a["y"]) < Vector2i(b["x"], b["y"]))
 	return entries
 
 
@@ -165,7 +187,7 @@ func _read_tiles(saved: Variant, apply: Callable) -> bool:
 		if not JsonValues.is_whole_number(place[0]) or not JsonValues.is_whole_number(place[1]):
 			return false
 		var tile := Vector2i(int(place[0]), int(place[1]))
-		if _by_tile.has(tile):
+		if find_in_layout(tile) != null:
 			apply.call(tile)
 	return true
 
@@ -186,14 +208,34 @@ func read(entries: Variant) -> bool:
 		if seen.has(tile) or entry["remaining"] < 0 or entry["return_ticks"] < 0:
 			return false
 		seen[tile] = true
-		if _by_tile.has(tile):
-			var gatherable: Gatherable = _by_tile[tile]
+		var gatherable: Gatherable = find_in_layout(tile)
+		if gatherable != null:
 			_set_state(
 				gatherable,
 				mini(int(entry["remaining"]), gatherable.definition.amount),
 				mini(int(entry["return_ticks"]), gatherable.get_return_duration())
 			)
 	return true
+
+
+## Does nothing for known chunks and outside the map. Other worlds are complete
+## from the beginning.
+func _add_chunk(chunk: Vector2i) -> void:
+	if _known_chunks.has(chunk) or not _world_data.is_generated() or not _world_data.has_chunk(chunk):
+		return
+	_known_chunks[chunk] = true
+	_add_all(_world_data.get_gatherables_in(chunk))
+
+
+## `kinds` maps tiles to an index into GatherableCatalog and a sprite variant.
+func _add_all(kinds: Dictionary[Vector2i, Vector2i]) -> void:
+	for tile: Vector2i in kinds:
+		var gatherable := Gatherable.new()
+		gatherable.tile = tile
+		gatherable.definition = GatherableCatalog.get_all()[kinds[tile].x]
+		gatherable.variant = kinds[tile].y
+		gatherable.remaining = gatherable.definition.amount
+		_by_tile[tile] = gatherable
 
 
 func _set_state(gatherable: Gatherable, remaining: int, return_ticks: int) -> void:

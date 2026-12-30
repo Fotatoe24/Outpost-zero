@@ -19,15 +19,24 @@ class Ruin:
 		return Rect2i(tile, definition.footprint)
 
 
+## Then ruins never move, and there are several of each kind.
+var _is_generated: bool = false
 var _ruins: Array[Ruin] = []
 var _by_tile: Dictionary[Vector2i, Ruin] = {}
 
 
-func _init() -> void:
-	for definition: RuinDefinition in RuinCatalog.get_all():
+func _init(world_data: WorldData) -> void:
+	change_world(world_data)
+
+
+## Replaces everything with what a new game in that world has.
+func change_world(world_data: WorldData) -> void:
+	_is_generated = world_data.is_generated()
+	_ruins.clear()
+	for tile: Vector2i in world_data.ruins:
 		var ruin := Ruin.new()
-		ruin.definition = definition
-		ruin.tile = definition.tile
+		ruin.definition = world_data.ruins[tile]
+		ruin.tile = tile
 		_ruins.append(ruin)
 	_index_tiles()
 
@@ -54,6 +63,7 @@ func mark_searched(ruin: Ruin) -> void:
 	changed.emit(ruin)
 
 
+## Both must be of the same world.
 func copy_from(other: RuinData) -> void:
 	for index: int in _ruins.size():
 		_ruins[index].tile = other._ruins[index].tile
@@ -62,27 +72,45 @@ func copy_from(other: RuinData) -> void:
 	replaced.emit()
 
 
+## In a generated world, only those that were searched.
 func to_array() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for ruin: Ruin in _ruins:
+		if _is_generated and not ruin.is_searched:
+			continue
 		entries.append({
 			"id": String(ruin.definition.id), "x": ruin.tile.x, "y": ruin.tile.y, "searched": ruin.is_searched
 		})
 	return entries
 
 
-## Returns false if the saved values are invalid. Unknown ruins are skipped.
-## Those that aren't in the save get a place where nothing is in the way, so that
-## adding ruins never breaks saves.
+## Returns false if the saved values are invalid.
 func read(entries: Variant, world_data: WorldData, buildings: BuildingData) -> bool:
 	if not entries is Array:
 		return false
-	var saved: Dictionary[StringName, Dictionary] = {}
 	for entry: Variant in entries:
 		if not entry is Dictionary or not entry.get("id") is String or not entry.get("searched") is bool:
 			return false
 		if not JsonValues.is_whole_number(entry.get("x")) or not JsonValues.is_whole_number(entry.get("y")):
 			return false
+	return _read_searched(entries, buildings) if _is_generated else _read_moved(entries, world_data, buildings)
+
+
+func _read_searched(entries: Array, buildings: BuildingData) -> bool:
+	for entry: Dictionary in entries:
+		var ruin: Ruin = get_at(Vector2i(int(entry["x"]), int(entry["y"])))
+		if ruin == null or String(ruin.definition.id) != entry["id"]:
+			return false
+		ruin.is_searched = entry["searched"]
+	return _by_tile.keys().all(func(tile: Vector2i) -> bool: return buildings.get_at(tile) == null)
+
+
+## For other worlds, where older saves can have a building in the way. Unknown
+## ruins are skipped. Those that aren't in the save get a place where nothing is in the way, so that
+## adding ruins never breaks saves.
+func _read_moved(entries: Array, world_data: WorldData, buildings: BuildingData) -> bool:
+	var saved: Dictionary[StringName, Dictionary] = {}
+	for entry: Dictionary in entries:
 		if saved.has(StringName(entry["id"])):
 			return false
 		saved[StringName(entry["id"])] = entry

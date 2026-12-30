@@ -146,6 +146,10 @@ func _check_menus(size: Vector2i) -> void:
 		await _check_menu(size, confirm, "Panel")
 		confirm.hide()
 		slots.hide()
+		if menu == main_menu:
+			(main_menu as MainMenu)._new_game.open()
+			await _check_menu(size, (main_menu as MainMenu)._new_game, "Panel")
+			(main_menu as MainMenu)._new_game.hide()
 		settings.open()
 		await _check_menu(size, settings, "Panel")
 	pause_menu.resume()

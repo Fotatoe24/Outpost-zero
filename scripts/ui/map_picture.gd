@@ -25,10 +25,12 @@ func get_pixel(tile: Vector2i) -> Color:
 	return _pictures.get_pixel(tile)
 
 
-## Draws it where a tile is one unit wide.
-func draw_on(canvas: CanvasItem) -> void:
+## Draws it where a tile is one unit wide, but only the areas for which
+## `is_shown` returns true.
+func draw_on(canvas: CanvasItem, is_shown: Callable) -> void:
 	for chunk: Vector2i in _pictures.get_chunks():
-		_pictures.draw_chunk(canvas, chunk)
+		if is_shown.call(Grid.get_chunk_area(chunk)):
+			_pictures.draw_chunk(canvas, chunk)
 
 
 func _draw_all() -> void:

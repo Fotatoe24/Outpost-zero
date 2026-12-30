@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://64ywfia2fs4u"]
+[gd_scene load_steps=6 format=3 uid="uid://64ywfia2fs4u"]
 
 [ext_resource type="Script" uid="uid://2jbepjbb2i5v" path="res://scripts/ui/main_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots_panel.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/confirm_panel.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/new_game_panel.tscn" id="5"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -112,6 +113,11 @@ visible = false
 layout_mode = 1
 
 [node name="SettingsPanel" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="NewGamePanel" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
