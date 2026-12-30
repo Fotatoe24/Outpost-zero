@@ -15,6 +15,8 @@ const HANDS_FREE_MINUTES := &"hands_free_minutes"
 const RESEARCHED := &"researched"
 ## A Beacon ran for a whole day.
 const CALLED_FOR_HELP := &"called_for_help"
+## What items delivered to any kind of generator are counted for.
+const GENERATOR := &"generator"
 const SEARCHED_RUIN := &"searched_ruin"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
@@ -64,11 +66,6 @@ static func get_built_key(building_id: StringName) -> StringName:
 
 static func get_upgraded_key(building_id: StringName) -> StringName:
 	return StringName("upgraded_%s" % building_id)
-
-
-## For items that came by conveyor and were burned in a generator.
-static func get_burned_key(item_id: StringName) -> StringName:
-	return StringName("burned_conveyed_%s" % item_id)
 
 
 static func get_researched_key(technology_id: StringName) -> StringName:

@@ -145,13 +145,6 @@ func _test_fuel() -> void:
 	smelter.output.move_all_to(Inventory.new())
 	_run_ticks(simulation, 310)
 	_expect(smelter.status == MachineState.Status.NO_POWER, "generator: stops without either")
-	_expect(not simulation.progress._counts.has(&"burned_conveyed_fuel"), "objective: fuel by hand doesn't count")
-	generator.add_from_belt(&"fuel")
-	generator.input.add(&"coal", 1)
-	_run_ticks(simulation, 300)
-	_expect(not simulation.progress._counts.has(&"burned_conveyed_fuel"), "objective: nor coal burned before it")
-	_run_ticks(simulation, 300)
-	_expect(simulation.progress._counts.get(&"burned_conveyed_fuel") == 1, "objective: fuel by conveyor does")
 
 
 func _test_recipe_choice() -> void:

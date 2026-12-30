@@ -115,6 +115,7 @@ Not built yet: everything else in the design document.
 - New gatherable types have a `share` of 0 and an `added_chance`. They are scattered after the older ones, which must never move, because saves refer to their tiles.
 - Scenes and UI read the simulation and never keep their own copy of its state. `Diagnostics` holds the rate and explanation logic the UI shows.
 - Place buildings through `Simulation.place_building()`, which checks and takes the cost. `BuildingData.place()` skips both.
+- Items delivered to any kind of generator are counted as `conveyed_..._to_generator`, whether they are burned or not. Generators that aren't needed stay idle, so objectives must not wait for them to run.
 - `ObjectiveProgress` counts events under names such as `gathered_wood`; objectives refer to those names. Move the player's items into machines with `Simulation.insert_items()`, so that they are counted.
 - `scenes/ui/theme.tres` holds the textures and fonts of `assets/ui_kit`. Give controls a `theme_type_variation` from it (`TitleLabel`, `DimLabel`, `StrongLabel`, `Slot`, `TabButton`, ...) instead of overriding sizes and styles, and take other colors from `UiColors`. Pixelify Sans is only for titles of 20 px or more. Textures have 16 px margins, `bar_frame` and `key_badge` 8 px.
 - Build windows from `title_bar.tscn`, `ItemSlot`, `ColorBar` and `StatRow`. `BuildingPicture` cuts building pictures out of their sheets.
@@ -150,6 +151,7 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . -s res://tests/test_woodcutter_and_settings.gd` includes Woodcutter > Workbench > generator for an hour
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_research.gd` checks costs, locks, effects, upgrades, saves and the research screen
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_full_research.gd` plays from an empty inventory until everything is researched, and reports the game time
+- `godot --headless --path . --fixed-fps 60 -s res://tests/test_playthrough.gd` plays from a new game to the Beacon like a player who expands, with nothing given, and reports the game time, the real time and gaps over 10 minutes. Takes several minutes
 - `godot --headless --path . -s res://tests/test_tier_3.gd` checks splitters (every item counted in every tick), poles, solar panels, batteries, the Warehouse, faster machines and saves
 - `godot --headless --path . -s res://tests/test_copper_and_circuits.gd` checks every recipe, the limits per input, locks and saves, and runs a circuit factory on one mixed conveyor for an hour
 - `godot --headless --path . -s res://tests/test_late_game.gd` checks the rates of conveyors and splitters of both kinds, random networks of them, the Advanced Generator, and the Beacon with every way to interrupt it

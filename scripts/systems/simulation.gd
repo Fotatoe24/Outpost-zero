@@ -596,9 +596,6 @@ func _count_products(machine: MachineState) -> void:
 		progress.add(ObjectiveProgress.CALLED_FOR_HELP)
 		if is_first:
 			help_called.emit()
-	if machine.is_generator() and machine.was_conveyor_fed:
-		for item_id: StringName in machine.consumes:
-			progress.add(ObjectiveProgress.get_burned_key(item_id), machine.consumes[item_id])
 	for item_id: StringName in machine.produces:
 		progress.add(ObjectiveProgress.get_made_key(item_id), machine.produces[item_id])
 		if machine.was_conveyor_fed:
@@ -789,7 +786,9 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 
 
 func _on_item_delivered(machine: MachineState, item_id: StringName) -> void:
-	progress.add(ObjectiveProgress.get_conveyed_key(item_id, machine.definition.id))
+	# Every kind of generator counts as one.
+	var building_id: StringName = ObjectiveProgress.GENERATOR if machine.is_generator() else machine.definition.id
+	progress.add(ObjectiveProgress.get_conveyed_key(item_id, building_id))
 
 
 func _on_player_inventory_changed() -> void:

@@ -5,12 +5,12 @@
 
 [sub_resource type="Resource" id="1"]
 script = ExtResource("2")
-counter = &"burned_conveyed_fuel"
+counter = &"conveyed_fuel_to_generator"
 amount = 1
 
 [resource]
 script = ExtResource("1")
 id = &"convey_fuel"
-title = "Power a generator with Fuel by conveyor"
-hint = "Needs Forestry (Y). Set a Workbench to Fuel, use no coal."
+title = "Deliver Fuel to a generator by conveyor"
+hint = "Needs Forestry (Y). Drag from a Fuel Workbench."
 goals = Array[ExtResource("2")]([SubResource("1")])
