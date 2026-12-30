@@ -22,6 +22,8 @@ func _ready() -> void:
 	(%NewGame as Button).pressed.connect(_new_game.open)
 	_load.pressed.connect(_slots.open.bind(false))
 	(%Settings as Button).pressed.connect(_settings.open)
+	(%Credits as Button).pressed.connect((%CreditsPanel as CreditsPanel).open)
+	(%Version as Label).text = "Version %s" % ProjectSettings.get_setting("application/config/version")
 	(%Quit as Button).pressed.connect(func() -> void: get_tree().quit())
 	_slots.slot_chosen.connect(start)
 	_new_game.chosen.connect(_ask_for_new_game)

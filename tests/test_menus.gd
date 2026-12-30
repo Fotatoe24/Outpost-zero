@@ -124,6 +124,13 @@ func _test_settings() -> void:
 
 func _test_main_menu() -> void:
 	var menu: MainMenu = await _open_main_menu()
+	_expect((menu.get_node("%Version") as Label).text == "Version %s" % ProjectSettings.get_setting("application/config/version"), "the menu shows the version")
+	await _click(menu.get_node("%Credits"))
+	var credits: CreditsPanel = menu.get_node("%CreditsPanel")
+	var text: String = (credits.get_node("%Text") as RichTextLabel).get_parsed_text()
+	_expect(credits.visible and text.contains(Engine.get_license_text().strip_edges().left(200)), "Credits have the license of Godot")
+	_expect(text.contains("Pixelify Sans Project Authors") and text.contains("The Barlow Project Authors"), "and those of both fonts")
+	credits.hide()
 	_expect(menu._continue.disabled and menu._load.disabled, "main menu: nothing to continue or load at first")
 	await _click(menu.get_node("%Settings"))
 	_expect(menu._settings.visible, "main menu: opens the settings")

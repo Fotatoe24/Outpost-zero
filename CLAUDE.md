@@ -284,6 +284,14 @@ Not a test: `godot --path . -s res://tests/world_pictures.gd -- <folder> <seeds.
 
 Not a test: `godot --path . -s res://tests/benchmark.gd` measures the frame rate with 300 machines and 500 conveyors, by day and night, at 1x and 10x, and with 40 enemies. With a seed after `--`, in that new world.
 
+## Release
+
+- The version is `application/config/version` in `project.godot`. The main menu shows it, and Credits hold the licenses of Godot and the fonts (`CreditsPanel`). `README.md` and `RELEASE_NOTES.md` are for players.
+- `python tools/make_export_template.py` once makes `build/template`, Godot's release template with the game's icon, because Godot 4.4 can't set the icon without another program. Run it again when the icon or Godot's version changes.
+- `godot --headless --path . --export-release Windows` makes `build/OutpostZero.exe`, one file without tests, docs and tools. Zip it as `OutpostZero-<version>-windows.zip`. `build/` isn't in git.
+- Files that aren't resources, such as the font licenses, must be in `include_filter` of `export_presets.cfg`.
+- To try an exported game without touching the player's saves, start it with another `APPDATA`.
+
 ## Saves
 
 - Versioned JSON at `user://slot_1.json` to `slot_3.json` and `autosave.json` (`SaveSlots`), currently version 29 (`SaveManager.VERSION`).
