@@ -8,7 +8,11 @@ extends WorldData
 ## the noise can ever get.
 const PUSH := 4.0
 ## How many places are tried for a patch in its square, and for all ruins.
-const PATCH_TRIES := 8
+const PATCH_TRIES := 16
+## How many places are tried for a copper patch before one in dirt will do, and
+## before giving up.
+const FOREST_TRIES := 40
+const COPPER_TRIES := 1000
 const RUIN_TRIES := 6000
 ## Between samples when measuring how much of the map is above a height.
 const SAMPLE_STEP := 16
@@ -137,6 +141,7 @@ func _get_push(place: Vector2, center: Vector2, radius: float) -> float:
 
 func _plan_patches(random: RandomNumberGenerator) -> void:
 	_plan_start_patches(random)
+	_plan_copper(random)
 	var spacing: int = _settings.patch_spacing
 	for y: int in range(0, size.y, spacing):
 		for x: int in range(0, size.x, spacing):
@@ -161,17 +166,66 @@ func _plan_start_patches(random: RandomNumberGenerator) -> void:
 		patches[_get_area(centers[id], side)] = DepositCatalog.find_index(id)
 
 
+## Enough copper for every world, before other patches take the space.
+func _plan_copper(random: RandomNumberGenerator) -> void:
+	var first_angle: float = random.randf() * TAU
+	var stray: float = deg_to_rad(_settings.far_copper_stray)
+	for index: int in _settings.far_copper_count:
+		var middle: float = first_angle + TAU * index / _settings.far_copper_count
+		_add_copper(func() -> Rect2i:
+			var angle: float = middle + random.randf_range(-stray, stray)
+			var distance: float = random.randf_range(_settings.far_copper_distance.x, _settings.far_copper_distance.y)
+			var sides: Vector2i = _settings.far_copper_side
+			var side := Vector2i(random.randi_range(sides.x, sides.y), random.randi_range(sides.x, sides.y))
+			return _get_area(Vector2(start_tile) + Vector2.from_angle(angle) * distance, side))
+	for index: int in _settings.more_copper_count:
+		_add_copper(func() -> Rect2i:
+			var center := Vector2(random.randf() * size.x, random.randf() * size.y)
+			return _get_area(center, _get_random_side(center, random)))
+
+
+## In the first forest that `pick_area` finds, or in dirt if that takes too long.
+func _add_copper(pick_area: Callable) -> void:
+	var in_dirt := Rect2i()
+	for attempt: int in COPPER_TRIES:
+		if attempt >= FOREST_TRIES and in_dirt.has_area():
+			break
+		var area: Rect2i = pick_area.call()
+		if not _can_add_patch(area, &"copper"):
+			continue
+		var region: int = _find_region(area.get_center())
+		if region == _forest_index:
+			patches[area] = DepositCatalog.find_index(&"copper")
+			return
+		if region == _dirt_index:
+			in_dirt = area
+	if in_dirt.has_area():
+		patches[in_dirt] = DepositCatalog.find_index(&"copper")
+
+
+func _can_add_patch(area: Rect2i, id: StringName) -> bool:
+	if area.get_center().distance_to(start_tile) < _settings.patch_min_distance or not _is_inside(area) or _is_near_patch(area):
+		return false
+	var item_id: StringName = DepositCatalog.get_all()[DepositCatalog.find_index(id)].item_id
+	var around: Rect2i = area.grow(_settings.same_ore_gap)
+	return not patches.keys().any(func(patch: Rect2i) -> bool:
+		return patch.intersects(around) and DepositCatalog.get_all()[patches[patch]].item_id == item_id)
+
+
+## Longer sides the farther it is.
+func _get_random_side(center: Vector2, random: RandomNumberGenerator) -> Vector2i:
+	var growth: float = _settings.patch_growth * center.distance_to(start_tile) / (size.x / 2.0)
+	var side := Vector2i.ZERO
+	for axis: int in 2:
+		side[axis] = roundi(random.randi_range(_settings.patch_side.x, _settings.patch_side.y) + growth)
+	return side
+
+
 ## Bigger and more often rich the farther it is. Returns false if there is no
 ## space.
 func _add_random_patch(center: Vector2, random: RandomNumberGenerator) -> bool:
 	var distance: float = center.distance_to(start_tile)
-	var growth: float = _settings.patch_growth * distance / (size.x / 2.0)
-	var side := Vector2i.ZERO
-	for axis: int in 2:
-		side[axis] = roundi(random.randi_range(_settings.patch_side.x, _settings.patch_side.y) + growth)
-	var area: Rect2i = _get_area(center, side)
-	if distance < _settings.patch_min_distance or not _is_inside(area) or _is_near_patch(area):
-		return false
+	var area: Rect2i = _get_area(center, _get_random_side(center, random))
 	var region: int = _find_region(area.get_center())
 	var id: StringName = &"iron" if random.randf() < 0.5 else &"coal"
 	if region == _forest_index and random.randf() < _settings.copper_share:
@@ -181,6 +235,8 @@ func _add_random_patch(center: Vector2, random: RandomNumberGenerator) -> bool:
 		var chance: float = clampf((distance - rich.x) / (rich.y - rich.x), 0.0, 1.0)
 		if random.randf() < chance * (1.0 if region == _ash_index else _settings.rich_share_elsewhere):
 			id = StringName("rich_%s" % id)
+	if not _can_add_patch(area, id):
+		return false
 	patches[area] = DepositCatalog.find_index(id)
 	return true
 

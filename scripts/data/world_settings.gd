@@ -39,6 +39,16 @@ extends Resource
 @export var rich_share_elsewhere: float = 0.4
 ## Share of copper among the patches in forests. The rest is iron and coal.
 @export var copper_share: float = 0.5
+## Large copper patches, one in each direction, in a forest or else in dirt.
+@export var far_copper_count: int = 4
+@export var far_copper_distance := Vector2(160.0, 235.0)
+@export var far_copper_side := Vector2i(11, 13)
+## How far they stray from directions that are equally far apart, in degrees.
+@export var far_copper_stray: float = 20.0
+## Copper patches of normal size anywhere, also in a forest or else in dirt.
+@export var more_copper_count: int = 3
+## Tiles between two patches of the same ore, rich or not.
+@export var same_ore_gap: int = 12
 
 @export_group("Ruins")
 @export var ruin_count := Vector2i(36, 44)

@@ -47,6 +47,7 @@
 - New Game shows the seed and lets the player type one.
 - Done when: 200 seeds have all resources reachable, the bot finishes 3 of them, and a new game starts in under 3 s.
 - Choices: regions come from Godot's own noise (`FastNoiseLite`). Patches and ruins are planned when a game starts, which takes 50 ms, and ground and plants are made per chunk when needed. All numbers are in `data/world.tres`. Changing them changes the worlds in saves. Saves are now version 18 and hold only the seed. There is no rich copper, because there is no such deposit. Markers on the map of a big world are smaller. Seeds are numbers of up to 9 digits. `main.tscn` started directly still gives the older world, which the older tests use.
+- Fix afterwards: at least 8 copper patches, 4 of them large and far away in different directions, and the same ore at least 12 tiles apart (counted in 50 seeds). This changed what every seed gives, while no save used a generated world yet. The bot's runs under "Report" are from before that.
 
 ### 7. [ ] Big world, part 3: travel
 - Fast travel between shelters from the map, by day only. The map can be zoomed and dragged. The player can place and name up to 20 markers.

@@ -10,10 +10,11 @@ const SEED_COUNT := 200
 ## What _get_fingerprint() gives for some seeds. Saves only hold the seed, so if
 ## these change, so do the worlds that people play in.
 const FINGERPRINTS: Dictionary[int, String] = {
-	1: "c416697b84068892ea29b72434ccbb8b7dcc0ba92a0d092b1f261fda484fba18",
-	2: "794ecfd1950ac7b63468f0ea8030e9feb0898bf9ecd2c4479c446d66a7bc1156",
-	3: "83b49054ecd1b2942aa8821e6d1a37a5562dd55ebbeed4e3c5f2d1129bafb404",
+	1: "82a290d653b84c37f12b500fe4573ed0804a32186a24e4f7dfba30fab3e2c9d9",
+	2: "e350bf2eeb57e8062755766bbd6422ab31b4ae9434fa164545597d29ea9eef07",
+	3: "e85ee500bdebb90e7bb070552c52dfc323ca16ed3f83e2b421595d874488dce7",
 }
+const PATCH_SEED_COUNT := 50
 const PLANTS: Array[StringName] = [&"tree", &"rock", &"scrap_pile", &"berry_bush"]
 
 
@@ -52,6 +53,7 @@ func _run() -> void:
 		_seed_count = int(args[1])
 	_test_seeds()
 	if _first_seed == 0:
+		_test_patches()
 		_test_order()
 		_test_same_forever()
 		_test_differences()
@@ -174,8 +176,8 @@ func _examine_patches(world: GeneratedWorld, tiles: PackedByteArray, report: Rep
 			near += measured
 		elif distance > 200.0:
 			far += measured
-		if deposit.id == &"copper" and world.get_region(center).id != &"forest":
-			report.problems.append("copper outside a forest at %s" % patch)
+		if deposit.id == &"copper" and world.get_region(center).id == &"ash":
+			report.problems.append("copper in the ash at %s" % patch)
 		var drill_places: int = 0
 		for tile: Vector2i in Grid.get_footprint_tiles(patch):
 			drill_places += int(world.get_deposit_under(Rect2i(tile, Vector2i(2, 2))) == deposit)
@@ -221,6 +223,49 @@ func _is_reached(tiles: PackedByteArray, width: int, area: Rect2i) -> bool:
 		if tiles[tile.y * width + tile.x] == 2:
 			return true
 	return false
+
+
+## Only counts and measures, so it is quick.
+func _test_patches() -> void:
+	var bad: Array[String] = []
+	var totals: Array[int] = []
+	var copper: Array[int] = []
+	var far_copper: Array[int] = []
+	var in_dirt: int = 0
+	var least_gap: float = INF
+	for world_seed: int in PATCH_SEED_COUNT:
+		var world: GeneratedWorld = GeneratedWorld.create(world_seed)
+		var areas: Dictionary[StringName, Array] = {}
+		var angles: Array[float] = []
+		for patch: Rect2i in world.patches:
+			var deposit: DepositDefinition = DepositCatalog.get_all()[world.patches[patch]]
+			for other: Rect2i in areas.get_or_add(deposit.item_id, []):
+				var between: Vector2i = (patch.position - other.end).max(other.position - patch.end).max(Vector2i.ZERO)
+				least_gap = minf(least_gap, between.length())
+				if between.length() < 12.0:
+					bad.append("seed %d: %s and %s are too close" % [world_seed, patch, other])
+			areas[deposit.item_id].append(patch)
+			if deposit.id != &"copper":
+				continue
+			in_dirt += int(world.get_region(patch.get_center()).id == &"dirt")
+			var offset: Vector2i = patch.get_center() - world.start_tile
+			if offset.length() > 150.0 and mini(patch.size.x, patch.size.y) >= 11:
+				angles.append(Vector2(offset).angle())
+		totals.append(world.patches.size())
+		copper.append(areas[&"copper_ore"].size())
+		far_copper.append(angles.size())
+		if copper.back() < 8:
+			bad.append("seed %d: only %d copper patches" % [world_seed, copper.back()])
+		# One in every direction: no half of the map is without.
+		angles.sort()
+		for index: int in angles.size():
+			if fposmod(angles[(index + 1) % angles.size()] - angles[index], TAU) > deg_to_rad(135.0):
+				bad.append("seed %d: large copper only on one side" % world_seed)
+		if angles.size() < 4:
+			bad.append("seed %d: only %d large copper patches" % [world_seed, angles.size()])
+	print("      %d to %d patches, %d to %d of copper, %d to %d large and far, %d of all in dirt, same ore at least %.1f tiles apart" % [
+		totals.min(), totals.max(), copper.min(), copper.max(), far_copper.min(), far_copper.max(), in_dirt, least_gap])
+	_expect(bad.is_empty(), "%d seeds: enough copper on all sides, and the same ore never close together %s" % [PATCH_SEED_COUNT, bad.slice(0, 10)])
 
 
 ## Chunks give the same whether they are made first, last or alone.
