@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update3_Vehicles/vehicle_auto_truck.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"auto_truck"
+display_name = "Automatic Truck"
+sheet = ExtResource("2")
+row_count = 1
+wreck_row = 0
+speed = 1.5
+radius = 0.8
+cargo_kg = 600.0
+fuel_capacity = 30
+tiles_per_fuel = 20.0
+manual_form = &"truck"
+wreck_count = 0

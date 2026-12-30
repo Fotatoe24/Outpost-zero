@@ -35,6 +35,23 @@ extends Resource
 ## What repairing a part at 0 costs, compared to making one.
 @export var repair_share: float = 0.5
 
+@export_group("Garages")
+## Garages replace parts below this condition, and fill in this much Fuel at once.
+@export var garage_replaces_below: float = 80.0
+@export var garage_fuel: int = 10
+
+@export_group("Automatic trucks")
+## How long they wait for more cargo once they have some, for a vehicle in the way,
+## and until they look for a way again.
+@export var truck_patience_seconds: float = 20.0
+@export var truck_yield_seconds: float = 3.0
+@export var truck_retry_seconds: float = 10.0
+## How much of the ground they look at for a way, in each tick and at most.
+@export var route_tiles_per_tick: int = 200
+@export var most_route_tiles: int = 40000
+## Status of AutoTrucks -> what the player reads.
+@export var truck_texts: Dictionary[StringName, String] = {}
+
 @export_group("Enemies")
 @export var hit_damage: int = 20
 ## Tiles per second from which hitting someone counts.

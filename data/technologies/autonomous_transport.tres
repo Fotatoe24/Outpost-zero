@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"autonomous_transport"
+display_name = "Autonomous Transport"
+effect = "Cargo trucks can drive by themselves between two loading docks. Needs Autonomous Industry."
+requires = Array[StringName]([&"autonomous_industry"])
+columns = 2
+place = Vector2i(0, 10)
+cost = Dictionary[StringName, int]({
+&"steel": 60,
+&"circuit": 40
+})
+seconds = 300.0
+vehicles = Array[StringName]([&"auto_truck"])

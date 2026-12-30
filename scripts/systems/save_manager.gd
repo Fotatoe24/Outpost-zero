@@ -30,7 +30,8 @@ extends RefCounted
 ## 25: adds what the player wears, and whether there are weight and wear.
 ## 26: adds radiation and injuries, and worlds with dangerous places.
 ## 27: adds vehicles. Older saves get wrecks at the edge of the explored land.
-const VERSION := 27
+## 28: adds cargo trucks, garages, loading docks and automatic trucks.
+const VERSION := 28
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.
 const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}
@@ -171,6 +172,9 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 27:
 		# Simulation puts wrecks where the player is about to go.
 		contents["vehicles"] = null
+	elif version < 28 and contents.get("vehicles") is Dictionary:
+		# Simulation adds their wrecks. Worlds without vehicles stay without.
+		contents["added_vehicles"] = ["truck"] if contents["vehicles"].get("all") not in [null, []] else []
 
 
 ## Version 16 had one text for the whole map, with one bit per tile. Returns false

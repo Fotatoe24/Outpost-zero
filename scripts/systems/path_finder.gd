@@ -49,10 +49,10 @@ func is_closed(tile: Vector2i) -> bool:
 	return not is_free(tile)
 
 
-## Whether no vehicle can drive there. Gates open for the player.
+## Whether no vehicle can drive there. Gates open, and loading docks are flat.
 func is_closed_to_vehicles(tile: Vector2i) -> bool:
 	var building: PlacedBuilding = _buildings.get_at(tile)
-	return not is_free(tile) or (building != null and not building.definition.is_gate)
+	return not is_free(tile) or (building != null and not building.definition.is_gate and not building.definition.is_dock())
 
 
 ## Like find(), but for enemies, who also avoid some tiles.

@@ -39,18 +39,22 @@ static func get_row(p_vehicle: Vehicle, is_driven: bool) -> int:
 
 
 ## Call once per frame.
-func update(simulation: Simulation) -> void:
+func update(simulation: Simulation, tick_fraction: float) -> void:
 	var is_driven: bool = simulation.vehicles.driven == vehicle
 	visible = is_driven or simulation.exploration.is_explored(vehicle.get_tile())
 	if not visible:
 		return
-	position = Grid.grid_to_screen(vehicle.position)
+	# Automatic ones only move in ticks.
+	var place: Vector2 = vehicle.position
+	if vehicle.route != null:
+		place = vehicle.last_position.lerp(place, tick_fraction)
+	position = Grid.grid_to_screen(place)
 	frame_coords = Vector2i(vehicle.get_column(), get_row(vehicle, is_driven))
 	var darkness: float = simulation.clock.get_darkness()
 	_light.visible = vehicle.has_lights and not vehicle.is_wreck() and darkness > 0.0
 	if _light.visible:
 		_light.color = Color.WHITE.lerp(LIGHT_COLOR, darkness)
-		var ahead: Vector2 = vehicle.position + vehicle.get_direction() * vehicle.settings.light_ahead_tiles
+		var ahead: Vector2 = place + vehicle.get_direction() * vehicle.settings.light_ahead_tiles
 		_light.position = Grid.grid_to_screen(ahead) - position
 
 

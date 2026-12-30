@@ -52,6 +52,7 @@ func get_all() -> Array[Vehicle]:
 func add(definition: VehicleDefinition, position: Vector2) -> Vehicle:
 	var vehicle := Vehicle.new(definition, settings)
 	vehicle.position = position
+	vehicle.last_position = position
 	_all.append(vehicle)
 	changed.emit()
 	return vehicle
@@ -80,9 +81,9 @@ func find_near(position: Vector2, reach: float) -> Vehicle:
 	return nearest
 
 
-## Returns false for wrecks.
+## Returns false for wrecks and automatic ones.
 func enter(vehicle: Vehicle) -> bool:
-	if vehicle.is_wreck():
+	if vehicle.is_wreck() or vehicle.route != null:
 		return false
 	leave()
 	driven = vehicle
@@ -157,13 +158,14 @@ func refuel(vehicle: Vehicle, from: Inventory, amount: int) -> int:
 	return added
 
 
-## Puts wrecks beside the roads of a new world, always the same ones for a seed.
-func add_wrecks(world: GeneratedWorld) -> void:
+## Puts wrecks beside the roads of a world, always the same ones for a seed. With
+## `only`, just those of one kind.
+func add_wrecks(world: GeneratedWorld, only: VehicleDefinition = null) -> void:
 	if world.dressing == null:
 		return
 	var random: RandomNumberGenerator = _create_random(world)
 	var start := Vector2(world.start_tile)
-	for definition: VehicleDefinition in settings.vehicles:
+	for definition: VehicleDefinition in _get_kinds(only):
 		for index: int in definition.wreck_count:
 			var is_first: bool = _all.is_empty()
 			var gap: float = settings.wreck_gap
@@ -171,7 +173,7 @@ func add_wrecks(world: GeneratedWorld) -> void:
 			while place == NO_PLACE and gap >= SMALLEST_GAP:
 				place = _find_roadside(world, random, func(tile: Vector2i) -> bool:
 					var distance: float = start.distance_to(tile)
-					if distance < settings.first_wreck_distance.x or (is_first and distance > settings.first_wreck_distance.y):
+					if distance < maxf(settings.first_wreck_distance.x, definition.wreck_distance) or (is_first and distance > settings.first_wreck_distance.y):
 						return false
 					return _is_far_from_others(tile, gap)
 				)
@@ -180,8 +182,9 @@ func add_wrecks(world: GeneratedWorld) -> void:
 				_add_wreck(definition, place, random)
 
 
-## For saves from before version 27: where the player is about to go.
-func add_wrecks_at_edge(world: WorldData, exploration: Exploration) -> void:
+## For older saves: where the player is about to go. With `only`, just those of one
+## kind.
+func add_wrecks_at_edge(world: WorldData, exploration: Exploration, only: VehicleDefinition = null) -> void:
 	var random: RandomNumberGenerator = _create_random(world)
 	var edge: Array[Vector2i] = []
 	var others: Array[Vector2i] = []
@@ -190,20 +193,34 @@ func add_wrecks_at_edge(world: WorldData, exploration: Exploration) -> void:
 			var next: Vector2i = tile + 2 * step
 			return world.has_tile(next) and not exploration.is_explored(next))
 		(edge if is_at_edge else others).append(tile)
-	for definition: VehicleDefinition in settings.vehicles:
+	for definition: VehicleDefinition in _get_kinds(only):
 		for index: int in definition.wreck_count:
 			var place: Vector2i = NO_PLACE
 			for tiles: Array[Vector2i] in [edge, others]:
 				var gap: float = settings.old_save_wreck_gap
+				# As far from the start as there is room.
+				var least: float = definition.wreck_distance
 				while place == NO_PLACE and gap >= SMALLEST_GAP:
 					for attempt: int in mini(tiles.size() * 4, TRIES):
 						var tile: Vector2i = tiles[random.randi_range(0, tiles.size() - 1)]
-						if _is_far_from_others(tile, gap) and _is_free_around(world, tile):
+						if tile.distance_to(world.start_tile) >= least and _is_far_from_others(tile, gap) and _is_free_around(world, tile):
 							place = tile
 							break
 					gap /= 2.0
+					least = least / 2.0 if gap >= 2.0 * SMALLEST_GAP else 0.0
 			if place != NO_PLACE:
 				_add_wreck(definition, place, random)
+
+
+## Whether nothing solid is where a round vehicle would be.
+func is_clear(position: Vector2, radius: float) -> bool:
+	# Positions are rounded a little.
+	radius -= 0.01
+	var corner := Vector2(radius, radius)
+	var from := Vector2i((position - corner).floor())
+	var to := Vector2i((position + corner).floor())
+	return Grid.get_footprint_tiles(Rect2i(from, to - from + Vector2i.ONE)).all(func(tile: Vector2i) -> bool:
+		return not _touches(position, radius, tile) or not _path_finder.is_closed_to_vehicles(tile))
 
 
 func copy_from(other: Vehicles) -> void:
@@ -231,7 +248,7 @@ func read(saved: Variant, world: WorldData) -> bool:
 			return false
 		_all.append(vehicle)
 	var index := int(saved["driven"])
-	if index < -1 or index >= _all.size() or (index >= 0 and _all[index].is_wreck()):
+	if index < -1 or index >= _all.size() or (index >= 0 and (_all[index].is_wreck() or _all[index].route != null)):
 		return false
 	driven = _all[index] if index >= 0 else null
 	return true
@@ -369,6 +386,11 @@ func _is_free_around(world: WorldData, tile: Vector2i) -> bool:
 		if _path_finder.is_solid(near) or _buildings.get_at(near) != null:
 			return false
 	return true
+
+
+func _get_kinds(only: VehicleDefinition) -> Array[VehicleDefinition]:
+	var kinds: Array[VehicleDefinition] = [only]
+	return settings.vehicles if only == null else kinds
 
 
 func _create_random(world: WorldData) -> RandomNumberGenerator:

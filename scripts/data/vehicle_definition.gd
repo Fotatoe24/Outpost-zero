@@ -1,6 +1,6 @@
 class_name VehicleDefinition
 extends Resource
-## A kind of vehicle the player can drive. Instances live in data/vehicles.
+## A kind of vehicle. Instances live in data/vehicles.
 
 @export var id: StringName
 @export var display_name: String
@@ -29,6 +29,19 @@ extends Resource
 @export var fuel_capacity: int = 10
 @export var tiles_per_fuel: float = 40.0
 
+@export_group("Automatic")
+## ID of what it becomes to drive by itself, and to be driven again. Empty if it
+## can't.
+@export var automatic_form: StringName
+@export var manual_form: StringName
+
 @export_group("World")
 ## Wrecks of it in each world.
 @export var wreck_count: int = 5
+## Least tiles from the start to its wrecks, if they are farther away than others.
+@export var wreck_distance: float = 0.0
+
+
+## Whether it drives by itself.
+func is_automatic() -> bool:
+	return not manual_form.is_empty()

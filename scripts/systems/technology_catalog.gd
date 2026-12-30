@@ -31,6 +31,7 @@ const PATHS: Array[String] = [
 	"res://data/technologies/repair.tres",
 	"res://data/technologies/shock_defense.tres",
 	"res://data/technologies/mechanics.tres",
+	"res://data/technologies/autonomous_transport.tres",
 ]
 
 static var _definitions: Array[TechnologyDefinition] = []
@@ -62,6 +63,13 @@ static func find_for_building(building_id: StringName) -> TechnologyDefinition:
 static func find_for_recipe(recipe_id: StringName) -> TechnologyDefinition:
 	for technology: TechnologyDefinition in get_all():
 		if technology.recipes.has(recipe_id):
+			return technology
+	return null
+
+
+static func find_for_vehicle(vehicle_id: StringName) -> TechnologyDefinition:
+	for technology: TechnologyDefinition in get_all():
+		if technology.vehicles.has(vehicle_id):
 			return technology
 	return null
 

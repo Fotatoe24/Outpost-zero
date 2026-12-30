@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="VehicleSettings" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="VehicleSettings" load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/vehicle_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/vehicle_part.gd" id="2"]
 [ext_resource type="Resource" path="res://data/vehicles/quad.tres" id="3"]
 [ext_resource type="Resource" path="res://data/vehicles/pickup.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/data/vehicle_definition.gd" id="5"]
+[ext_resource type="Resource" path="res://data/vehicles/truck.tres" id="6"]
+[ext_resource type="Resource" path="res://data/vehicles/auto_truck.tres" id="7"]
 [ext_resource type="Resource" path="res://data/recipes/make_engine.tres" id="r0"]
 [ext_resource type="Resource" path="res://data/items/engine.tres" id="i0"]
 [ext_resource type="Resource" path="res://data/recipes/make_vehicle_battery.tres" id="r1"]
@@ -61,7 +63,7 @@ is_gradual = true
 
 [resource]
 script = ExtResource("1")
-vehicles = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4")])
+vehicles = Array[ExtResource("5")]([ExtResource("3"), ExtResource("4"), ExtResource("6"), ExtResource("7")])
 parts = Array[ExtResource("2")]([SubResource("engine"), SubResource("battery"), SubResource("wheels"), SubResource("tank"), SubResource("body")])
 walk_tiles_per_second = 4.861
 road_speed = 1.25
@@ -78,6 +80,29 @@ old_battery_chance = 0.2
 leaking_tank_use = 2.0
 start_seconds = 1.0
 repair_share = 0.5
+garage_replaces_below = 80.0
+garage_fuel = 10
+truck_patience_seconds = 20.0
+truck_yield_seconds = 3.0
+truck_retry_seconds = 10.0
+route_tiles_per_tick = 200
+most_route_tiles = 40000
+truck_texts = Dictionary[StringName, String]({
+&"no_route": "Choose a dock to load and one to unload",
+&"wrong_docks": "One dock must be set to load, and the other to unload",
+&"loading": "Loading",
+&"no_items": "Waiting for more items",
+&"unloading": "Unloading",
+&"no_room": "Waiting for room in the dock",
+&"wrong_items": "The dock's filter refuses its cargo",
+&"dock_broken": "The dock is damaged",
+&"planning": "Looking for a way",
+&"driving": "Driving",
+&"no_fuel": "Not enough Fuel. Put some in the truck or its loading dock",
+&"no_path": "No way to the dock. It needs a free way 2 tiles wide, where you have been",
+&"dock_taken": "Another vehicle stands on the dock",
+&"in_the_way": "Waiting for another vehicle"
+})
 hit_damage = 20
 hit_speed = 3.0
 hit_reach = 0.3

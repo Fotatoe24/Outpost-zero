@@ -151,7 +151,7 @@ func _get_pointed_machine() -> MachineState:
 		var building: PlacedBuilding = building_manager.get_building_at_point(placer.get_global_mouse_position())
 		if building != null:
 			machine = runner.simulation.machines.get(building.id)
-	return machine if machine != null and not machine.is_storage() else null
+	return machine if machine != null and (not machine.is_storage() or machine.dock != null) else null
 
 
 func _open_under_mouse() -> void:
@@ -168,7 +168,7 @@ func _open_under_mouse() -> void:
 func _open(machine: MachineState) -> void:
 	_machine = machine
 	var definition: BuildingDefinition = machine.definition
-	_title.title = definition.display_name
+	_title.title = definition.display_name if machine.dock == null else "%s %d" % [definition.display_name, machine.dock.number]
 	var is_source: bool = definition.power_output_kw > 0
 	# Solar panels and batteries make and burn no items.
 	var has_items: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
@@ -176,7 +176,7 @@ func _open(machine: MachineState) -> void:
 		has_items = not definition.action_item.is_empty()
 	_recipe_row.visible = has_items
 	_storage.visible = machine.is_storage()
-	_rate.visible = has_items and machine.research == null and not definition.is_beacon and not definition.acts()
+	_rate.visible = has_items and machine.research == null and not definition.is_beacon and not definition.acts() and not definition.is_garage()
 	_rate.title = "Output" if machine.has_output() else "Burned"
 	_busy.visible = _rate.visible
 	_charge.visible = machine.is_battery()
@@ -184,10 +184,10 @@ func _open(machine: MachineState) -> void:
 	_network.visible = is_source
 	_research_button.visible = machine.research != null
 	_gear_button.visible = definition.repairs_gear and runner.simulation.gear.has_wear
-	_take_all_button.visible = machine.is_storage() or _rate.visible or (definition.acts() and has_items)
+	_take_all_button.visible = machine.is_storage() or _rate.visible or ((definition.acts() or definition.is_garage()) and has_items)
 	_fill_button.visible = machine.is_storage() or definition.input_capacity > 0 or machine.research != null
-	_settings_button.visible = not machine.is_storage()
-	if not machine.is_storage():
+	_settings_button.visible = not machine.is_storage() or machine.dock != null
+	if _settings_button.visible:
 		_settings_tab.setup(runner.simulation, machine)
 	range_outline.hide()
 	if definition.get_range() > 0:
@@ -357,6 +357,8 @@ func _refresh() -> void:
 	if _machine.is_storage():
 		var total: int = _machine.input.get_total()
 		_inside_title.text = "Inside" if not _machine.definition.supply_capacity.is_empty() else "Inside: %d / %d" % [total, _machine.input.capacity]
+		if _machine.dock != null:
+			_settings_tab.refresh()
 		return
 	_progress.value = float(_machine.progress) / _machine.duration
 	var seconds: String = "%s s" % Diagnostics.format_number(float(_machine.duration) / Simulation.TICKS_PER_SECOND)
@@ -379,6 +381,8 @@ func _refresh() -> void:
 func _get_status_text() -> String:
 	if not _machine.definition.supply_capacity.is_empty():
 		return "Used within %d tiles" % runner.simulation.survival_settings.supply_reach
+	if _machine.dock != null:
+		return _describe_dock(_machine.dock)
 	if _machine.is_storage():
 		return "Full" if not _machine.input.has_space_for(1) else "Ready"
 	if _machine.is_battery() and _machine.is_on and not _machine.building.is_broken():
@@ -393,6 +397,8 @@ func _get_status_text() -> String:
 	if _machine.status == MachineState.Status.IDLE:
 		if _machine.definition.acts():
 			return "Idle, nothing to repair"
+		if _machine.definition.is_garage():
+			return "Idle, no parked vehicle needs it"
 		if _machine.definition.only_at_night:
 			return "Idle, only on at night"
 		if _machine.has_called:
@@ -439,6 +445,14 @@ func _describe_battery() -> String:
 	return "Full" if _machine.charge == _machine.get_charge_capacity() else "Not in use"
 
 
+func _describe_dock(dock: DockState) -> String:
+	if _machine.building.is_broken():
+		return STATUS_TEXT[MachineState.Status.DAMAGED]
+	if dock.vehicle == null:
+		return "Ready to %s, no vehicle parked" % ("load" if dock.is_loading else "unload")
+	return "%s the %s" % ["Loading" if dock.is_loading else "Unloading", dock.vehicle.definition.display_name.to_lower()]
+
+
 ## What only some buildings have to say.
 func _get_notes() -> Array[String]:
 	var simulation: Simulation = runner.simulation
@@ -454,6 +468,15 @@ func _get_notes() -> Array[String]:
 		notes.append("Health: %d / %d" % [most - _machine.building.damage, most])
 	if _machine.research != null and _machine.research.current != null:
 		notes.append("Researching %s" % _machine.research.current.display_name)
+	if _machine.definition.is_garage():
+		var task: Depots.Task = simulation.depots.get_task(_machine)
+		if task != null:
+			var work: String = task.part.display_name.to_lower() if task.part != null else "Fuel"
+			notes.append("%s: %s" % [task.vehicle.definition.display_name, work])
+		var settings: VehicleSettings = simulation.vehicles.settings
+		notes.append("Park within %d tiles. It replaces parts below %d%%" % [_machine.definition.vehicle_reach, roundi(settings.garage_replaces_below)])
+	if _machine.dock != null and not _machine.dock.filter.is_empty():
+		notes.append("Only moves %s" % ItemCatalog.find(_machine.dock.filter).display_name.to_lower())
 	if _machine.is_battery():
 		notes.append("Lasts %d s when full" % roundi(_machine.definition.battery_seconds))
 	if _machine.definition.is_beacon and not _machine.has_called:

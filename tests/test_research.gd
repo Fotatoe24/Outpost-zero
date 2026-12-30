@@ -37,6 +37,7 @@ const EXPECTED: Dictionary[StringName, Array] = {
 	&"repair": [{&"iron_ingot": 30, &"mechanical_component": 15}, 120, [&"defense"]],
 	&"shock_defense": [{&"wire": 20, &"circuit": 10}, 180, [&"lighting"]],
 	&"mechanics": [{&"steel": 40, &"mechanical_component": 15}, 180, [&"metallurgy"]],
+	&"autonomous_transport": [{&"steel": 60, &"circuit": 40}, 300, [&"autonomous_industry"]],
 }
 
 var _failures: int = 0
@@ -492,7 +493,7 @@ func _test_in_game() -> void:
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
 	var farm: BuildingDefinition = BuildingCatalog.find(&"farm")
-	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 19 and bar._slots[farm].is_locked(), "bar: 19 locked buildings, one is the farm")
+	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 21 and bar._slots[farm].is_locked(), "bar: 21 locked buildings, one is the farm")
 	placer._select(farm)
 	_expect(not placer.is_active() and bar._status.text == "Needs Agriculture. Press Y for research.", "bar: %s" % bar._status.text)
 	var screen: ResearchScreen = main.get_node("Interface/ResearchScreen")

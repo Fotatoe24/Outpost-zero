@@ -263,7 +263,14 @@ func _test_old_save() -> void:
 	file.store_string(JSON.stringify(saved))
 	file.close()
 	var loaded := _create()
-	_expect(SaveManager.load_game(loaded, SAVE_PATH) == OK and _to_text(loaded) == _to_text(simulation), "version 14 with a splitter loads")
+	var is_loaded: bool = SaveManager.load_game(loaded, SAVE_PATH) == OK
+	_expect(is_loaded and loaded.workers.is_on and not loaded.vehicles.get_all().is_empty(), "version 14 gets workers and wrecks")
+	var before: Dictionary = simulation.to_dictionary()
+	var after: Dictionary = loaded.to_dictionary()
+	for added: String in ["workers", "vehicles"]:
+		before.erase(added)
+		after.erase(added)
+	_expect(is_loaded and JSON.stringify(after) == JSON.stringify(before), "version 14 with a splitter loads")
 	DirAccess.remove_absolute(SAVE_PATH)
 
 

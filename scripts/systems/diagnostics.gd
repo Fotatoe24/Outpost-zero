@@ -201,6 +201,8 @@ static func _explain_weather(simulation: Simulation, machine: MachineState) -> S
 static func _explain_no_input(machine: MachineState) -> String:
 	if machine.definition.acts():
 		return "Waiting for %s" % _get_item_name(machine.definition.action_item)
+	if machine.definition.is_garage():
+		return "Waiting for %s" % _get_item_name(machine.consumes.keys()[0])
 	if machine.research != null:
 		return "Waiting for %s" % describe_items(machine.research.get_missing_items(machine.research.current))
 	var item_id: StringName = _get_scarcest_input(machine)
@@ -253,7 +255,7 @@ static func _explain_nothing_to_gather(machine: MachineState) -> String:
 
 ## Names what stopped a working machine most in the measured time.
 static func _explain_slow(machine: MachineState) -> String:
-	if machine.definition.acts() or get_busy_share(machine) >= SLOW_BELOW:
+	if machine.definition.acts() or machine.definition.is_garage() or get_busy_share(machine) >= SLOW_BELOW:
 		return ""
 	var worst: MachineState.Status = _get_worst_stop(machine)
 	if worst == MachineState.Status.WORKING:
@@ -308,6 +310,8 @@ static func _get_no_input_tip(machine: MachineState) -> String:
 	if machine.definition.acts():
 		return "click Fill, or bring %s with a conveyor" % _get_item_name(machine.definition.action_item)
 	var item_id: StringName = _get_scarcest_input(machine)
+	if machine.definition.is_garage():
+		return "click Fill, or bring %s with a conveyor" % _get_item_name(item_id)
 	var getting: int = machine.history.get_total(MachineState.get_delivery_key(item_id))
 	var needed: float = machine.consumes[item_id] * get_max_cycles(machine)
 	if getting == 0 or getting >= needed or _is_long(machine) or not machine.history.is_complete():
@@ -336,6 +340,9 @@ static func _get_normal_rate(building: BuildingDefinition, item_id: StringName) 
 static func _get_rate(machine: MachineState, item_id: StringName, is_made: bool) -> float:
 	if machine.research != null:
 		return 0.0 if is_made else float(machine.history.get_total(MachineState.get_delivery_key(item_id)))
+	if machine.definition.is_garage():
+		# What it uses changes all the time.
+		return 0.0
 	if machine.definition.other_recipes.is_empty():
 		return get_cycles(machine) * (machine.produces if is_made else machine.consumes).get(item_id, 0)
 	var total: float = 0.0

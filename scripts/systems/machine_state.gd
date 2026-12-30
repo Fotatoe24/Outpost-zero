@@ -65,11 +65,14 @@ var has_called: bool = false
 ## Beacons: whether damage or an attack only pauses it. Set by Combat.
 var is_excused: bool = false
 
-## Turrets and repair stations: whether there is something to shoot at or repair.
-## Set by Defenses, like the column of the sheet and the number of shots so far.
+## Turrets, repair stations and garages: whether there is something to shoot at or
+## repair. Set by Defenses and Depots. Defenses also sets the column of the sheet and the number of shots so far.
 var has_task: bool = false
 var aim: int = 0
 var shots: int = 0
+
+## Null if it isn't a loading dock.
+var dock: DockState
 
 ## What it gathers from, or null.
 var gather_area: GatherArea
@@ -117,8 +120,12 @@ func _init(
 	if is_storage():
 		input = Inventory.new(definition.storage_capacity, definition.supply_capacity)
 		output = input
+		if definition.is_dock():
+			dock = DockState.new()
 		return
 	input = Inventory.new(definition.input_capacity)
+	if definition.is_garage():
+		input = Inventory.new(Inventory.UNLIMITED, definition.service_capacity)
 	# Any fuel will do, but the inputs of one recipe are all needed.
 	input.is_shared = definition.uses_any_recipe
 	output = Inventory.new(definition.output_capacity)
@@ -139,6 +146,8 @@ func _init(
 		duration = maxi(1, roundi(definition.action_seconds * Simulation.TICKS_PER_SECOND))
 		if not definition.action_item.is_empty():
 			consumes[definition.action_item] = 1
+	elif definition.is_garage():
+		duration = maxi(1, roundi(definition.service_seconds * Simulation.TICKS_PER_SECOND))
 	else:
 		duration = 1
 
@@ -152,9 +161,13 @@ func set_recipe(new_recipe: RecipeDefinition) -> void:
 
 ## What the player set, to give it to another machine of the same type.
 func get_settings() -> Dictionary:
-	return {
+	var settings: Dictionary = {
 		"is_on": is_on, "priority": priority, "output_limit": output_limit, "recipe": recipe if has_recipe_choice() else null
 	}
+	if dock != null:
+		settings["is_loading"] = dock.is_loading
+		settings["filter"] = dock.filter
+	return settings
 
 
 ## Call when the current technology changes.
@@ -274,11 +287,13 @@ func uses_inputs_gradually() -> bool:
 
 ## Whether it makes items at all. Generators and campfires only burn some.
 func has_output() -> bool:
-	return consumes.is_empty() or not produces.is_empty()
+	return not definition.is_garage() and (consumes.is_empty() or not produces.is_empty())
 
 
-## Whether it makes items that belts can carry away.
+## Whether it makes items that belts can carry away, or unloads some.
 func has_products() -> bool:
+	if dock != null:
+		return not dock.is_loading
 	return not is_storage() and not building.is_hand_loaded() and not produces.is_empty()
 
 
@@ -286,6 +301,8 @@ func has_products() -> bool:
 func accepts(item_id: StringName) -> bool:
 	if building.is_hand_loaded() or building.is_broken():
 		return false
+	if dock != null:
+		return dock.accepts(item_id, input, definition.fuel_reserve)
 	return (is_storage() or can_use(item_id)) and input.has_space_for_item(item_id)
 
 
@@ -315,6 +332,8 @@ func can_use(item_id: StringName) -> bool:
 		return definition.get_recipes().any(
 			func(candidate: RecipeDefinition) -> bool: return candidate.inputs.has(item_id)
 		)
+	if definition.is_garage():
+		return definition.service_capacity.has(item_id)
 	return consumes.has(item_id)
 
 
@@ -326,7 +345,7 @@ func get_readiness() -> Status:
 		return Status.SWITCHED_OFF
 	if has_called:
 		return Status.IDLE
-	if definition.acts():
+	if definition.acts() or definition.is_garage():
 		return _get_action_readiness()
 	if research != null:
 		if research.current == null:
@@ -351,8 +370,8 @@ func get_readiness() -> Status:
 	return Status.WORKING
 
 
-## Turrets always need ammo and power, and repair stations only something when there
-## is damage.
+## Turrets always need ammo and power, and the others only something when there is
+## damage.
 func _get_action_readiness() -> Status:
 	if not has_task and not definition.is_turret():
 		return Status.IDLE
@@ -500,10 +519,14 @@ func copy_from(other: MachineState) -> void:
 		input.copy_from(other.input)
 	if not is_storage():
 		output.copy_from(other.output)
+	if dock != null:
+		dock.copy_from(other.dock)
 
 
 func to_dictionary() -> Dictionary:
 	var saved: Dictionary = {"id": building.id, "input": input.to_dictionary() if research == null else {}}
+	if dock != null:
+		saved["dock"] = dock.to_dictionary()
 	if not is_storage():
 		saved["output"] = output.to_dictionary()
 		saved["progress"] = progress
@@ -532,7 +555,7 @@ func read(saved: Dictionary) -> bool:
 	if research == null and not input.read(saved.get("input")):
 		return false
 	if is_storage():
-		return true
+		return dock == null or dock.read(saved.get("dock"))
 	var saved_progress: Variant = saved.get("progress")
 	if not JsonValues.is_whole_number(saved_progress) or saved_progress < 0:
 		return false

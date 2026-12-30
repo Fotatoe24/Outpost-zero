@@ -17,7 +17,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	for view: VehicleView in _views.values():
-		view.update(runner.simulation)
+		view.update(runner.simulation, runner.get_tick_fraction())
 
 
 ## The frontmost one drawn at a point of the world, or null.
@@ -32,7 +32,8 @@ func get_vehicle_at_point(point: Vector2) -> Vehicle:
 func _update() -> void:
 	var all: Array[Vehicle] = runner.simulation.vehicles.get_all()
 	for vehicle: Vehicle in _views.keys():
-		if not all.has(vehicle):
+		# It can also have become another kind.
+		if not all.has(vehicle) or _views[vehicle].texture != vehicle.definition.sheet:
 			_views[vehicle].queue_free()
 			_views.erase(vehicle)
 	for vehicle: Vehicle in all:

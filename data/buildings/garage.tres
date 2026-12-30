@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update3_Vehicles/garage_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update3_Vehicles/garage_on.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"garage"
+display_name = "Garage"
+description = "Repairs and refuels a vehicle parked beside it, with vehicle parts and Fuel, by hand or from conveyors."
+category = 0
+footprint = Vector2i(3, 3)
+cost = Dictionary[StringName, int]({
+&"stone": 40,
+&"steel": 30,
+&"mechanical_component": 10
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+solid = true
+max_health = 200
+working_sprite = ExtResource("3")
+working_frame_count = 1
+service_seconds = 10.0
+service_capacity = Dictionary[StringName, int]({
+&"engine": 2,
+&"vehicle_battery": 2,
+&"wheels": 2,
+&"fuel_tank": 2,
+&"body_panel": 2,
+&"fuel": 40
+})
+vehicle_reach = 2
+power_use_kw = 30

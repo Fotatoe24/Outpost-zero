@@ -4,7 +4,6 @@ extends SceneTree
 ## window, a folder after `--` gets pictures. With "rules" or "game" after it, only
 ## one half of the tests runs.
 
-const SAVE_PATH := "user://test_vehicles.json"
 const FRAME := 1.0 / 60.0
 ## Wrecks are checked in this many worlds.
 const SEEDS := 12
@@ -12,6 +11,7 @@ const SEEDS := 12
 const FIELD := Rect2i(74, 60, 34, 34)
 
 var _failures: int = 0
+var _save_path: String = "user://test_vehicles.json"
 var _main: Node
 var _simulation: Simulation
 var _old_world := WorldData.new()
@@ -57,10 +57,10 @@ func _test_speed() -> void:
 	var walk: float = simulation.vehicles.settings.walk_tiles_per_second
 	var player_speed: float = (Grid.screen_to_grid(Vector2(Player.SPEED, 0.0)) - Grid.screen_to_grid(Vector2.ZERO)).length()
 	_expect(absf(walk - player_speed) < 0.01, "the walking speed is that of the player: %.3f tiles per second" % walk)
-	for wanted: Array in [[&"quad", 2.5], [&"pickup", 2.0]]:
+	for wanted: Array in [[&"quad", 2.5], [&"pickup", 2.0], [&"truck", 1.5]]:
 		simulation = _create()
 		var vehicle: Vehicle = _enter(simulation, wanted[0])
-		_drive(simulation, 90, 1.0, 0.0)
+		_drive(simulation, 130, 1.0, 0.0)
 		_expect(absf(vehicle.speed / walk - wanted[1]) < 0.01, "%s: %.2fx walking speed" % [wanted[0], vehicle.speed / walk])
 		var from: Vector2 = vehicle.position
 		var speed: float = vehicle.speed
@@ -125,7 +125,7 @@ func _test_ground() -> void:
 ## Into walls, conveyors and through a gate, from all directions.
 func _test_obstacles() -> void:
 	for id: StringName in [&"wall", &"conveyor", &"smelter"]:
-		for kind: StringName in [&"quad", &"pickup"]:
+		for kind: StringName in [&"quad", &"pickup", &"truck"]:
 			var simulation := _create_field(_create())
 			var middle: Vector2i = FIELD.get_center()
 			var building: PlacedBuilding = simulation.buildings.place(BuildingCatalog.find(id), middle, 0)
@@ -137,7 +137,7 @@ func _test_obstacles() -> void:
 				var center: Vector2 = Vector2(building.get_footprint().get_center()) if building.definition.footprint.x > 1 else Vector2(middle) + Vector2(0.5, 0.5)
 				vehicle.position = center - Vector2.from_angle(angle) * 6.0
 				vehicle.heading = angle + PI / 4.0
-				for frame: int in 90:
+				for frame: int in 130:
 					simulation.drive(FRAME, 1.0, 0.0)
 					is_apart = is_apart and not vehicle.covers(building.get_footprint())
 				# Straight at a flat side, there is no way past.
@@ -167,7 +167,7 @@ func _test_obstacles() -> void:
 func _test_rough_driving() -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 5
-	for kind: StringName in [&"quad", &"pickup"]:
+	for kind: StringName in [&"quad", &"pickup", &"truck"]:
 		var simulation := Simulation.new(_world)
 		simulation.vehicles.add_wrecks(_world)
 		for index: int in 40:
@@ -201,7 +201,7 @@ func _test_rough_driving() -> void:
 					is_free = false
 			if frame % 50 == 0:
 				are_exits_free = are_exits_free and _is_free_for_player(simulation, simulation.vehicles.get_exit())
-		_expect(is_free and way > 500.0, "%s: %d tiles at random, and never on anything solid" % [kind, way])
+		_expect(is_free and way > minf(500.0, 250.0 * vehicle.definition.speed), "%s: %d tiles at random, and never on anything solid" % [kind, way])
 		_expect(are_exits_free, "%s: the player could always get out" % kind)
 
 
@@ -414,23 +414,23 @@ func _test_objectives() -> void:
 
 func _test_cargo() -> void:
 	var simulation := _create()
-	for wanted: Array in [[&"quad", 40.0], [&"pickup", 200.0]]:
+	for wanted: Array in [[&"quad", 40.0], [&"pickup", 200.0], [&"truck", 600.0]]:
 		var vehicle: Vehicle = simulation.vehicles.add(_get(wanted[0]), Vector2(FIELD.get_center()))
 		var inventory: Inventory = simulation.player_inventory
 		inventory.clear()
-		inventory.add(&"steel", 500)
-		inventory.add(&"wood", 500)
+		inventory.add(&"steel", 1000)
+		inventory.add(&"wood", 1000)
 		inventory.move_to(vehicle.cargo, &"steel", 5)
 		inventory.move_all_to(vehicle.cargo)
 		var weight: float = vehicle.cargo.get_weight()
 		var least: float = minf(ItemCatalog.find(&"steel").weight, ItemCatalog.find(&"wood").weight)
 		_expect(weight <= wanted[1] + 0.001 and weight > wanted[1] - least - 0.001, "%s: %.1f of %d kg" % [wanted[0], weight, wanted[1]])
-		_expect(inventory.get_total() + vehicle.cargo.get_total() == 1000, "%s: nothing is lost" % wanted[0])
+		_expect(inventory.get_total() + vehicle.cargo.get_total() == 2000, "%s: nothing is lost" % wanted[0])
 		_expect(not vehicle.cargo.has_space_for_item(&"steel"), "%s: full" % wanted[0])
 		vehicle.set_part(Vehicle.BODY, 0.0)
 		_expect(vehicle.cargo.get_weight() == weight and vehicle.cargo.add(&"wood", 1) == 0, "%s: what is inside stays if the body breaks" % wanted[0])
 		vehicle.cargo.move_all_to(inventory)
-		_expect(inventory.get_total() == 1000 and vehicle.cargo.get_total() == 0, "%s: and all comes out" % wanted[0])
+		_expect(inventory.get_total() == 2000 and vehicle.cargo.get_total() == 0, "%s: and all comes out" % wanted[0])
 
 
 func _test_enemies() -> void:
@@ -504,13 +504,15 @@ func _test_wrecks() -> void:
 			kinds[vehicle.definition.id] = kinds.get(vehicle.definition.id, 0) + 1
 			if vehicle.definition.id == &"quad":
 				nearest = minf(nearest, vehicle.position.distance_to(world.start_tile))
+			if vehicle.definition.id == &"truck":
+				is_right = is_right and vehicle.position.distance_to(world.start_tile) >= 149.0
 			is_right = is_right and _is_wreck_right(vehicle)
 			var is_beside_road: bool = Grid.get_footprint_tiles(Rect2i(vehicle.get_tile(), Vector2i.ONE).grow(3)).any(world.dressing.was_road)
 			is_right = is_right and is_beside_road and not world.has_road(vehicle.get_tile())
 			for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(vehicle.get_tile(), Vector2i.ONE).grow(1)):
 				is_right = is_right and not simulation.is_solid(tile)
 			is_right = is_right and all.all(func(other: Vehicle) -> bool: return other == vehicle or other.position.distance_to(vehicle.position) > 15.0)
-		_expect(is_right and kinds == ({&"quad": 6, &"pickup": 5} as Dictionary[StringName, int]) and nearest <= 60.0, "seed %d: %s beside roads, the first quad %.0f tiles away" % [world_seed, kinds, nearest])
+		_expect(is_right and kinds == ({&"quad": 6, &"pickup": 5, &"truck": 3} as Dictionary[StringName, int]) and nearest <= 60.0, "seed %d: %s beside roads, the first quad %.0f tiles away" % [world_seed, kinds, nearest])
 		texts.append(JSON.stringify(simulation.vehicles.to_dictionary()))
 		if world_seed == 1:
 			var again := Simulation.new(world)
@@ -537,39 +539,39 @@ func _test_saves() -> void:
 	vehicle.set_part(Vehicle.BODY, 41.5)
 	simulation.enter_vehicle(vehicle)
 	_drive(simulation, 47, 1.0, 1.0)
-	SaveManager.save_game(simulation, SAVE_PATH)
+	SaveManager.save_game(simulation, _save_path)
 	for world: WorldData in [_world, _old_world]:
 		var loaded := Simulation.new(world)
 		if world == _old_world:
 			loaded.vehicles.add(_get(&"quad"), Vector2(20.0, 20.0))
-		_expect(SaveManager.load_game(loaded, SAVE_PATH) == OK and _to_text(loaded) == _to_text(simulation), "loads over a game in world %d" % world.world_seed)
+		_expect(SaveManager.load_game(loaded, _save_path) == OK and _to_text(loaded) == _to_text(simulation), "loads over a game in world %d" % world.world_seed)
 		var driven: Vehicle = loaded.vehicles.driven
 		_expect(driven != null and driven.cargo.get_count(&"steel") == 7 and driven.has_lights and driven.get_condition(Vehicle.BODY) == 41.5, "with cargo, lights and parts, and the player in it")
 		_expect(driven.position.is_equal_approx(vehicle.position) and loaded.player_position == driven.position, "where it was")
 		_expect(driven.cargo.most_kg == vehicle.cargo.most_kg, "and carries as much")
 	simulation.leave_vehicle()
-	SaveManager.save_game(simulation, SAVE_PATH)
+	SaveManager.save_game(simulation, _save_path)
 	var walking := Simulation.new(_world)
-	_expect(SaveManager.load_game(walking, SAVE_PATH) == OK and walking.vehicles.driven == null and walking.vehicles.get_all().size() == 12, "or beside it")
+	_expect(SaveManager.load_game(walking, _save_path) == OK and walking.vehicles.driven == null and walking.vehicles.get_all().size() == 15, "or beside it")
 	var before: String = _to_text(walking)
-	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
 	var damages: Dictionary[String, Callable] = {
 		"no vehicles": func(contents: Dictionary) -> void: contents.erase("vehicles"),
 		"an unknown kind": func(contents: Dictionary) -> void: contents["vehicles"]["all"][0]["type"] = "tank",
 		"an unknown part": func(contents: Dictionary) -> void: contents["vehicles"]["all"][0]["parts"]["wing"] = 1.0,
-		"a condition over 100": func(contents: Dictionary) -> void: contents["vehicles"]["all"][11]["parts"]["engine"] = 101.0,
+		"a condition over 100": func(contents: Dictionary) -> void: contents["vehicles"]["all"][14]["parts"]["engine"] = 101.0,
 		"less than no fuel": func(contents: Dictionary) -> void: contents["vehicles"]["all"][0]["fuel"] = -1.0,
 		"a place outside": func(contents: Dictionary) -> void: contents["vehicles"]["all"][0]["x"] = -3.0,
 		"unknown cargo": func(contents: Dictionary) -> void: contents["vehicles"]["all"][0]["cargo"] = {"gold": 1.0},
 		"no cargo": func(contents: Dictionary) -> void: contents["vehicles"]["all"][0].erase("cargo"),
 		"a player in a wreck": func(contents: Dictionary) -> void: contents["vehicles"]["driven"] = 0.0,
-		"a player in nothing": func(contents: Dictionary) -> void: contents["vehicles"]["driven"] = 12.0,
+		"a player in nothing": func(contents: Dictionary) -> void: contents["vehicles"]["driven"] = 15.0,
 	}
 	for damage: String in damages:
 		var contents: Dictionary = saved.duplicate(true)
 		damages[damage].call(contents)
 		_expect(not walking.load_dictionary(contents) and _to_text(walking) == before, "rejects %s and changes nothing" % damage)
-	DirAccess.remove_absolute(SAVE_PATH)
+	DirAccess.remove_absolute(_save_path)
 
 
 func _test_old_saves() -> void:
@@ -577,7 +579,7 @@ func _test_old_saves() -> void:
 		var simulation := Simulation.new(_old_world)
 		_expect(SaveManager.load_game(simulation, "res://tests/data/%s.json" % save) == OK, "%s loads" % save)
 		var all: Array[Vehicle] = simulation.vehicles.get_all()
-		var is_right: bool = all.size() == 11
+		var is_right: bool = all.size() == 14
 		var at_edge: int = 0
 		for vehicle: Vehicle in all:
 			is_right = is_right and _is_wreck_right(vehicle) and simulation.exploration.is_explored(vehicle.get_tile())
@@ -585,13 +587,13 @@ func _test_old_saves() -> void:
 				is_right = is_right and not simulation.is_solid(tile) and simulation.buildings.get_at(tile) == null
 			at_edge += int(Grid.get_footprint_tiles(Rect2i(vehicle.get_tile(), Vector2i.ONE).grow(2)).any(
 				func(tile: Vector2i) -> bool: return not simulation.exploration.is_explored(tile)))
-		_expect(is_right and at_edge == 11, "%s: 11 wrecks on free tiles, %d at the edge of the explored land" % [save, at_edge])
+		_expect(is_right and at_edge == 14, "%s: 14 wrecks on free tiles, %d at the edge of the explored land" % [save, at_edge])
 		for index: int in 20:
 			simulation.tick()
 		var text: String = _to_text(simulation)
-		SaveManager.save_game(simulation, SAVE_PATH)
-		_expect(SaveManager.load_game(simulation, SAVE_PATH) == OK and _to_text(simulation) == text, "%s: and they stay when saved again" % save)
-	DirAccess.remove_absolute(SAVE_PATH)
+		SaveManager.save_game(simulation, _save_path)
+		_expect(SaveManager.load_game(simulation, _save_path) == OK and _to_text(simulation) == text, "%s: and they stay when saved again" % save)
+	DirAccess.remove_absolute(_save_path)
 
 
 func _test_in_game() -> void:
@@ -604,7 +606,7 @@ func _test_in_game() -> void:
 	root.add_child(_main)
 	await _wait(5)
 	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
-	_expect(_simulation.vehicles.get_all().size() == 11, "a new game has 11 wrecks")
+	_expect(_simulation.vehicles.get_all().size() == 14, "a new game has 14 wrecks")
 	var player: Player = _main.get_node("Entities/Player")
 	var hud: Hud = _main.get_node("Interface/Hud")
 	var survival: SurvivalPanel = _main.get_node("Interface/SurvivalPanel")

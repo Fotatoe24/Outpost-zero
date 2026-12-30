@@ -108,6 +108,18 @@ enum Priority { HIGH, NORMAL, LOW }
 ## The player can repair gear near it.
 @export var repairs_gear: bool = false
 
+@export_group("Vehicles")
+## Garages: seconds for each part or filling of the tank, and item ID -> how many
+## of what they use fit in.
+@export var service_seconds: float = 0.0
+@export var service_capacity: Dictionary[StringName, int] = {}
+## Loading docks: seconds per item, and how much room is kept for Fuel that only
+## fills tanks.
+@export var transfer_seconds: float = 0.0
+@export var fuel_reserve: int = 0
+## Tiles from it to the side of a parked vehicle.
+@export var vehicle_reach: int = 0
+
 @export_group("Survival")
 ## Keeps the player warm, while working if it is a machine.
 @export var gives_warmth: bool = false
@@ -164,6 +176,15 @@ func acts() -> bool:
 	return action_seconds > 0.0
 
 
+func is_garage() -> bool:
+	return service_seconds > 0.0
+
+
+## Whether it loads and unloads vehicles, which can drive onto it.
+func is_dock() -> bool:
+	return transfer_seconds > 0.0
+
+
 func is_drill() -> bool:
 	return mining_seconds > 0.0
 
@@ -210,6 +231,6 @@ func is_storage() -> bool:
 
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
-	if power_output_kw > 0 or acts() or only_at_night:
+	if power_output_kw > 0 or acts() or only_at_night or is_garage():
 		return true
 	return recipe != null or is_drill() or is_gatherer() or is_storage() or is_research_station

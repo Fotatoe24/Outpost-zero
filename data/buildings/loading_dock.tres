@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update3_Vehicles/loading_dock.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"loading_dock"
+display_name = "Loading Dock"
+description = "Loads or unloads a vehicle parked on it, to and from conveyors. Fuel inside also fills its tank."
+category = 1
+footprint = Vector2i(2, 2)
+cost = Dictionary[StringName, int]({
+&"wood": 20,
+&"steel": 10,
+&"mechanical_component": 4
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+solid = false
+max_health = 200
+storage_capacity = 100
+transfer_seconds = 0.2
+fuel_reserve = 20
+vehicle_reach = 1

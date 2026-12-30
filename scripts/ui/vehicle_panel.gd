@@ -2,7 +2,8 @@ class_name VehiclePanel
 extends Control
 ## Opens when a nearby vehicle is clicked, or E is pressed beside one that is
 ## broken. One tab shows its fuel, and moves cargo between it and the player. The
-## other shows its parts, and installs and repairs them.
+## other shows its parts, and installs and repairs them. Trucks have a third one for
+## driving by themselves.
 
 const PROBLEMS: Dictionary[Vehicles.Problem, String] = {
 	Vehicles.Problem.NO_FUEL: "The tank is empty. Click the vehicle to add Fuel.",
@@ -64,6 +65,8 @@ var _rows: Dictionary[VehiclePart, Row] = {}
 @onready var _show_parts: Button = %ShowParts
 @onready var _cargo_tab: Control = %CargoTab
 @onready var _parts_tab: VBoxContainer = %PartsTab
+@onready var _show_route: Button = %ShowRoute
+@onready var _route_tab: RouteTab = %RouteTab
 
 
 func _ready() -> void:
@@ -71,12 +74,14 @@ func _ready() -> void:
 	_picture.texture = _picture_frame
 	_add_fuel.pressed.connect(_refuel)
 	_take_all.pressed.connect(func() -> void: _vehicle.cargo.move_all_to(runner.simulation.player_inventory))
-	_show_cargo.pressed.connect(_show_tab.bind(false))
-	_show_parts.pressed.connect(_show_tab.bind(true))
+	_show_cargo.pressed.connect(_show_tab.bind(_cargo_tab))
+	_show_parts.pressed.connect(_show_tab.bind(_parts_tab))
+	_show_route.pressed.connect(_show_tab.bind(_route_tab))
 	for part: VehiclePart in runner.simulation.vehicles.settings.parts:
 		_add_row(part)
 	player.wreck_used.connect(open)
 	runner.simulation.vehicles.changed.connect(_on_vehicles_changed)
+	runner.simulation.trucks.stopped.connect(_on_truck_stopped)
 	runner.simulation.vehicles.refused.connect(
 		func(problem: Vehicles.Problem) -> void: build_bar.show_error(PROBLEMS[problem])
 	)
@@ -110,13 +115,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
-## Wrecks open with their parts.
+## Wrecks open with their parts, and automatic trucks with their route.
 func open(vehicle: Vehicle) -> void:
 	machine_panel.close()
 	_vehicle = vehicle
-	_title.title = vehicle.definition.display_name
-	_picture_frame.atlas = vehicle.definition.sheet
-	_show_tab(vehicle.is_wreck())
+	var tab: Control = _route_tab if vehicle.route != null else _cargo_tab
+	_show_tab(_parts_tab if vehicle.is_wreck() else tab)
 	_refresh()
 	show()
 
@@ -137,6 +141,11 @@ func get_take_slot(item_id: StringName) -> ItemSlot:
 
 
 func _refresh() -> void:
+	_title.title = _vehicle.definition.display_name
+	_picture_frame.atlas = _vehicle.definition.sheet
+	_show_route.visible = _vehicle.route != null or not _vehicle.definition.automatic_form.is_empty()
+	if _show_route.visible:
+		_route_tab.refresh(runner.simulation, _vehicle)
 	var is_driven: bool = runner.simulation.vehicles.driven == _vehicle
 	var side: Vector2i = VehicleView.get_frame_size(_vehicle.definition)
 	_picture_frame.region = Rect2(Vector2(side) * Vector2(1, VehicleView.get_row(_vehicle, is_driven)), side)
@@ -162,6 +171,11 @@ func _refresh_status() -> void:
 		_status.text = "Broken"
 		_status.modulate = UiColors.RED
 		_detail.text = "Missing: %s" % ", ".join(missing)
+	elif _vehicle.route != null:
+		var has_problem: bool = AutoTrucks.has_problem(_vehicle)
+		_status.text = "Stopped" if has_problem else "On its route"
+		_status.modulate = UiColors.RED if has_problem else UiColors.GREEN
+		_detail.text = _vehicle.settings.truck_texts.get(_vehicle.route.status, "")
 	elif _vehicle.fuel == 0.0:
 		_status.text = "No fuel"
 		_status.modulate = UiColors.RED
@@ -233,11 +247,21 @@ func _refuel() -> void:
 	build_bar.show_status("Added %d Fuel" % added)
 
 
-func _show_tab(is_parts: bool) -> void:
-	_cargo_tab.visible = not is_parts
-	_parts_tab.visible = is_parts
-	_show_cargo.set_pressed_no_signal(not is_parts)
-	_show_parts.set_pressed_no_signal(is_parts)
+func _show_tab(tab: Control) -> void:
+	_cargo_tab.visible = tab == _cargo_tab
+	_parts_tab.visible = tab == _parts_tab
+	_route_tab.visible = tab == _route_tab
+	_show_cargo.set_pressed_no_signal(tab == _cargo_tab)
+	_show_parts.set_pressed_no_signal(tab == _parts_tab)
+	_show_route.set_pressed_no_signal(tab == _route_tab)
+
+
+## Wherever the player is. The choice of docks isn't news while they make it.
+func _on_truck_stopped(vehicle: Vehicle, problem: StringName) -> void:
+	if problem not in [AutoTrucks.NO_ROUTE, AutoTrucks.WRONG_DOCKS] or vehicle != _vehicle:
+		# Only the first sentence, because messages must stay short.
+		var text: String = vehicle.settings.truck_texts[problem].get_slice(". ", 0)
+		build_bar.show_error("%s: %s" % [vehicle.definition.display_name, text])
 
 
 func _refresh_row(part: VehiclePart, row: Row) -> void:

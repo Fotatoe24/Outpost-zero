@@ -65,6 +65,8 @@ func _get_numbers(definition: BuildingDefinition) -> String:
 		return "%d health every %s seconds, range %d tiles." % [definition.repair_health, Diagnostics.format_number(definition.action_seconds), definition.action_range]
 	if definition.category == BuildingDefinition.Category.DEFENSE:
 		return "Lights %d tiles." % roundi(definition.light_radius) if definition.light_radius > 0.0 else "%d health." % definition.max_health
+	if definition.is_garage():
+		return "%d seconds for each part." % roundi(definition.service_seconds)
 	if definition.is_belt():
 		return Diagnostics.format_rate(60.0 * definition.belt_tiles_per_second * definition.belt_items_per_tile)
 	if definition.is_drill():

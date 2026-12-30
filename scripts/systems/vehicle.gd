@@ -26,6 +26,10 @@ var parts: Dictionary[StringName, float] = {}
 var fuel: float = 0.0
 var cargo: CargoInventory
 var has_lights: bool = false
+## Only for those that drive by themselves, or else null.
+var route: TruckRoute
+## Before the last tick, for those.
+var last_position: Vector2
 
 
 func _init(p_definition: VehicleDefinition, p_settings: VehicleSettings) -> void:
@@ -34,6 +38,19 @@ func _init(p_definition: VehicleDefinition, p_settings: VehicleSettings) -> void
 	cargo = CargoInventory.new(0.0)
 	for part: VehiclePart in settings.parts:
 		parts[part.id] = FULL
+	update_cargo()
+	if definition.is_automatic():
+		route = TruckRoute.new()
+
+
+## Turns it into another kind with everything it has, such as an automatic one.
+func become(other: VehicleDefinition) -> void:
+	definition = other
+	speed = 0.0
+	last_position = position
+	route = TruckRoute.new() if other.is_automatic() else null
+	if route != null:
+		route.status = AutoTrucks.NO_ROUTE
 	update_cargo()
 
 
@@ -140,10 +157,13 @@ func to_dictionary() -> Dictionary:
 	var saved_parts: Dictionary = {}
 	for id: StringName in parts:
 		saved_parts[String(id)] = parts[id]
-	return {
+	var saved: Dictionary = {
 		"type": String(definition.id), "x": position.x, "y": position.y, "heading": heading,
 		"parts": saved_parts, "fuel": fuel, "cargo": cargo.to_dictionary(), "lights": has_lights,
 	}
+	if route != null:
+		saved["route"] = route.to_dictionary()
+	return saved
 
 
 ## Null if the saved value is invalid.
@@ -161,6 +181,11 @@ static func read(saved: Variant, p_settings: VehicleSettings, world: WorldData) 
 	vehicle.heading = saved["heading"]
 	vehicle.fuel = saved["fuel"]
 	vehicle.has_lights = saved["lights"]
+	vehicle.last_position = vehicle.position
+	if vehicle.route != null:
+		vehicle.route = TruckRoute.read(saved.get("route"))
+		if vehicle.route == null:
+			return null
 	if vehicle.fuel < 0.0 or not world.has_tile(vehicle.get_tile()):
 		return null
 	vehicle.parts.clear()

@@ -22,6 +22,8 @@ extends Resource
 @export var buildings: Array[StringName] = []
 @export var recipes: Array[StringName] = []
 @export var upgrades: Array[StringName] = []
+## Those that drive by themselves.
+@export var vehicles: Array[StringName] = []
 
 @export_group("Effects")
 ## Compared to normal: how fast the player gathers and mines by hand, how fast

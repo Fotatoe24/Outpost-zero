@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="VehicleDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/vehicle_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update3_Vehicles/vehicle_truck.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"truck"
+display_name = "Cargo Truck"
+sheet = ExtResource("2")
+row_count = 2
+wreck_row = 1
+speed = 1.5
+radius = 0.8
+acceleration_seconds = 2.0
+turn_degrees_per_second = 110.0
+cargo_kg = 600.0
+fuel_capacity = 30
+tiles_per_fuel = 20.0
+automatic_form = &"auto_truck"
+wreck_count = 3
+wreck_distance = 150.0

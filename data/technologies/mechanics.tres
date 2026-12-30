@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"mechanics"
 display_name = "Mechanics"
-effect = "Assemblers can make vehicle parts"
+effect = "Vehicle parts, the Garage and loading docks"
 requires = Array[StringName]([&"metallurgy"])
 place = Vector2i(2, 9)
 cost = Dictionary[StringName, int]({
@@ -14,4 +14,5 @@ cost = Dictionary[StringName, int]({
 &"mechanical_component": 15
 })
 seconds = 180.0
+buildings = Array[StringName]([&"garage", &"loading_dock"])
 recipes = Array[StringName]([&"make_engine", &"make_vehicle_battery", &"make_wheels", &"make_fuel_tank", &"make_body_panel"])

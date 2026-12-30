@@ -68,6 +68,8 @@ var workers: Workers
 var combat: Combat
 var defenses: Defenses
 var vehicles: Vehicles
+var trucks: AutoTrucks
+var depots: Depots
 ## What the player wears. Weight and wear are off until turned on.
 var gear := Gear.new(player_inventory)
 ## What radiates, and what that and big hits did to the player.
@@ -148,6 +150,8 @@ func _init(p_world_data: WorldData) -> void:
 	defenses = Defenses.new(buildings, machines, combat, workers, player_inventory)
 	vehicles = Vehicles.new(buildings, path_finder, combat, clock)
 	vehicles.changed.connect(_on_vehicles_changed)
+	trucks = AutoTrucks.new(buildings, machines, vehicles, path_finder, exploration)
+	depots = Depots.new(buildings, machines, vehicles)
 	combat.health_changed.connect(_on_health_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
@@ -172,6 +176,8 @@ func tick() -> void:
 	workers.tick()
 	combat.tick(player_position)
 	defenses.update(player_position)
+	trucks.tick()
+	depots.tick()
 	var generators: Array[MachineState] = []
 	var batteries: Array[MachineState] = []
 	var consumers: Array[MachineState] = []
@@ -195,6 +201,8 @@ func tick() -> void:
 			_count_products(machine)
 			if machine.definition.acts():
 				defenses.act(machine)
+			if machine.definition.is_garage() and depots.act(machine):
+				progress.add(ObjectiveProgress.REPAIRED_VEHICLE)
 	production.tick()
 	belts.tick()
 	var is_using_key: bool = is_gathering and not _is_key_spent
@@ -255,6 +263,11 @@ func get_building_lock(definition: BuildingDefinition) -> TechnologyDefinition:
 ## The technology a recipe needs before it can be chosen, or null.
 func get_recipe_lock(recipe: RecipeDefinition) -> TechnologyDefinition:
 	return _get_lock(TechnologyCatalog.find_for_recipe(recipe.id))
+
+
+## The technology a kind of vehicle needs before one can become it, or null.
+func get_vehicle_lock(definition: VehicleDefinition) -> TechnologyDefinition:
+	return _get_lock(TechnologyCatalog.find_for_vehicle(definition.id))
 
 
 ## The technology an upgrade needs before it can be bought, or null.
@@ -337,6 +350,18 @@ func apply_settings(machine: MachineState, settings: Dictionary) -> void:
 	machine.output_limit = settings["output_limit"]
 	if settings["recipe"] != null:
 		set_recipe(machine, settings["recipe"])
+	if machine.dock != null:
+		set_dock(machine, settings["is_loading"], settings["filter"])
+
+
+## Changes whether a loading dock loads or unloads, and what. An empty filter is
+## for everything.
+func set_dock(machine: MachineState, is_loading: bool, filter: StringName) -> void:
+	machine.dock.filter = filter
+	if machine.dock.is_loading != is_loading:
+		machine.dock.is_loading = is_loading
+		# Conveyors lead away from it now, or don't any more.
+		belts.invalidate()
 
 
 ## What a building gathers from, or would if it stood there. Null for others.
@@ -395,7 +420,7 @@ func get_vehicle_to_enter() -> Vehicle:
 	return null if can_sleep() else vehicles.find_near(player_position, vehicles.settings.enter_reach)
 
 
-## Returns false if it is a wreck.
+## Returns false if it is a wreck or drives by itself.
 func enter_vehicle(vehicle: Vehicle) -> bool:
 	_is_key_spent = true
 	if not vehicles.enter(vehicle):
@@ -449,6 +474,21 @@ func repair_part(vehicle: Vehicle, part: VehiclePart) -> bool:
 		return false
 	_pay(cost)
 	vehicle.set_part(part.id, Vehicle.FULL)
+	return true
+
+
+## Lets a truck drive by itself, or gives it back to the player, with everything it
+## has. Returns false if that isn't researched, or it is broken or too far away.
+func switch_vehicle(vehicle: Vehicle) -> bool:
+	var definition: VehicleDefinition = vehicle.definition
+	var other: VehicleDefinition = vehicles.settings.find_vehicle(
+		definition.manual_form if definition.is_automatic() else definition.automatic_form)
+	if other == null or get_vehicle_lock(other) != null or vehicle.is_wreck() or not is_vehicle_in_reach(vehicle):
+		return false
+	if vehicles.driven == vehicle:
+		leave_vehicle()
+	vehicle.become(other)
+	vehicles.changed.emit()
 	return true
 
 
@@ -715,6 +755,8 @@ func load_dictionary(saved: Dictionary) -> bool:
 		belts.belts[id].copy_from(loaded.belts.belts[id])
 	for id: int in belts.splitters:
 		belts.splitters[id].copy_from(loaded.belts.splitters[id])
+	# The docks say now where conveyors lead away.
+	belts.invalidate()
 	_second_ticks = loaded._second_ticks
 	production.copy_from(loaded.production)
 	gatherables.copy_from(loaded.gatherables)
@@ -825,6 +867,10 @@ func _read(saved: Dictionary) -> bool:
 	if saved["vehicles"] == null:
 		vehicles.add_wrecks_at_edge(world_data, exploration)
 	elif not vehicles.read(saved["vehicles"], world_data):
+		return false
+	for kind: Variant in saved.get("added_vehicles", []):
+		_add_later_wrecks(vehicles.settings.find_vehicle(kind))
+	if not trucks.are_routes_valid():
 		return false
 	if not saved.has("story"):
 		return false
@@ -944,6 +990,15 @@ func _estimate_exploration() -> void:
 	_look_around()
 	for building: PlacedBuilding in buildings.get_all():
 		exploration.reveal(building.tile, exploration_settings.sight)
+
+
+## For saves from before a kind of vehicle. Beside roads, if there are any.
+func _add_later_wrecks(kind: VehicleDefinition) -> void:
+	var generated := world_data as GeneratedWorld
+	if generated != null and generated.dressing != null:
+		vehicles.add_wrecks(generated, kind)
+	else:
+		vehicles.add_wrecks_at_edge(world_data, exploration, kind)
 
 
 ## For saves from before version 21. What was found in the ruins searched so far,
@@ -1337,6 +1392,8 @@ func _on_building_added(building: PlacedBuilding) -> void:
 		var gather_area: GatherArea = get_gather_area(building.definition, building.get_footprint())
 		machines[building.id] = MachineState.new(building, deposit, gather_area, research)
 		_apply_effects_to(machines[building.id])
+		if building.definition.is_dock():
+			machines[building.id].dock.number = depots.get_free_number()
 
 
 func _on_building_removed(building: PlacedBuilding) -> void:

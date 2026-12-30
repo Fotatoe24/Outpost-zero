@@ -51,6 +51,7 @@ const IRRADIATED_NOTICE := "Irradiated: health recovers slowly. Rad pills help, 
 const INJURED_NOTICE := "Injured: you walk slower until you use a bandage with H."
 ## The name of the vehicle.
 const DRIVE_HINT := "Press E to drive the %s."
+const TRUCK_HINT := "Press E to look at the %s."
 const WRECK_HINT := "This %s is broken. Press E to look at it."
 const DISMANTLE_HINT := "Hold E to dismantle the %s."
 const SEARCH_HINT := "Hold E to search the %s."
@@ -223,6 +224,8 @@ func _get_message(simulation: Simulation) -> String:
 	if vehicle != null:
 		_is_hint = true
 		_icon = null
+		if vehicle.route != null:
+			return TRUCK_HINT % vehicle.definition.display_name.to_lower()
 		return (WRECK_HINT if vehicle.is_wreck() else DRIVE_HINT) % vehicle.definition.display_name.to_lower()
 	if simulation.vehicles.driven != null:
 		return ""

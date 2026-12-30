@@ -1,7 +1,7 @@
 class_name MachineSettings
 extends VBoxContainer
 ## The settings in the machine window: on or off, power priority, output limit,
-## recipe and upgrade. Only shows what matters for the machine.
+## recipe and upgrade, or what a loading dock does. Only shows what matters for the machine.
 
 const PRIORITY_TEXT: Dictionary[BuildingDefinition.Priority, String] = {
 	BuildingDefinition.Priority.HIGH: "High",
@@ -38,6 +38,10 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 	_recipe_locks = null
 	_limit = null
 	_upgrade = null
+	if machine.dock != null:
+		_add_dock(machine.dock)
+		refresh()
+		return
 	var definition: BuildingDefinition = machine.definition
 	var row: Container = _add_row("Machine")
 	_add_choice(row, "On", func() -> void: machine.is_on = true, func() -> bool: return machine.is_on)
@@ -84,6 +88,33 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 	if not definition.upgrades.is_empty():
 		_add_upgrade()
 	refresh()
+
+
+## The items are those the player ever had, without gear.
+func _add_dock(dock: DockState) -> void:
+	var row: Container = _add_row("Vehicles")
+	for is_loading: bool in [true, false]:
+		_add_choice(
+			row, "Load" if is_loading else "Unload",
+			func() -> void: _simulation.set_dock(_machine, is_loading, dock.filter),
+			func() -> bool: return dock.is_loading == is_loading
+		)
+	row = _add_row("Items", HFlowContainer.new())
+	_add_choice(
+		row, "All", func() -> void: _simulation.set_dock(_machine, dock.is_loading, &""),
+		func() -> bool: return dock.filter.is_empty()
+	)
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if item.gear != null or not (_simulation.progress.seen_items.has(item.id) or dock.filter == item.id):
+			continue
+		var button: Button = _add_choice(
+			row, "", func() -> void: _simulation.set_dock(_machine, dock.is_loading, item.id),
+			func() -> bool: return dock.filter == item.id
+		)
+		button.icon = item.icon
+		button.expand_icon = true
+		button.custom_minimum_size = PICTURE_SIZE
+		button.tooltip_text = item.display_name
 
 
 ## Shows the current settings, whoever changed them.
