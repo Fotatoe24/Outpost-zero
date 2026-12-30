@@ -1,4 +1,4 @@
-[gd_scene load_steps=49 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/ui/travel_fade.tscn" id="fade"]
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
@@ -47,6 +47,8 @@
 [ext_resource type="Script" path="res://scripts/entities/worker_manager.gd" id="43"]
 [ext_resource type="PackedScene" path="res://scenes/ui/workers_screen.tscn" id="44"]
 [ext_resource type="PackedScene" path="res://scenes/ui/worker_assigner.tscn" id="45"]
+[ext_resource type="Script" path="res://scripts/entities/enemy_manager.gd" id="46"]
+[ext_resource type="Script" path="res://scripts/entities/combat_view.gd" id="47"]
 
 [sub_resource type="ShaderMaterial" id="weather"]
 shader = ExtResource("38")
@@ -124,6 +126,11 @@ script = ExtResource("43")
 runner = NodePath("../SimulationRunner")
 view_parent = NodePath("../Entities")
 
+[node name="EnemyManager" type="Node" parent="." node_paths=PackedStringArray("runner", "view_parent")]
+script = ExtResource("46")
+runner = NodePath("../SimulationRunner")
+view_parent = NodePath("../Entities")
+
 [node name="MapPicture" type="Node" parent="." node_paths=PackedStringArray("runner")]
 script = ExtResource("28")
 runner = NodePath("../SimulationRunner")
@@ -159,6 +166,11 @@ script = ExtResource("12")
 runner = NodePath("../SimulationRunner")
 world_manager = NodePath("../WorldManager")
 
+[node name="CombatView" type="Node2D" parent="." node_paths=PackedStringArray("runner", "world_manager")]
+script = ExtResource("47")
+runner = NodePath("../SimulationRunner")
+world_manager = NodePath("../WorldManager")
+
 [node name="SupplyIcons" type="Node2D" parent="." node_paths=PackedStringArray("runner", "player")]
 script = ExtResource("19")
 runner = NodePath("../SimulationRunner")
@@ -180,7 +192,7 @@ range_outline = NodePath("../PowerRangeOutline")
 [node name="DayNightView" type="CanvasModulate" parent="." node_paths=PackedStringArray("runner", "always_bright")]
 script = ExtResource("17")
 runner = NodePath("../SimulationRunner")
-always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../SupplyIcons"), NodePath("../FloatingTexts"), NodePath("../BuildingPlacer")]
+always_bright = [NodePath("../TileHighlight"), NodePath("../GatherTargetView"), NodePath("../PowerRangeOutline"), NodePath("../StatusIcons"), NodePath("../CombatView"), NodePath("../SupplyIcons"), NodePath("../FloatingTexts"), NodePath("../BuildingPlacer")]
 
 [node name="Interface" type="CanvasLayer" parent="."]
 

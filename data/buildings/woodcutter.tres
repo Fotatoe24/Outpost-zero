@@ -30,3 +30,4 @@ power_use_kw = 15
 loop_sound = ExtResource("loop")
 smoke_points = Array[Vector2]([Vector2(64, 26)])
 glow_radius = 2.5
+max_health = 200

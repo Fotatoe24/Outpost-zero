@@ -27,6 +27,8 @@ extends Resource
 @export var load_seconds: float = 10.0
 ## Until someone who found no way looks for one again.
 @export var retry_seconds: float = 10.0
+## How much faster they run from enemies.
+@export var run_speed: float = 1.5
 ## Tiles looked at before giving up.
 @export var most_path_tiles: int = 6000
 

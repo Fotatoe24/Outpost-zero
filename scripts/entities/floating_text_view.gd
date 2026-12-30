@@ -24,6 +24,7 @@ var _texts: Array[Text] = []
 func _ready() -> void:
 	runner.simulation.item_gathered.connect(_on_item_gathered)
 	runner.simulation.ruin_searched.connect(_on_ruin_searched)
+	runner.simulation.combat.picked_up.connect(_on_picked_up)
 
 
 func _process(delta: float) -> void:
@@ -62,6 +63,13 @@ func _add(item_id: StringName, amount: int, place: Vector2) -> void:
 
 func _on_item_gathered(item_id: StringName) -> void:
 	_add(item_id, 1, Grid.tile_to_screen(runner.simulation.gathering.target) - Vector2(0.0, START_HEIGHT))
+
+
+func _on_picked_up(drop: Combat.Drop) -> void:
+	var place: Vector2 = Grid.tile_to_screen(drop.tile) - Vector2(0.0, START_HEIGHT)
+	for item_id: StringName in drop.items:
+		_add(item_id, drop.items[item_id], place)
+		place.y -= LINE_HEIGHT
 
 
 func _on_ruin_searched(ruin: RuinData.Ruin) -> void:

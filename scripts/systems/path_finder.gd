@@ -10,6 +10,9 @@ const ENCLOSED_TILES := 150
 var _buildings: BuildingData
 var _gatherables: GatherableData
 var _ruins: RuinData
+## Only while looking for the way of an enemy: tiles it avoids.
+var _avoided: Dictionary[Vector2i, bool] = {}
+var _is_for_enemy: bool = false
 
 
 func _init(buildings: BuildingData, gatherables: GatherableData, ruins: RuinData) -> void:
@@ -27,6 +30,26 @@ func is_solid(tile: Vector2i) -> bool:
 ## Whether someone can stand there.
 func is_free(tile: Vector2i) -> bool:
 	return _buildings.world_data.has_tile(tile) and not is_solid(tile)
+
+
+## Whether an enemy can't walk there. It climbs over broken buildings.
+func is_closed(tile: Vector2i) -> bool:
+	var building: PlacedBuilding = _buildings.get_at(tile)
+	if building != null:
+		return building.definition.solid and not building.is_broken()
+	return not is_free(tile)
+
+
+## Like find(), but for enemies, who also avoid some tiles.
+func find_for_enemy(
+	from: Vector2i, goal: Rect2i, most_tiles: int, path: Array[Vector2i], avoided: Dictionary[Vector2i, bool]
+) -> bool:
+	_is_for_enemy = true
+	_avoided = avoided
+	var has_found: bool = find(from, goal, most_tiles, path)
+	_is_for_enemy = false
+	_avoided = {}
+	return has_found
 
 
 ## The tile nearest to a grid position that has nothing solid on it.
@@ -106,11 +129,11 @@ static func is_beside(tile: Vector2i, footprint: Rect2i) -> bool:
 func _get_steps(tile: Vector2i) -> Array[Vector2i]:
 	var steps: Array[Vector2i] = []
 	for direction: Vector2i in Grid.DIRECTIONS:
-		if is_free(tile + direction):
+		if _is_open(tile + direction):
 			steps.append(direction)
 	for x: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT]:
 		for y: Vector2i in [Vector2i.UP, Vector2i.DOWN]:
-			if steps.has(x) and steps.has(y) and is_free(tile + x + y):
+			if steps.has(x) and steps.has(y) and _is_open(tile + x + y):
 				steps.append(x + y)
 	return steps
 
@@ -121,7 +144,7 @@ func _is_enclosed(goal: Rect2i, from: Vector2i) -> bool:
 	var seen: Dictionary[Vector2i, bool] = {}
 	var waiting: Array[Vector2i] = []
 	for tile: Vector2i in Grid.get_footprint_tiles(goal.grow(1)):
-		if _get_estimate(tile, goal) == 0 and is_free(tile):
+		if _get_estimate(tile, goal) == 0 and _is_open(tile):
 			seen[tile] = true
 			waiting.append(tile)
 	var index: int = 0
@@ -132,7 +155,7 @@ func _is_enclosed(goal: Rect2i, from: Vector2i) -> bool:
 			var next: Vector2i = waiting[index] + direction
 			if next == from:
 				return false
-			if not seen.has(next) and is_free(next):
+			if not seen.has(next) and _is_open(next):
 				seen[next] = true
 				waiting.append(next)
 		index += 1
@@ -147,6 +170,10 @@ static func _get_estimate(tile: Vector2i, goal: Rect2i) -> int:
 	if x == 0 and y == 0:
 		return STRAIGHT
 	return STRAIGHT * absi(x - y) + DIAGONAL * mini(x, y) - STRAIGHT
+
+
+func _is_open(tile: Vector2i) -> bool:
+	return not is_closed(tile) and not _avoided.has(tile) if _is_for_enemy else is_free(tile)
 
 
 static func _get_gap_1d(a_start: int, a_end: int, b_start: int, b_end: int) -> int:

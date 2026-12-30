@@ -24,6 +24,7 @@ cost = Dictionary[StringName, int]({
 sprites = Array[Texture2D]([ExtResource("2")])
 frame_count = 1
 solid = true
+threat_per_minute = 0.6
 working_sprite = ExtResource("3")
 working_frame_count = 4
 recipe = ExtResource("4")

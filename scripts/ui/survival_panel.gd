@@ -31,6 +31,9 @@ const LOSING_HEALTH := "Losing health! "
 const NIGHT_NOTICE := "Night is coming. Stay near a lit campfire."
 ## The name of the weather, the minutes until it comes, and how to prepare.
 const WEATHER_NOTICE := "%s in %d %s. %s"
+const THREAT_ICON := preload("res://assets/sprites/icon_threat.png")
+## The direction, and when.
+const ATTACK_NOTICE := "Attack from the %s in %s. Prepare your defenses."
 const SLEEP_HINT := "Hold E to sleep until morning."
 const SEARCH_HINT := "Hold E to search the %s."
 const NOTICE_SECONDS := 10.0
@@ -79,6 +82,7 @@ func _ready() -> void:
 	player.got_up.connect(_show_death)
 	runner.simulation.night_noticed.connect(_show_notice.bind(NIGHT_NOTICE, ICONS[Survival.Need.WARMTH]))
 	runner.simulation.weather.warned.connect(_on_weather_warned)
+	runner.simulation.combat.warned.connect(_on_attack_warned)
 
 
 func _process(_delta: float) -> void:
@@ -179,6 +183,14 @@ func _on_weather_warned(event: Weather.Event, is_soon: bool) -> void:
 	var minutes: int = roundi((settings.notice_seconds if is_soon else settings.forecast_seconds) / 60.0)
 	var unit: String = "minute" if minutes == 1 else "minutes"
 	_show_notice(WEATHER_NOTICE % [definition.display_name, minutes, unit, definition.tip], definition.icon)
+
+
+func _on_attack_warned(attack: Combat.Attack, is_soon: bool) -> void:
+	var settings: CombatSettings = runner.simulation.combat.settings
+	var time: String = "%d day" % roundi(settings.forecast_days)
+	if is_soon:
+		time = "%d minute" % roundi(settings.notice_seconds / 60.0)
+	_show_notice(ATTACK_NOTICE % [attack.side, time], THREAT_ICON)
 
 
 func _show_notice(text: String, icon: Texture2D) -> void:

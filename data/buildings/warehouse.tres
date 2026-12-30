@@ -19,3 +19,4 @@ sprites = Array[Texture2D]([ExtResource("2")])
 solid = true
 frame_count = 1
 storage_capacity = 500
+max_health = 200

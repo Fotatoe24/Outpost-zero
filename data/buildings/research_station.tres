@@ -25,3 +25,4 @@ working_frame_count = 4
 is_research_station = true
 power_use_kw = 40
 glow_radius = 2.5
+max_health = 200

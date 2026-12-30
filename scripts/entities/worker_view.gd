@@ -47,7 +47,7 @@ static func get_portrait(worker: Worker, settings: WorkerSettings) -> Texture2D:
 
 ## Call once per frame.
 func animate(simulation: Simulation, tick_fraction: float, delta: float) -> void:
-	# Hidden by the shelter while asleep, and by the dark where the player hasn't been.
+	# Hidden by the shelter while asleep or in danger, and by the dark where the player hasn't been.
 	visible = worker_is_outside() and simulation.exploration.is_explored(_worker.get_tile())
 	if not visible:
 		return
@@ -75,7 +75,7 @@ func animate(simulation: Simulation, tick_fraction: float, delta: float) -> void
 
 
 func worker_is_outside() -> bool:
-	return _worker.status != Worker.SLEEPING
+	return not [Worker.SLEEPING, Worker.HIDING].has(_worker.status)
 
 
 ## Operators rest while their machine stands still.

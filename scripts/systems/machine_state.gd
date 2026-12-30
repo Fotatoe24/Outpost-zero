@@ -4,12 +4,14 @@ extends RefCounted
 
 ## Saved as numbers, so only add new ones at the end.
 enum Status {
-	IDLE, WORKING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_DEPOSIT, NOTHING_TO_GATHER, SWITCHED_OFF, LIMIT_REACHED
+	IDLE, WORKING, NO_POWER, NO_INPUT, OUTPUT_FULL, NO_DEPOSIT, NOTHING_TO_GATHER, SWITCHED_OFF, LIMIT_REACHED,
+	DAMAGED
 }
 
 ## Statuses that mean something is wrong.
 const PROBLEMS: Array[Status] = [
-	Status.NO_POWER, Status.NO_INPUT, Status.OUTPUT_FULL, Status.NO_DEPOSIT, Status.NOTHING_TO_GATHER
+	Status.NO_POWER, Status.NO_INPUT, Status.OUTPUT_FULL, Status.NO_DEPOSIT, Status.NOTHING_TO_GATHER,
+	Status.DAMAGED
 ]
 ## History keys: ticks spent working, and completed cycles.
 const BUSY := &"busy"
@@ -90,6 +92,7 @@ static var _stop_keys: Dictionary[Status, StringName] = {
 	Status.OUTPUT_FULL: get_stop_key(Status.OUTPUT_FULL),
 	Status.NO_DEPOSIT: get_stop_key(Status.NO_DEPOSIT),
 	Status.NOTHING_TO_GATHER: get_stop_key(Status.NOTHING_TO_GATHER),
+	Status.DAMAGED: get_stop_key(Status.DAMAGED),
 }
 
 
@@ -242,9 +245,15 @@ func use_charge(kw: int) -> void:
 		is_recovering = false
 
 
+## What a drone does to a battery.
+func drain(amount: int) -> void:
+	charge = maxi(charge - amount, 0)
+	is_recovering = is_recovering or charge == 0
+
+
 ## Whether its light and warmth are on. Buildings that only keep items always are.
 func is_running() -> bool:
-	return is_storage() or status == Status.WORKING
+	return is_storage() and not building.is_broken() or status == Status.WORKING
 
 
 func uses_inputs_gradually() -> bool:
@@ -263,7 +272,7 @@ func has_products() -> bool:
 
 ## Whether a belt can deliver one of this item now.
 func accepts(item_id: StringName) -> bool:
-	if building.is_hand_loaded():
+	if building.is_hand_loaded() or building.is_broken():
 		return false
 	return (is_storage() or can_use(item_id)) and input.has_space_for_item(item_id)
 
@@ -299,6 +308,8 @@ func can_use(item_id: StringName) -> bool:
 
 ## What stops the machine, leaving power aside. WORKING means nothing does.
 func get_readiness() -> Status:
+	if building.is_broken():
+		return Status.DAMAGED
 	if not is_on:
 		return Status.SWITCHED_OFF
 	if has_called:

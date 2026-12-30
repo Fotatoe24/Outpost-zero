@@ -81,6 +81,7 @@ func to_dictionary() -> Dictionary:
 			"rotation": building.rotation,
 			"free": building.is_free,
 			"upgrades": building.upgrades,
+			"damage": building.damage,
 		})
 	return {"next_id": _next_id, "buildings": entries}
 
@@ -155,5 +156,10 @@ func _read_building(entry: Dictionary) -> bool:
 		if not is_upgrade_free is bool:
 			return false
 		building.upgrades.append(is_upgrade_free)
+	# Missing in saves from before version 23.
+	var damage: Variant = entry.get("damage", 0.0)
+	if not JsonValues.is_whole_number(damage) or damage < 0:
+		return false
+	building.damage = mini(int(damage), definition.max_health)
 	_add(building)
 	return true

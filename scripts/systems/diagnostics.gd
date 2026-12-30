@@ -94,7 +94,7 @@ static func get_stopped_machines(simulation: Simulation) -> Array[MachineState]:
 
 ## Why a machine is stopped or slow. Empty if there is nothing to explain.
 static func explain(simulation: Simulation, machine: MachineState) -> String:
-	if machine.is_on and (machine.is_battery() or machine.definition.needs_daylight):
+	if machine.is_on and not machine.building.is_broken() and (machine.is_battery() or machine.definition.needs_daylight):
 		var problem: String = _explain_unconnected(simulation, machine)
 		return problem if not problem.is_empty() else _explain_weather(simulation, machine)
 	match machine.status:
@@ -108,6 +108,8 @@ static func explain(simulation: Simulation, machine: MachineState) -> String:
 			return _explain_output_full(machine)
 		MachineState.Status.NOTHING_TO_GATHER:
 			return _explain_nothing_to_gather(machine)
+		MachineState.Status.DAMAGED:
+			return "Damaged: needs repairs"
 		MachineState.Status.WORKING:
 			return _explain_slow(machine)
 	return ""
@@ -117,6 +119,8 @@ static func explain(simulation: Simulation, machine: MachineState) -> String:
 static func get_tip(simulation: Simulation, machine: MachineState) -> String:
 	if explain(simulation, machine).is_empty():
 		return ""
+	if machine.building.is_broken():
+		return "hold E beside it with a Mechanical Component"
 	if machine.is_battery() or machine.definition.needs_daylight:
 		if _explain_unconnected(simulation, machine).is_empty():
 			return "add batteries, or a generator with fuel"
@@ -258,6 +262,8 @@ static func _explain_slow(machine: MachineState) -> String:
 			return _explain_no_input(machine) if machine.research == null else ""
 		MachineState.Status.NO_POWER:
 			return "Slow: had no power for %s" % duration
+		MachineState.Status.DAMAGED:
+			return "Slow: was damaged for %s" % duration
 		MachineState.Status.OUTPUT_FULL:
 			return "Slow: output was full for %s" % duration
 		MachineState.Status.NOTHING_TO_GATHER:

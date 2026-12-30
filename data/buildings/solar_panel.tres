@@ -20,3 +20,4 @@ solid = true
 frame_count = 1
 power_output_kw = 25
 needs_daylight = true
+max_health = 200

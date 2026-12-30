@@ -17,6 +17,7 @@ const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.NOTHING_TO_GATHER: "Nothing to cut",
 	MachineState.Status.SWITCHED_OFF: "Off",
 	MachineState.Status.LIMIT_REACHED: "Limit reached",
+	MachineState.Status.DAMAGED: "Damaged",
 }
 ## Slots in a row, for storage and for the inputs of a machine.
 const STORAGE_COLUMNS := 6
@@ -361,7 +362,7 @@ func _get_status_text() -> String:
 		return "Used within %d tiles" % runner.simulation.survival_settings.supply_reach
 	if _machine.is_storage():
 		return "Full" if not _machine.input.has_space_for(1) else "Ready"
-	if _machine.is_battery() and _machine.is_on:
+	if _machine.is_battery() and _machine.is_on and not _machine.building.is_broken():
 		return _describe_battery()
 	if _machine.definition.is_beacon and _machine.status == MachineState.Status.WORKING:
 		return "Calling for help"
@@ -420,6 +421,9 @@ func _get_notes() -> Array[String]:
 			"job": helper.job.display_name, "name": helper.person.name,
 			"status": simulation.workers.describe_status(helper).to_lower()
 		}))
+	if _machine.building.damage > 0:
+		var most: int = _machine.definition.max_health
+		notes.append("Health: %d / %d" % [most - _machine.building.damage, most])
 	if _machine.research != null and _machine.research.current != null:
 		notes.append("Researching %s" % _machine.research.current.display_name)
 	if _machine.is_battery():

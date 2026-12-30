@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="CombatSettings" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/combat_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/difficulty.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/rat.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/mite.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/drone.tres" id="5"]
+
+[sub_resource type="Resource" id="peaceful"]
+script = ExtResource("2")
+id = &"peaceful"
+display_name = "Peaceful"
+description = "No enemies."
+has_enemies = false
+
+[sub_resource type="Resource" id="normal"]
+script = ExtResource("2")
+id = &"normal"
+display_name = "Normal"
+description = "Rats steal from day 4 on, and attacks come from day 6 on."
+
+[sub_resource type="Resource" id="hard"]
+script = ExtResource("2")
+id = &"hard"
+display_name = "Hard"
+description = "Like Normal, but the threat grows twice as fast and enemies are tougher."
+threat_rate = 2.0
+enemy_health = 1.5
+
+[resource]
+script = ExtResource("1")
+difficulties = Array[ExtResource("2")]([SubResource("peaceful"), SubResource("normal"), SubResource("hard")])
+rat = ExtResource("3")
+mite = ExtResource("4")
+drone = ExtResource("5")
+full_threat = 100.0
+threat_decay = 0.1
+first_rat_day = 4
+most_rats = 3
+rat_distance = 18.0
+rat_tries = 6
+most_rat_path_tiles = 3000
+first_attack_day = 6
+shortest_gap_days = 2.0
+longest_gap_days = 4.0
+fewest_mites = 4
+most_mites = 10
+fewest_drones = 1
+most_drones = 3
+drone_threat = 20.0
+forecast_days = 1.0
+notice_seconds = 60.0
+spawn_distance = 24.0
+attack_seconds = 120.0
+field_tiles_per_tick = 300
+most_field_tiles = 16000
+goals_per_group = 6
+flee_distance = 12.0
+flee_seconds = 15.0
+pick_up_distance = 1.0

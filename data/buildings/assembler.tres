@@ -32,3 +32,4 @@ output_capacity = 10
 power_use_kw = 40
 smoke_points = Array[Vector2]([Vector2(95, 47)])
 glow_radius = 2.5
+max_health = 200

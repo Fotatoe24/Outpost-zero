@@ -1,6 +1,6 @@
 class_name FactoryOverview
 extends Control
-## Tab screen: item rates with graphs, power networks and stopped machines. Clicking a
+## Tab screen: item rates with graphs, power networks, the threat and stopped machines. Clicking a
 ## stopped machine moves the camera to it.
 
 const REFRESH_SECONDS := 0.25
@@ -17,12 +17,15 @@ var _item_graphs: Dictionary[StringName, ProductionGraph] = {}
 ## One row for each power network, with a line below for what else there is to say.
 var _network_rows: Array[StatRow] = []
 var _network_notes: Array[Label] = []
+## Hidden in peaceful games.
+var _threat_row := StatRow.new("Smoke", UiColors.RED)
 var _stopped_buttons: Dictionary[int, Button] = {}
 
 @onready var _measuring: Label = %Measuring
 @onready var _items: GridContainer = %Items
 @onready var _power: Label = %Power
 @onready var _networks: VBoxContainer = %Networks
+@onready var _threat: VBoxContainer = %Threat
 @onready var _stopped_title: Label = %StoppedTitle
 @onready var _stopped: VBoxContainer = %Stopped
 
@@ -35,6 +38,7 @@ func _ready() -> void:
 		_items.add_child(icon)
 		_add_item_name(item)
 		_item_labels[item.id] = [_add_item_label("", UiColors.GREEN), _add_item_label("", UiColors.ORANGE)]
+	_threat.add_child(_threat_row)
 	hide()
 
 
@@ -68,6 +72,8 @@ func _refresh() -> void:
 		_item_labels[item_id][1].text = Diagnostics.format_rate(used)
 		_item_graphs[item_id].amounts = simulation.production.get_series(item_id)
 	_refresh_power(simulation.get_power_networks())
+	_threat.visible = simulation.combat.difficulty.has_enemies
+	_threat_row.show_value("%d%%" % roundi(simulation.combat.get_threat_share() * 100.0), simulation.combat.get_threat_share())
 	_refresh_stopped(simulation)
 
 

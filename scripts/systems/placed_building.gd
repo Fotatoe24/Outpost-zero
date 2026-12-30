@@ -12,6 +12,8 @@ var rotation: int
 var is_free: bool
 ## One entry per upgrade it has: whether that was bought with free building.
 var upgrades: Array[bool] = []
+## What is missing from its full health. Change it through Combat.
+var damage: int = 0
 
 ## Needed in every tick, so they are only worked out again after an upgrade.
 var _power_use: int = 0
@@ -28,6 +30,11 @@ func _init(
 	tile = p_tile
 	rotation = p_rotation
 	is_free = p_is_free
+
+
+## Whether it has no health left, and does nothing until it is repaired.
+func is_broken() -> bool:
+	return damage >= definition.max_health
 
 
 func get_footprint() -> Rect2i:

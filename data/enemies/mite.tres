@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy_mite.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"mite"
+kind = 1
+sheet = ExtResource("2")
+health = 40
+tiles_per_second = 2.0
+damage = 4
+bite_seconds = 1.0

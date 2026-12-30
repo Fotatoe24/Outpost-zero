@@ -90,6 +90,7 @@ tiles_per_second = 4.86
 visit_seconds = 10.0
 load_seconds = 10.0
 retry_seconds = 10.0
+run_speed = 1.5
 most_path_tiles = 6000
 walk_frames_per_second = 8.0
 idle_frames_per_second = 2.5
@@ -99,6 +100,7 @@ status_texts = Dictionary[StringName, String]({
 &"walking": "Walking to: {place}",
 &"going_home": "Walking home",
 &"sleeping": "Sleeping",
+&"hiding": "Hiding in the shelter",
 &"working": "Working",
 &"hungry": "No food or clean water in the shelter",
 &"no_home": "No bed: build a shelter",

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy_rat.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"rat"
+kind = 0
+sheet = ExtResource("2")
+health = 20
+tiles_per_second = 3.5
+most_items = 5
+take_seconds = 0.5
+patience_seconds = 10.0

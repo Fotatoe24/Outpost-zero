@@ -24,6 +24,12 @@ enum Priority { HIGH, NORMAL, LOW }
 ## In the order in which they have to be bought.
 @export var upgrades: Array[UpgradeDefinition] = []
 
+@export_group("Combat")
+## At 0 it stops working until it is repaired.
+@export var max_health: int = 100
+## How much threat its smoke adds per minute while it works.
+@export var threat_per_minute: float = 0.0
+
 @export_group("Sprites")
 ## One sprite sheet, or four if the building rotates. Rotations go clockwise:
 ## down-right, down-left, up-left, up-right.
@@ -126,6 +132,10 @@ enum Priority { HIGH, NORMAL, LOW }
 
 func get_rotation_count() -> int:
 	return sprites.size()
+
+
+func is_turret() -> bool:
+	return false
 
 
 func is_drill() -> bool:

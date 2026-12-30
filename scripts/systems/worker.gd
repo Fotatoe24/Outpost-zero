@@ -9,6 +9,7 @@ const WALKING := &"walking"
 const GOING_HOME := &"going_home"
 const SLEEPING := &"sleeping"
 const WORKING := &"working"
+const HIDING := &"hiding"
 const HUNGRY := &"hungry"
 const NO_HOME := &"no_home"
 const NO_PATH := &"no_path"
@@ -58,6 +59,8 @@ var retry_ticks: int = 0
 var wait_ticks: int = 0
 ## Index of the farm that is next.
 var stop: int = 0
+## How long they still hide from enemies. Set by Combat.
+var flee_ticks: int = 0
 
 
 func get_tile() -> Vector2i:

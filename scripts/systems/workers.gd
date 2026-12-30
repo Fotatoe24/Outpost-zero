@@ -287,8 +287,11 @@ func _eat(worker: Worker) -> bool:
 
 
 func _tick_worker(worker: Worker) -> void:
+	worker.flee_ticks = maxi(worker.flee_ticks - 1, 0)
 	if _clock.is_night():
 		_rest(worker, Worker.SLEEPING)
+	elif worker.flee_ticks > 0:
+		_rest(worker, Worker.HIDING)
 	elif worker.hungry_ticks > 0:
 		_rest(worker, Worker.HUNGRY)
 	elif worker.job == null:
@@ -403,7 +406,8 @@ func _walk_to(worker: Worker, id: int) -> bool:
 		return false
 	worker.at = Worker.NOWHERE
 	_set_status(worker, Worker.WALKING, id)
-	var left_over: float = settings.tiles_per_second / Simulation.TICKS_PER_SECOND
+	var speed: float = settings.tiles_per_second * (settings.run_speed if worker.flee_ticks > 0 else 1.0)
+	var left_over: float = speed / Simulation.TICKS_PER_SECOND
 	while left_over > 0.0 and not worker.path.is_empty():
 		if _path_finder.is_solid(worker.path[0]):
 			# Something is in the way now.
