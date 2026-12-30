@@ -27,10 +27,15 @@ static var _light_texture: GradientTexture2D
 
 ## Direction items arrive in if this is a corner belt, or -1.
 var _corner_entry: int = -1
+## BeltSystem.version when that was looked up.
+var _belts_version: int = -1
 var _working: bool = false
 ## Index of the growth sprite shown, or 0 if it has none.
 var _growth_stage: int = 0
+var _has_growth: bool = false
 var _animation_time: float = 0.0
+## Seconds since the last update that did something.
+var _waited: float = 0.0
 
 @onready var _sprite: Sprite2D = $Sprite2D
 @onready var _collision: CollisionShape2D = $CollisionShape2D
@@ -47,6 +52,7 @@ func setup(building: PlacedBuilding, simulation: Simulation) -> void:
 	position = Grid.get_footprint_center(building.get_footprint())
 	if _belt != null:
 		_corner_entry = _belts.get_corner_entry(building.id)
+	_has_growth = not definition.growth_sprites.is_empty()
 	_growth_stage = _get_growth_stage()
 	_update_sprite()
 	if definition.light_radius > 0.0:
@@ -59,28 +65,58 @@ func setup(building: PlacedBuilding, simulation: Simulation) -> void:
 		_collision.disabled = true
 
 
-## Only displays the simulation's state, and never changes it.
+## Only displays the simulation's state, and never changes it. Each building only
+## looks in every second frame, half of them at a time.
 func _process(delta: float) -> void:
+	_waited += delta
+	if (Engine.get_process_frames() + placed.id) % 2 == 0:
+		return
+	delta = _waited
+	_waited = 0.0
+	if _belt != null:
+		_process_belt()
+		return
 	_update_night()
 	var working: bool = _is_working()
-	var corner_entry: int = _belts.get_corner_entry(placed.id) if _belt != null else -1
-	var growth_stage: int = _get_growth_stage()
-	if working != _working or corner_entry != _corner_entry or growth_stage != _growth_stage:
+	var growth_stage: int = _get_growth_stage() if _has_growth else 0
+	if working != _working or growth_stage != _growth_stage:
 		if working != _working:
 			_animation_time = 0.0
 		_working = working
-		_corner_entry = corner_entry
 		_growth_stage = growth_stage
 		_update_sprite()
 	if _machine != null and _machine.is_battery():
-		_sprite.frame = get_charge_frame(_machine)
+		_show_frame(get_charge_frame(_machine))
 	elif working:
 		_animation_time += delta
-		# Belts share one clock, so the arrows of neighboring belts line up.
-		var time: float = _animation_time
-		if _belt != null:
-			time = Time.get_ticks_msec() / 1000.0 * placed.definition.belt_tiles_per_second
-		_sprite.frame = int(time * FRAMES_PER_SECOND) % _sprite.hframes
+		_show_frame(int(_animation_time * FRAMES_PER_SECOND) % _sprite.hframes)
+
+
+## The same for belts. There are so many that they get by with as little as
+## possible.
+func _process_belt() -> void:
+	var version: int = _belts.update()
+	if version != _belts_version:
+		_belts_version = version
+		var corner_entry: int = _belts.get_corner_entry(placed.id)
+		if corner_entry != _corner_entry:
+			_corner_entry = corner_entry
+			_update_sprite()
+	if _belt.items.is_empty() or not _belt.is_moving():
+		if _working:
+			_working = false
+			_show_frame(0)
+		return
+	_working = true
+	# Belts share one clock, so the arrows of neighboring belts line up.
+	var time: float = Time.get_ticks_msec() / 1000.0 * placed.definition.belt_tiles_per_second
+	_show_frame(int(time * FRAMES_PER_SECOND) % _sprite.hframes)
+
+
+## Setting a frame costs time even if it stays the same.
+func _show_frame(frame: int) -> void:
+	if _sprite.frame != frame:
+		_sprite.frame = frame
 
 
 ## Lights come on as it gets dark, if the building is not switched off.

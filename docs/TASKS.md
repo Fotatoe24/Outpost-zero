@@ -29,9 +29,10 @@
 - Done when: undo never creates or loses items. F1 lists the new keys.
 - Choices: a dragged line of conveyors is one step. What was inside a removed building stays with the player when it is brought back. Pasting settings needs the machine within 3 tiles, like its window. The history of the graphs is saved (version 16), and older saves start without it. Also fixed: errors in the log when going from the window of a storage to that of a machine.
 
-### 4. [ ] Performance
+### 4. [x] Performance
 - Measure 300 machines and 500 belts in view, and at 10x. Fix the slowest parts.
 - Done when: 60 FPS at 1x, with before and after numbers under "Report".
+- Choices: the simulation gives exactly the same results as before, only faster. Building pictures update in every second frame. `tests/benchmark.gd` measures it again.
 
 ### 5. [ ] Big world, part 1: groundwork
 - Map size and seed belong to the save, not a constant. Fog, map and saves store only visited or changed chunks.
@@ -62,3 +63,15 @@ Exporting the game, combat, workers, multiplayer, endless world.
 ## Stopped
 
 ## Report
+Tasks 1 to 4 are done, and 5 to 8 not started. Every test passed after each task, including the full playthrough after tasks 3 and 4.
+
+- **Balance:** the bot goes from a new game to the finished Beacon in 3:00:41 of game time, 2:12:37 of real time (sleep passes at 10x).
+- **Gaps over 10 minutes:** 11:03 before Metallurgy (iron ingots, a night), 17:12 before Signaling (steel, nights) and 25:37 before the Beacon is done (steel 9 min, nights 9 min, the Beacon itself 7 min).
+- **Performance:** 300 machines and 500 conveyors at 1920x1080, before > after, lowest of two runs. Day: 75 > 143 FPS at 1x, 41 > 99 at 10x. Night: 65 > 129 at 1x, 39 > 80 at 10x. One tick: 3.7 > 2.9 ms (slowest).
+- **Branches:** task 1 is also on `main` as its own commit (31efd80), so merging `auto` will meet the same change twice.
+
+Test by hand:
+1. Place a smelter: pop, small shake, smoke while it works, glow at night. Turn off "Screen shake" in the settings.
+2. Q on a rotated conveyor, drag a line, Ctrl+Z. Remove a full, upgraded machine and undo it.
+3. Ctrl+C on a smelter and Ctrl+V on another. Tab for the graphs, F1 for the new keys.
+4. Load one of your own saves (they become version 16 when saved again), and play a big factory at 10x with T.

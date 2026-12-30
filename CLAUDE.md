@@ -112,6 +112,7 @@ Not built yet: everything else in the design document.
 - `MainMenu` loads a save into the game scene before showing it, and turns on the `Autosaver`. Started directly, `main.tscn` never autosaves, so tests can't touch the player's saves. Tests that save must set `SaveSlots.folder` and `GameSettings.path`.
 - `PauseMenu` must stay the last node of the interface, so that it gets Esc while what Esc closes is still open. Add new panels to its `panels`.
 - `GameSounds` connects events to sounds. Refuse the player's actions through `BuildBar.show_error()`, which also plays a sound. `ClickSound` finds every button by itself.
+- Whatever runs for every machine or conveyor in each tick or frame must stay cheap. `Inventory` keeps its total and `PlacedBuilding` its power, `Building` only looks at the simulation in every second frame, belts look up corners only when `BeltSystem.version` changes, and all ground is one texture. Measure with `tests/benchmark.gd`.
 - There are no autoloads, because test scripts can't refer to them.
 - `GatherArea` holds the trees around a Woodcutter, also for the preview while placing.
 - `MachineState.Status` is saved as numbers, so only add new ones at the end.
@@ -172,6 +173,8 @@ Run from the project folder. The exit code is the number of failures.
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_quality_of_life.gd` checks picking, undo (every item counted in 3000 random steps), copying settings, the production log and its graphs
 - `godot --headless --path . --fixed-fps 60 -s res://tests/test_ui.gd` checks the build bar's keys and tooltip, F and G, every way to move items in a machine's window, tips, and the theme's margins and fonts
 - `godot --path . -s res://tests/test_ui_layout.gd -- <folder> <width>` checks for overlaps at 1280x720 and 1920x1080. Needs a window, and saves screenshots if given a folder. With a width (1280 or 1920) it only checks that size
+
+Not a test: `godot --path . -s res://tests/benchmark.gd` measures the frame rate with 300 machines and 500 conveyors, by day and night, at 1x and 10x.
 
 ## Saves
 

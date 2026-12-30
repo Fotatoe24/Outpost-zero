@@ -116,11 +116,14 @@ func _run_sources(network: Network) -> void:
 
 ## Keeps the order of machines with the same priority.
 func _sort_by_priority(consumers: Array[MachineState]) -> Array[MachineState]:
-	var sorted: Array[MachineState] = []
+	var by_priority: Dictionary[BuildingDefinition.Priority, Array] = {}
 	for priority: BuildingDefinition.Priority in MachineState.PRIORITY_NAMES:
-		for consumer: MachineState in consumers:
-			if consumer.priority == priority:
-				sorted.append(consumer)
+		by_priority[priority] = []
+	for consumer: MachineState in consumers:
+		by_priority[consumer.priority].append(consumer)
+	var sorted: Array[MachineState] = []
+	for group: Array in by_priority.values():
+		sorted.append_array(group)
 	return sorted
 
 
@@ -161,16 +164,18 @@ func _update_networks(
 	generators: Array[MachineState], batteries: Array[MachineState], poles: Array[PlacedBuilding]
 ) -> void:
 	var ids: Array[int] = []
-	var machines: Dictionary[int, MachineState] = {}
-	for source: MachineState in generators + batteries:
+	var sources: Array[MachineState] = generators + batteries
+	for source: MachineState in sources:
 		ids.append(source.building.id)
-		machines[source.building.id] = source
 	if ids == _source_ids and not _is_outdated:
 		return
 	_is_outdated = false
 	_networks.clear()
 	_reachable.clear()
 	_source_ids = ids
+	var machines: Dictionary[int, MachineState] = {}
+	for source: MachineState in sources:
+		machines[source.building.id] = source
 	var unassigned: Array[PlacedBuilding] = []
 	for source: MachineState in machines.values():
 		unassigned.append(source.building)

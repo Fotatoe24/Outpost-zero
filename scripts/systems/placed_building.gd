@@ -13,6 +13,12 @@ var is_free: bool
 ## One entry per upgrade it has: whether that was bought with free building.
 var upgrades: Array[bool] = []
 
+## Needed in every tick, so they are only worked out again after an upgrade.
+var _power_use: int = 0
+var _power_output: int = 0
+## Number of upgrades that these are for.
+var _power_upgrades: int = -1
+
 
 func _init(
 	p_id: int, p_definition: BuildingDefinition, p_tile: Vector2i, p_rotation: int, p_is_free: bool
@@ -54,11 +60,13 @@ func get_cycle_seconds(normal: float) -> float:
 
 
 func get_power_use() -> int:
-	return _get_upgraded(&"power_use_kw", definition.power_use_kw)
+	_update_power()
+	return _power_use
 
 
 func get_power_output() -> int:
-	return _get_upgraded(&"power_output_kw", definition.power_output_kw)
+	_update_power()
+	return _power_output
 
 
 func is_hand_loaded() -> bool:
@@ -81,6 +89,13 @@ func get_refund() -> Dictionary[StringName, int]:
 		for item_id: StringName in cost:
 			refund[item_id] = refund.get(item_id, 0) + cost[item_id]
 	return refund
+
+
+func _update_power() -> void:
+	if _power_upgrades != upgrades.size():
+		_power_upgrades = upgrades.size()
+		_power_use = _get_upgraded(&"power_use_kw", definition.power_use_kw)
+		_power_output = _get_upgraded(&"power_output_kw", definition.power_output_kw)
 
 
 ## The value of the latest upgrade that sets a property, or else the normal one.

@@ -23,6 +23,8 @@ class Link:
 	var source: MachineState
 	## A splitter right behind this belt.
 	var source_splitter: SplitterState
+	## Whether anything can put items on this belt.
+	var is_fed: bool = false
 
 
 ## Building ID -> state, in ID order.
@@ -39,6 +41,8 @@ var _inputs: Dictionary[int, Array] = {}
 var _outputs: Dictionary[int, Array] = {}
 ## Belt ID -> direction items arrive in, for belts that are corners.
 var _corner_entries: Dictionary[int, int] = {}
+## Goes up whenever belts are connected anew, so that views know when to look.
+var version: int = 0
 var _is_outdated: bool = false
 
 
@@ -50,6 +54,13 @@ func _init(buildings: BuildingData, machines: Dictionary[int, MachineState]) -> 
 ## Call when buildings are added, removed or rotated.
 func invalidate() -> void:
 	_is_outdated = true
+
+
+## Connects the belts now if something changed. Returns `version`.
+func update() -> int:
+	if _is_outdated:
+		_connect()
+	return version
 
 
 ## If a belt is a corner, the direction items arrive in. Otherwise -1. A corner
@@ -69,9 +80,12 @@ func tick() -> void:
 	for splitter: SplitterState in splitters.values():
 		splitter.tick()
 	for link: Link in _links:
-		_deliver(link)
-		link.belt.advance()
-		_accept(link)
+		if not link.belt.items.is_empty():
+			_deliver(link)
+			link.belt.advance()
+		# A full one has no room for anything.
+		if link.is_fed and link.belt.items.size() < link.belt.capacity:
+			_accept(link)
 
 
 ## Hands the front item to the building this belt points at.
@@ -181,6 +195,7 @@ func _get_turn(id: int, last: int) -> int:
 
 func _connect() -> void:
 	_is_outdated = false
+	version += 1
 	# Links refer to each other, so they are only freed once separated.
 	for link: Link in _links:
 		link.next = null
@@ -222,6 +237,7 @@ func _connect() -> void:
 
 	for id: int in by_id:
 		var link: Link = by_id[id]
+		link.is_fed = not link.feeders.is_empty() or link.source != null or link.source_splitter != null
 		if link.feeders.size() == 1 and link.source == null and link.source_splitter == null:
 			var entry: int = link.feeders[0].belt.building.rotation
 			if entry != link.belt.building.rotation:

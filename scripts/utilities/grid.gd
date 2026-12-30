@@ -63,6 +63,11 @@ static func clamp_to_map(screen_position: Vector2, margin: float) -> Vector2:
 	return grid_to_screen(screen_to_grid(screen_position).clamp(low, Vector2(MAP_SIZE) - low))
 
 
+## The part of the world that a node's viewport shows, and `margin` pixels around.
+static func get_visible_area(node: CanvasItem, margin: float) -> Rect2:
+	return (node.get_canvas_transform().affine_inverse() * node.get_viewport_rect()).grow(margin)
+
+
 ## Distance in tiles from a grid position to the nearest edge of a footprint, or
 ## 0 inside it. Diagonals count like straight lines.
 static func get_distance(grid_position: Vector2, footprint: Rect2i) -> float:

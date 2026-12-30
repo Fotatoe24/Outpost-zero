@@ -4,6 +4,8 @@ extends Node2D
 
 ## Belt surfaces are this many pixels above the ground.
 const HEIGHT := 8.0
+## Items this far outside the screen are still drawn, in pixels.
+const MARGIN := 64.0
 
 @export var runner: SimulationRunner
 @export var world_manager: WorldManager
@@ -17,8 +19,11 @@ func _draw() -> void:
 	# Items are drawn between their last two positions, for smooth movement.
 	var remaining: float = 1.0 - runner.get_tick_fraction()
 	var belts: BeltSystem = runner.simulation.belts
+	var area: Rect2 = Grid.get_visible_area(self, MARGIN)
 	for belt: BeltState in belts.belts.values():
-		if belt.items.is_empty() or not world_manager.is_chunk_loaded(Grid.tile_to_chunk(belt.building.tile)):
+		if belt.items.is_empty() or not area.has_point(Grid.tile_to_screen(belt.building.tile)):
+			continue
+		if not world_manager.is_chunk_loaded(Grid.tile_to_chunk(belt.building.tile)):
 			continue
 		for item: BeltState.Item in belt.items:
 			var icon: Texture2D = ItemCatalog.find(item.id).icon

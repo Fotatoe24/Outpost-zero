@@ -14,6 +14,8 @@ var item_limits: Dictionary[StringName, int] = {}
 var is_shared: bool = true
 
 var _counts: Dictionary[StringName, int] = {}
+## Of all items together. Needed so often that it is kept up to date.
+var _total: int = 0
 
 
 func _init(p_capacity: int = UNLIMITED, p_item_limits: Dictionary[StringName, int] = {}) -> void:
@@ -26,10 +28,7 @@ func get_count(item_id: StringName) -> int:
 
 
 func get_total() -> int:
-	var total: int = 0
-	for count: int in _counts.values():
-		total += count
-	return total
+	return _total
 
 
 func get_item_ids() -> Array[StringName]:
@@ -63,6 +62,7 @@ func add(item_id: StringName, amount: int) -> int:
 		added = clampi(capacity - (get_total() if is_shared else get_count(item_id)), 0, amount)
 	if added > 0:
 		_counts[item_id] = get_count(item_id) + added
+		_total += added
 		changed.emit()
 	return added
 
@@ -72,6 +72,7 @@ func remove(item_id: StringName, amount: int) -> int:
 	var removed: int = mini(amount, get_count(item_id))
 	if removed > 0:
 		_counts[item_id] -= removed
+		_total -= removed
 		if _counts[item_id] == 0:
 			_counts.erase(item_id)
 		changed.emit()
@@ -91,11 +92,13 @@ func move_all_to(target: Inventory) -> void:
 
 func clear() -> void:
 	_counts.clear()
+	_total = 0
 	changed.emit()
 
 
 func copy_from(other: Inventory) -> void:
 	_counts = other._counts.duplicate()
+	_total = other._total
 	changed.emit()
 
 
@@ -122,5 +125,8 @@ func read(saved: Variant) -> bool:
 			return false
 		counts[StringName(key)] = int(amount)
 	_counts = counts
+	_total = 0
+	for count: int in _counts.values():
+		_total += count
 	changed.emit()
 	return true

@@ -17,7 +17,7 @@ const RARE_PERCENT := 5
 @export var player: Player
 
 var _tile_set: TileSet
-## What each source of the tile set shows. Its ID is the index.
+## What each tile of the tile set shows, by its X coordinate.
 var _textures: Array[Texture2D] = []
 var _loaded_chunks: Dictionary[Vector2i, TileMapLayer] = {}
 ## The chunks of the player and the camera, which can look elsewhere.
@@ -90,13 +90,13 @@ func _load_chunk(chunk: Vector2i) -> void:
 	for y: int in Grid.CHUNK_SIZE:
 		for x: int in Grid.CHUNK_SIZE:
 			var cell := Vector2i(x, y)
-			layer.set_cell(cell, _get_ground_source(origin + cell), Vector2i.ZERO)
+			layer.set_cell(cell, 0, Vector2i(_get_ground_index(origin + cell), 0))
 	add_child(layer)
 	_loaded_chunks[chunk] = layer
 	chunk_loaded.emit(chunk)
 
 
-func _get_ground_source(tile: Vector2i) -> int:
+func _get_ground_index(tile: Vector2i) -> int:
 	var world_data: WorldData = runner.simulation.world_data
 	var deposit: int = world_data.get_deposit_index(tile)
 	if deposit >= 0:
@@ -111,6 +111,8 @@ func _get_ground_source(tile: Vector2i) -> int:
 	return _textures.find(region.grounds[roll % region.grounds.size()])
 
 
+## Puts all ground into one picture, side by side, because every change of texture
+## costs time while drawing.
 func _create_tile_set() -> TileSet:
 	var tile_set := TileSet.new()
 	tile_set.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
@@ -123,10 +125,15 @@ func _create_tile_set() -> TileSet:
 			_textures.append(region.rare_ground)
 	for deposit: DepositDefinition in DepositCatalog.get_all():
 		_textures.append(deposit.sprite)
+	var all: Image = Image.create(Grid.TILE_SIZE.x * _textures.size(), Grid.TILE_SIZE.y, false, Image.FORMAT_RGBA8)
 	for index: int in _textures.size():
-		var source := TileSetAtlasSource.new()
-		source.texture = _textures[index]
-		source.texture_region_size = Grid.TILE_SIZE
-		source.create_tile(Vector2i.ZERO)
-		tile_set.add_source(source, index)
+		var image: Image = _textures[index].get_image()
+		image.convert(Image.FORMAT_RGBA8)
+		all.blit_rect(image, Rect2i(Vector2i.ZERO, Grid.TILE_SIZE), Vector2i(Grid.TILE_SIZE.x * index, 0))
+	var source := TileSetAtlasSource.new()
+	source.texture = ImageTexture.create_from_image(all)
+	source.texture_region_size = Grid.TILE_SIZE
+	for index: int in _textures.size():
+		source.create_tile(Vector2i(index, 0))
+	tile_set.add_source(source, 0)
 	return tile_set

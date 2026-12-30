@@ -24,6 +24,7 @@ const PATHS: Array[String] = [
 ]
 
 static var _definitions: Array[ItemDefinition] = []
+static var _by_id: Dictionary[StringName, ItemDefinition] = {}
 
 
 static func get_all() -> Array[ItemDefinition]:
@@ -35,7 +36,7 @@ static func get_all() -> Array[ItemDefinition]:
 
 ## Returns null if there is no such item.
 static func find(id: StringName) -> ItemDefinition:
-	for definition: ItemDefinition in get_all():
-		if definition.id == id:
-			return definition
-	return null
+	if _by_id.is_empty():
+		for definition: ItemDefinition in get_all():
+			_by_id[definition.id] = definition
+	return _by_id.get(id)

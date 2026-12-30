@@ -26,6 +26,8 @@ const PRIORITY_NAMES: Dictionary[BuildingDefinition.Priority, String] = {
 
 var building: PlacedBuilding
 var definition: BuildingDefinition
+## Kept because it is asked for all the time.
+var _is_storage: bool
 var input: Inventory
 ## The same inventory as `input` for storage buildings.
 var output: Inventory
@@ -98,6 +100,7 @@ func _init(
 ) -> void:
 	building = p_building
 	definition = building.definition
+	_is_storage = definition.is_storage()
 	priority = definition.default_priority
 	gather_area = p_gather_area
 	if is_storage():
@@ -186,7 +189,7 @@ func has_recipe_choice() -> bool:
 
 
 func is_storage() -> bool:
-	return definition.is_storage()
+	return _is_storage
 
 
 ## Whether it supplies power, from fuel or sunlight.
@@ -364,9 +367,10 @@ func _use_recipe(new_recipe: RecipeDefinition) -> void:
 ## Takes the first recipe that has its inputs, or else keeps the current one.
 func _find_recipe() -> void:
 	for candidate: RecipeDefinition in definition.get_recipes():
-		if candidate.inputs.keys().all(
-			func(item_id: StringName) -> bool: return input.get_count(item_id) >= candidate.inputs[item_id]
-		):
+		var has_inputs: bool = true
+		for item_id: StringName in candidate.inputs:
+			has_inputs = has_inputs and input.get_count(item_id) >= candidate.inputs[item_id]
+		if has_inputs:
 			if candidate != recipe:
 				_use_recipe(candidate)
 			return
