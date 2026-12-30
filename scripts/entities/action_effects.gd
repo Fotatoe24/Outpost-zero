@@ -25,6 +25,8 @@ func _ready() -> void:
 	_sleep.hide()
 	add_child(_sleep)
 	player.animator.struck.connect(_on_struck)
+	runner.simulation.defenses.player_hit.connect(_on_player_hit)
+	runner.simulation.defenses.player_repairs.connect(_hammer)
 	player.animator.hammered.connect(_show.bind(&"fx_spark"))
 	placer.placed.connect(_on_placed)
 	runner.simulation.buildings.building_upgraded.connect(_hammer)
@@ -69,6 +71,10 @@ func _on_placed(building: PlacedBuilding) -> void:
 	placer.building_manager.pop(building)
 	if building.get_footprint().get_area() >= HEAVY_TILES:
 		player.shake_camera()
+
+
+func _on_player_hit(enemy: Enemy) -> void:
+	player.animator.play_once(&"hammer", Grid.grid_to_screen(enemy.position))
 
 
 func _hammer(building: PlacedBuilding) -> void:

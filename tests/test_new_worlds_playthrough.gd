@@ -12,7 +12,7 @@ const STAGES: Array[StringName] = [
 const LAST_TECHNOLOGIES: Array[StringName] = [
 	&"improved_smelting", &"improved_drills", &"efficient_generators", &"electronics", &"metallurgy", &"field_gear",
 	&"better_farming", &"power_poles", &"splitters", &"warehousing", &"solar", &"batteries", &"autonomous_industry",
-	&"fast_logistics", &"advanced_power", &"signaling",
+	&"fast_logistics", &"advanced_power", &"defense", &"lighting", &"repair", &"shock_defense", &"signaling",
 ]
 
 ## Between the two first patches, where the base is built.

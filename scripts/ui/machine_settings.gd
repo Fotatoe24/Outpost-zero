@@ -36,7 +36,7 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 	_limit = null
 	_upgrade = null
 	var definition: BuildingDefinition = machine.definition
-	var row: HBoxContainer = _add_row("Machine")
+	var row: Container = _add_row("Machine")
 	_add_choice(row, "On", func() -> void: machine.is_on = true, func() -> bool: return machine.is_on)
 	_add_choice(row, "Off", func() -> void: machine.is_on = false, func() -> bool: return not machine.is_on)
 	if definition.power_use_kw > 0:
@@ -56,7 +56,7 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 		row.add_child(_limit)
 		_add_button(row, "+").pressed.connect(_change_limit.bind(1))
 	if machine.has_recipe_choice():
-		row = _add_row("Makes")
+		row = _add_row("Makes", HFlowContainer.new())
 		for recipe: RecipeDefinition in definition.get_recipes():
 			var button: Button = _add_choice(
 				row, ItemCatalog.find(recipe.outputs.keys()[0]).display_name,
@@ -117,7 +117,7 @@ func _change_limit(step: int) -> void:
 
 func _add_upgrade() -> void:
 	var upgrade: UpgradeDefinition = _machine.building.get_next_upgrade()
-	var row: HBoxContainer = _add_row("Upgrade")
+	var row: Container = _add_row("Upgrade")
 	var description := Label.new()
 	description.text = upgrade.description if upgrade != null else "Done"
 	_make_wrapping(description)
@@ -138,13 +138,12 @@ func _buy_upgrade() -> void:
 
 
 ## With the name above it, if it has one.
-func _add_row(setting_name: String) -> HBoxContainer:
+func _add_row(setting_name: String, row: Container = HBoxContainer.new()) -> Container:
 	if not setting_name.is_empty():
 		var label := Label.new()
 		label.text = setting_name
 		label.theme_type_variation = &"DimLabel"
 		add_child(label)
-	var row := HBoxContainer.new()
 	add_child(row)
 	return row
 
@@ -154,7 +153,7 @@ func _make_wrapping(label: Label) -> void:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
-func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: Callable) -> Button:
+func _add_choice(row: Container, text: String, choose: Callable, is_chosen: Callable) -> Button:
 	var button: Button = _add_button(row, text)
 	button.toggle_mode = true
 	button.pressed.connect(
@@ -166,7 +165,7 @@ func _add_choice(row: HBoxContainer, text: String, choose: Callable, is_chosen: 
 	return button
 
 
-func _add_button(row: HBoxContainer, text: String) -> Button:
+func _add_button(row: Container, text: String) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size.x = 44.0

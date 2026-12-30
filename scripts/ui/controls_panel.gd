@@ -4,7 +4,7 @@ extends Control
 
 const CONTROLS: Array[Array] = [
 	["WASD or arrow keys", "Walk"],
-	["E (hold)", "Gather, search a ruin, or sleep at a shelter"],
+	["E (hold)", "Gather, search, fight, repair, or sleep at a shelter"],
 	["F / G", "Eat / drink"],
 	["1 to 9", "Pick a building from the open tab"],
 	["Left click", "Place a building, or open one nearby"],
@@ -12,7 +12,7 @@ const CONTROLS: Array[Array] = [
 	["Click a slot", "Move 1 item, in a machine's window"],
 	["Shift+click a slot", "Move all of them"],
 	["Right click a slot", "Take an item back out of a machine"],
-	["R", "Rotate conveyors"],
+	["R", "Rotate conveyors and gates"],
 	["Q", "Pick the building under the mouse"],
 	["X", "Remove the building under the mouse"],
 	["Ctrl+Z", "Undo the last placing or removing"],

@@ -196,6 +196,8 @@ static func _explain_weather(simulation: Simulation, machine: MachineState) -> S
 
 
 static func _explain_no_input(machine: MachineState) -> String:
+	if machine.definition.acts():
+		return "Waiting for %s" % _get_item_name(machine.definition.action_item)
 	if machine.research != null:
 		return "Waiting for %s" % describe_items(machine.research.get_missing_items(machine.research.current))
 	var item_id: StringName = _get_scarcest_input(machine)
@@ -248,7 +250,7 @@ static func _explain_nothing_to_gather(machine: MachineState) -> String:
 
 ## Names what stopped a working machine most in the measured time.
 static func _explain_slow(machine: MachineState) -> String:
-	if get_busy_share(machine) >= SLOW_BELOW:
+	if machine.definition.acts() or get_busy_share(machine) >= SLOW_BELOW:
 		return ""
 	var worst: MachineState.Status = _get_worst_stop(machine)
 	if worst == MachineState.Status.WORKING:
@@ -300,6 +302,8 @@ static func _get_no_power_tip(simulation: Simulation, machine: MachineState) -> 
 static func _get_no_input_tip(machine: MachineState) -> String:
 	if machine.building.is_hand_loaded() or machine.research != null:
 		return "click a slot to put items in"
+	if machine.definition.acts():
+		return "click Fill, or bring %s with a conveyor" % _get_item_name(machine.definition.action_item)
 	var item_id: StringName = _get_scarcest_input(machine)
 	var getting: int = machine.history.get_total(MachineState.get_delivery_key(item_id))
 	var needed: float = machine.consumes[item_id] * get_max_cycles(machine)

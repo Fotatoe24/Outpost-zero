@@ -41,7 +41,7 @@ func _run() -> void:
 		await _research(id)
 	await _research(&"metallurgy")
 	await _research(&"autonomous_industry")
-	for id: StringName in [&"fast_logistics", &"advanced_power", &"signaling"]:
+	for id: StringName in [&"fast_logistics", &"advanced_power", &"defense", &"lighting", &"repair", &"shock_defense", &"signaling"]:
 		await _research(id)
 	await _wait_fast(func() -> bool: return _simulation.research.current == null)
 	await _buy_upgrade(GENERATOR, HOME)

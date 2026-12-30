@@ -59,6 +59,7 @@ var path_finder: PathFinder
 var workers: Workers
 ## Peaceful until another difficulty is set.
 var combat: Combat
+var defenses: Defenses
 
 ## Real seconds played, however fast time passes in the game.
 var playtime: float = 0.0
@@ -89,8 +90,6 @@ var _heaters: Dictionary[int, bool] = {}
 ## IDs of buildings that hold supplies for the player.
 var _suppliers: Dictionary[int, bool] = {}
 var _poles: Dictionary[int, PlacedBuilding] = {}
-## Building ID -> building with less than full health.
-var _damaged: Dictionary[int, PlacedBuilding] = {}
 ## Whether the player has been alive since nightfall.
 var _is_surviving_night: bool = false
 ## After sleeping, the gather key does nothing until it is released.
@@ -125,6 +124,7 @@ func _init(p_world_data: WorldData) -> void:
 	workers.changed.connect(_on_workers_changed)
 	workers.speed_changed.connect(_on_worker_speed_changed)
 	combat = Combat.new(buildings, machines, belts, clock, path_finder, player_inventory, workers)
+	defenses = Defenses.new(buildings, machines, combat, workers, player_inventory)
 	combat.health_changed.connect(_on_health_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
@@ -148,6 +148,7 @@ func tick() -> void:
 	_update_sleep()
 	workers.tick()
 	combat.tick(player_position)
+	defenses.update(player_position)
 	var generators: Array[MachineState] = []
 	var batteries: Array[MachineState] = []
 	var consumers: Array[MachineState] = []
@@ -158,7 +159,7 @@ func tick() -> void:
 		if machine.status == MachineState.Status.WORKING:
 			if machine.is_battery():
 				batteries.append(machine)
-			elif machine.definition.needs_daylight and clock.is_night():
+			elif clock.is_night() and machine.definition.needs_daylight or not clock.is_night() and machine.definition.only_at_night:
 				machine.status = MachineState.Status.IDLE
 			elif machine.is_generator():
 				generators.append(machine)
@@ -169,9 +170,13 @@ func tick() -> void:
 	for machine: MachineState in machines.values():
 		if not machine.is_storage() and machine.tick():
 			_count_products(machine)
+			if machine.definition.acts():
+				defenses.act(machine)
 	production.tick()
 	belts.tick()
-	var gathered: StringName = gathering.tick(player_position, player_settings.gather_reach, is_gathering and not _is_key_spent)
+	var is_using_key: bool = is_gathering and not _is_key_spent
+	var is_defending: bool = defenses.tick_player(player_position, player_settings.gather_reach, is_using_key)
+	var gathered: StringName = gathering.tick(player_position, player_settings.gather_reach, is_using_key and not is_defending)
 	if gathered != &"":
 		progress.add(ObjectiveProgress.get_gathered_key(gathered))
 		item_gathered.emit(gathered)
@@ -242,10 +247,6 @@ func has_research_station() -> bool:
 ## the technology can't be researched now.
 func choose_technology(technology: TechnologyDefinition) -> bool:
 	return has_research_station() and research.choose(technology)
-
-
-func get_damaged_buildings() -> Array[PlacedBuilding]:
-	return _damaged.values()
 
 
 ## Item ID -> amount the player still needs to pay a cost.
@@ -930,7 +931,7 @@ func _look_around() -> void:
 
 
 func _update_sleep() -> void:
-	is_sleeping = is_gathering and not is_walking and can_sleep()
+	is_sleeping = is_gathering and not is_walking and can_sleep() and not defenses.has_player_work()
 	if is_sleeping:
 		_is_key_spent = true
 	elif not is_gathering:
@@ -1090,8 +1091,6 @@ func _on_building_added(building: PlacedBuilding) -> void:
 		gatherables.clear(tile)
 	_power.invalidate()
 	belts.invalidate()
-	if building.damage > 0:
-		_damaged[building.id] = building
 	if building.definition.gives_warmth:
 		_heaters[building.id] = true
 	if not building.definition.supply_capacity.is_empty():
@@ -1118,7 +1117,6 @@ func _on_building_removed(building: PlacedBuilding) -> void:
 	belts.belts.erase(building.id)
 	belts.splitters.erase(building.id)
 	_poles.erase(building.id)
-	_damaged.erase(building.id)
 
 
 func _on_item_delivered(machine: MachineState, item_id: StringName) -> void:
@@ -1139,18 +1137,14 @@ func _on_building_changed(_building: PlacedBuilding) -> void:
 	belts.invalidate()
 
 
-func _on_health_changed(building: PlacedBuilding, was_switched: bool) -> void:
-	if building.damage > 0:
-		_damaged[building.id] = building
-	else:
-		_damaged.erase(building.id)
+func _on_health_changed(_building: PlacedBuilding, was_switched: bool) -> void:
 	if was_switched:
 		_power.invalidate()
 
 
 ## Without broken ones.
 func _get_working_poles() -> Array[PlacedBuilding]:
-	if not _damaged.keys().any(func(id: int) -> bool: return _poles.has(id)):
+	if not combat.damaged.keys().any(func(id: int) -> bool: return _poles.has(id)):
 		return _poles.values()
 	return _poles.values().filter(func(pole: PlacedBuilding) -> bool: return not pole.is_broken())
 

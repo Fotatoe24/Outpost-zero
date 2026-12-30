@@ -22,6 +22,7 @@ func _ready() -> void:
 	build_bar.refused.connect(play.bind(&"error"))
 	survival_panel.warned.connect(play.bind(&"warning"))
 	player.animator.struck.connect(play.bind(&"gather").unbind(2))
+	simulation.defenses.player_hit.connect(play.bind(&"gather").unbind(1))
 	simulation.item_consumed.connect(play.bind(&"eat_drink").unbind(1))
 	simulation.player_died.connect(play.bind(&"death").unbind(2))
 	simulation.progress.completed.connect(play.bind(&"objective_done").unbind(1))

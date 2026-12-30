@@ -32,6 +32,10 @@ const EXPECTED: Dictionary[StringName, Array] = {
 	&"fast_logistics": [{&"mechanical_component": 20, &"steel": 20}, 150, [&"splitters", &"metallurgy"]],
 	&"advanced_power": [{&"steel": 20, &"circuit": 20}, 150, [&"electronics", &"metallurgy"]],
 	&"signaling": [{&"mechanical_component": 50, &"steel": 30, &"circuit": 15}, 300, [&"autonomous_industry", &"advanced_power"]],
+	&"defense": [{&"iron_ingot": 20, &"mechanical_component": 5}, 60, []],
+	&"lighting": [{&"iron_ingot": 20, &"mechanical_component": 8}, 90, [&"defense"]],
+	&"repair": [{&"iron_ingot": 30, &"mechanical_component": 15}, 120, [&"defense"]],
+	&"shock_defense": [{&"wire": 20, &"circuit": 10}, 180, [&"lighting"]],
 }
 
 var _failures: int = 0
@@ -487,7 +491,7 @@ func _test_in_game() -> void:
 	var bar: BuildBar = main.get_node("Interface/BuildBar")
 	var placer: BuildingPlacer = main.get_node("BuildingPlacer")
 	var farm: BuildingDefinition = BuildingCatalog.find(&"farm")
-	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 13 and bar._slots[farm].is_locked(), "bar: 13 locked buildings, one is the farm")
+	_expect(bar._slots.values().filter(func(slot: BuildSlot) -> bool: return slot.is_locked()).size() == 19 and bar._slots[farm].is_locked(), "bar: 19 locked buildings, one is the farm")
 	placer._select(farm)
 	_expect(not placer.is_active() and bar._status.text == "Needs Agriculture. Press Y for research.", "bar: %s" % bar._status.text)
 	var screen: ResearchScreen = main.get_node("Interface/ResearchScreen")

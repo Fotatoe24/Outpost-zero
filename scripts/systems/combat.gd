@@ -41,6 +41,8 @@ var enemies: Array[Enemy] = []
 var drops: Array[Drop] = []
 ## Attacks to come, the next one first. Empty in peaceful games.
 var attacks: Array[Attack] = []
+## Building ID -> building with less than full health.
+var damaged: Dictionary[int, PlacedBuilding] = {}
 
 var _buildings: BuildingData
 var _machines: Dictionary[int, MachineState]
@@ -70,8 +72,8 @@ func _init(
 	_player_inventory = player_inventory
 	_workers = workers
 	_brain = EnemyBrain.new(self, buildings, machines, belts, clock, path_finder)
-	_buildings.building_added.connect(_on_building_changed)
-	_buildings.building_removed.connect(_on_building_changed)
+	_buildings.building_added.connect(_on_building_added)
+	_buildings.building_removed.connect(_on_building_removed)
 
 
 ## Peaceful sends everyone away. What is broken stays so until it is repaired.
@@ -406,12 +408,23 @@ func _clear_enemies() -> void:
 
 
 func _announce_health(building: PlacedBuilding, was_switched: bool) -> void:
+	if building.damage > 0:
+		damaged[building.id] = building
+	else:
+		damaged.erase(building.id)
 	if was_switched:
 		_brain.invalidate()
 	health_changed.emit(building, was_switched)
 
 
-func _on_building_changed(_building: PlacedBuilding) -> void:
+func _on_building_added(building: PlacedBuilding) -> void:
+	if building.damage > 0:
+		damaged[building.id] = building
+	_brain.invalidate()
+
+
+func _on_building_removed(building: PlacedBuilding) -> void:
+	damaged.erase(building.id)
 	_brain.invalidate()
 
 

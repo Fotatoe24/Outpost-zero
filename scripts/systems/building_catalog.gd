@@ -28,6 +28,12 @@ const PATHS: Array[String] = [
 	"res://data/buildings/farm.tres",
 	"res://data/buildings/water_purifier.tres",
 	"res://data/buildings/beacon.tres",
+	"res://data/buildings/gun_turret.tres",
+	"res://data/buildings/shock_turret.tres",
+	"res://data/buildings/wall.tres",
+	"res://data/buildings/gate.tres",
+	"res://data/buildings/floodlight.tres",
+	"res://data/buildings/repair_station.tres",
 ]
 
 static var _definitions: Array[BuildingDefinition] = []

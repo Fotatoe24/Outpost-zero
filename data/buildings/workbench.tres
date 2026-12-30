@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/workbench.png" id="2"]
 [ext_resource type="Resource" path="res://data/recipes/make_component.tres" id="3"]
 [ext_resource type="Resource" path="res://data/recipes/make_fuel.tres" id="w1"]
+[ext_resource type="Resource" path="res://data/recipes/make_ammo.tres" id="w5"]
 [ext_resource type="Resource" path="res://data/upgrades/workbench_conveyors.tres" id="w2"]
 [ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="w3"]
 [ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="w4"]
@@ -12,7 +13,7 @@
 script = ExtResource("1")
 id = &"workbench"
 display_name = "Workbench"
-description = "Makes parts or fuel by hand, without power."
+description = "Makes parts, fuel or ammo by hand, without power."
 category = 0
 footprint = Vector2i(1, 1)
 solid = true
@@ -25,5 +26,5 @@ recipe = ExtResource("3")
 input_capacity = 20
 output_capacity = 10
 hand_loaded = true
-other_recipes = Array[ExtResource("w3")]([ExtResource("w1")])
+other_recipes = Array[ExtResource("w3")]([ExtResource("w1"), ExtResource("w5")])
 upgrades = Array[ExtResource("w4")]([ExtResource("w2")])

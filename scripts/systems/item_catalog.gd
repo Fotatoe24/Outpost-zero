@@ -18,6 +18,7 @@ const PATHS: Array[String] = [
 	"res://data/items/wire.tres",
 	"res://data/items/circuit.tres",
 	"res://data/items/mechanical_component.tres",
+	"res://data/items/ammo.tres",
 	"res://data/items/food.tres",
 	"res://data/items/water.tres",
 	"res://data/items/clean_water.tres",

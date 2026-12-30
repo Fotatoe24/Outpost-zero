@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechnologyDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/technology_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shock_defense"
+display_name = "Shock Defense"
+effect = "Shock turrets need power, not ammo"
+requires = Array[StringName]([&"lighting"])
+place = Vector2i(2, 8)
+cost = Dictionary[StringName, int]({
+&"wire": 20,
+&"circuit": 10
+})
+seconds = 180.0
+buildings = Array[StringName]([&"shock_turret"])

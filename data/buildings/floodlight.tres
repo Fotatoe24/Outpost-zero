@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/floodlight_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/floodlight_on.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"floodlight"
+display_name = "Floodlight"
+description = "Bright light at night. Rats stay away from it."
+category = 4
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 5,
+&"mechanical_component": 1
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+working_sprite = ExtResource("3")
+working_frame_count = 1
+only_at_night = true
+light_radius = 8.0
+power_use_kw = 5

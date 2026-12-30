@@ -13,8 +13,9 @@ const CATEGORY_NAMES: Dictionary[BuildingDefinition.Category, String] = {
 	BuildingDefinition.Category.LOGISTICS: "Logistics",
 	BuildingDefinition.Category.POWER: "Power",
 	BuildingDefinition.Category.SURVIVAL: "Survival",
+	BuildingDefinition.Category.DEFENSE: "Defense",
 }
-const TAB_SIZE := Vector2(88.0, 30.0)
+const TAB_SIZE := Vector2(70.0, 30.0)
 ## Slots there is always room for, so the bar keeps its size.
 const SLOTS_PER_CATEGORY := 6
 

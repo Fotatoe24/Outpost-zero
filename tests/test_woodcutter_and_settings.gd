@@ -281,7 +281,7 @@ func _test_priority() -> void:
 	_expect(_get_working(smelters) == [false, true, true], "priority: Low last")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():
 		var is_high: bool = definition.default_priority == BuildingDefinition.Priority.HIGH
-		_expect(is_high == (definition.id in [&"water_purifier", &"beacon"]), "%s: default priority" % definition.id)
+		_expect(is_high == (definition.id in [&"water_purifier", &"beacon", &"shock_turret"]), "%s: default priority" % definition.id)
 
 
 func _test_output_limit() -> void:

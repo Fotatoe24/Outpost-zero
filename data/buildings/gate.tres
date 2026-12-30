@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/gate.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="a"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 128, 64)
+
+[sub_resource type="AtlasTexture" id="b"]
+atlas = ExtResource("2")
+region = Rect2(128, 0, 128, 64)
+
+[resource]
+script = ExtResource("1")
+id = &"gate"
+display_name = "Gate"
+description = "A wall that opens for you and your workers. R turns it."
+category = 4
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"stone": 5,
+&"iron_ingot": 2
+})
+sprites = Array[Texture2D]([SubResource("a"), SubResource("b")])
+frame_count = 2
+max_health = 300
+is_gate = true

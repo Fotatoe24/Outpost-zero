@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/repair_station_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/repair_station_on.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"repair_station"
+display_name = "Repair Station"
+description = "Repairs buildings with Mechanical Components, by hand or from a conveyor."
+category = 4
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 20,
+&"mechanical_component": 8
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+working_sprite = ExtResource("3")
+working_frame_count = 4
+action_seconds = 5.0
+action_range = 8
+action_item = &"mechanical_component"
+repair_health = 50
+input_capacity = 10

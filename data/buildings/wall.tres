@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/wall.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"wall"
+display_name = "Wall"
+description = "Enemies only attack it if there is no way around."
+category = 4
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"stone": 5
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+max_health = 300

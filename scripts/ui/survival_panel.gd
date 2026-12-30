@@ -35,6 +35,11 @@ const THREAT_ICON := preload("res://assets/sprites/icon_threat.png")
 ## The direction, and when.
 const ATTACK_NOTICE := "Attack from the %s in %s. Prepare your defenses."
 const SLEEP_HINT := "Hold E to sleep until morning."
+const FIGHT_HINT := "Hold E to fight."
+## The building, and the item.
+const REPAIR_HINT := "Hold E to repair the %s."
+const NO_REPAIR_HINT := "The %s is damaged. Repairs need a %s."
+const DAMAGED_ICON := preload("res://assets/sprites/status_damaged.png")
 const SEARCH_HINT := "Hold E to search the %s."
 const NOTICE_SECONDS := 10.0
 const DEATH_SECONDS := 8.0
@@ -142,6 +147,18 @@ func _get_message(simulation: Simulation) -> String:
 		_icon = ICONS[warning]
 		_is_urgent = warning == Survival.Need.HEALTH
 		return WARNINGS[warning]
+	var defenses: Defenses = simulation.defenses
+	if defenses.near_enemy != null:
+		_is_hint = true
+		_icon = THREAT_ICON
+		return FIGHT_HINT
+	if defenses.near_damaged != null:
+		_is_hint = true
+		_icon = DAMAGED_ICON
+		var building_name: String = defenses.near_damaged.definition.display_name
+		if defenses.can_repair():
+			return REPAIR_HINT % building_name
+		return NO_REPAIR_HINT % [building_name, ItemCatalog.find(simulation.combat.settings.repair_item).display_name]
 	if simulation.can_sleep() and not simulation.is_sleeping:
 		_is_hint = true
 		_icon = null

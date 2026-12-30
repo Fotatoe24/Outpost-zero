@@ -30,10 +30,19 @@ func _run() -> void:
 	_test_light()
 	_test_workers()
 	_test_far_away()
+	_test_gun_turret()
+	_test_shock_turret()
+	_test_floodlight()
+	_test_repair_station()
+	_test_gates()
+	_test_player()
+	_test_ammo()
+	_test_defended_factory()
 	_test_saves()
 	_test_old_saves()
 	_test_speed()
 	await _test_in_game()
+	await _test_defenses_in_game()
 	DirAccess.remove_absolute(GameSettings.path)
 	DirAccess.remove_absolute(_save_path)
 	print("%d failures" % _failures)
@@ -186,7 +195,7 @@ func _test_broken_buildings() -> void:
 	_expect(smelter.status == MachineState.Status.DAMAGED and smelter.progress == progress + 1 and smelter.input.get_count(&"iron_ore") == 10, "with none it stops, and keeps what is inside")
 	_expect(not smelter.accepts(&"iron_ore") and generator.status == MachineState.Status.IDLE, "it takes nothing and needs no power")
 	_expect(Diagnostics.explain(simulation, smelter).begins_with("Damaged") and not Diagnostics.get_tip(simulation, smelter).is_empty() and Diagnostics.get_stopped_machines(simulation) == [smelter], "it says why, and is in the list of stopped machines")
-	_expect(simulation.get_damaged_buildings() == [smelter.building], "and is known as damaged")
+	_expect(simulation.combat.damaged.values() == [smelter.building], "and is known as damaged")
 	simulation.combat.repair_building(smelter.building, 50)
 	_tick(simulation, 1)
 	_expect(smelter.status == MachineState.Status.WORKING and smelter.building.damage == 150, "repaired a little, it works again")
@@ -201,7 +210,7 @@ func _test_broken_buildings() -> void:
 	_expect(not simulation.can_sleep() and not shelter.is_running() and shelter.input.get_count(&"food") == 5, "a broken one gives no bed, warmth or food")
 	simulation.clock.ticks = 2 * DAY + 100
 	simulation.combat.repair_building(smelter.building, 500)
-	_expect(smelter.building.damage == 0 and simulation.get_damaged_buildings() == [shelter.building], "never above full health")
+	_expect(smelter.building.damage == 0 and simulation.combat.damaged.values() == [shelter.building], "never above full health")
 	# Power.
 	simulation.combat.damage_building(generator.building, 1000)
 	_tick(simulation, 1)
@@ -377,6 +386,208 @@ func _test_far_away() -> void:
 	_expect(_run_until(simulation, func() -> bool: return smelter.building.is_broken(), 900), "an attack 150 tiles from the player breaks a smelter")
 
 
+func _test_gun_turret() -> void:
+	var simulation := _create()
+	var turret: MachineState = _place(simulation, &"gun_turret", Vector2i(60, 60))
+	_tick(simulation, 1)
+	_expect(turret.status == MachineState.Status.NO_INPUT, "a gun turret needs ammo")
+	turret.input.add(&"ammo", 40)
+	_expect(turret.accepts(&"iron_ingot") == false and not turret.accepts(&"ammo"), "it takes only ammo, 40 at most")
+	_tick(simulation, 20)
+	_expect(turret.status == MachineState.Status.IDLE and turret.input.get_count(&"ammo") == 40, "without enemies it uses none")
+	var mite: Enemy = _add_enemy(simulation, _settings.mite, Vector2(60.5, 69.5))
+	_tick(simulation, 2)
+	_expect(mite.health == 40 and not turret.has_task, "out of range")
+	mite.position = Vector2(60.5, 68.5)
+	mite.next = Enemy.NOWHERE
+	_tick(simulation, 6)
+	_expect(mite.health == 30 and turret.input.get_count(&"ammo") == 39, "within 8 tiles, each shot takes 10 health and 1 ammo")
+	_expect(_run_until(simulation, func() -> bool: return simulation.combat.enemies.is_empty(), 30) and turret.input.get_count(&"ammo") == 36, "4 shots for a mite")
+	# Clockwise from right, as on the screen.
+	var directions: Array[Vector2] = [Vector2(1, -1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1)]
+	for index: int in 8:
+		_expect(Defenses.get_direction(directions[index]) == index, "direction %d" % index)
+	# The nearest first, and a rat drops what it has.
+	var rat: Enemy = _add_enemy(simulation, _settings.rat, Vector2(63.5, 60.5))
+	rat.carried = {&"iron_ore": 3}
+	rat.leave()
+	var other: Enemy = _add_enemy(simulation, _settings.mite, Vector2(55.5, 60.5))
+	simulation.clock.ticks = 4 * DAY + NIGHT + 5
+	_tick(simulation, 6)
+	_expect(rat.health < 20 and other.health == 40 and simulation.combat.drops.size() == 1, "it shoots at the nearest, and a rat drops what it stole")
+	simulation.combat.damage_building(turret.building, 1000)
+	other.health = 40
+	_tick(simulation, 20)
+	_expect(other.health == 40, "a broken one doesn't shoot")
+	# From a conveyor.
+	var fed: MachineState = _place(simulation, &"gun_turret", Vector2i(70, 70))
+	var building: PlacedBuilding = simulation.buildings.place(BuildingCatalog.find(&"conveyor"), Vector2i(69, 70), 0, true)
+	simulation.belts.belts[building.id].items.append(BeltState.Item.new(&"ammo", 400, 0))
+	_tick(simulation, 20)
+	_expect(fed.input.get_count(&"ammo") == 1, "conveyors bring ammo")
+
+
+func _test_shock_turret() -> void:
+	var simulation := _create()
+	var turret: MachineState = _place(simulation, &"shock_turret", Vector2i(60, 60))
+	var mite: Enemy = _add_enemy(simulation, _settings.mite, Vector2(60.5, 63.5))
+	_tick(simulation, 10)
+	_expect(turret.status == MachineState.Status.NO_POWER and mite.health == 40, "a shock turret needs power")
+	_place(simulation, &"generator", Vector2i(62, 60)).input.add(&"coal", 10)
+	_tick(simulation, 5)
+	_expect(turret.building.get_power_use() == 25 and mite.health == 30, "25 kW, and 10 health per shock")
+	simulation.combat.enemies.clear()
+	var drone: Enemy = _add_enemy(simulation, _settings.drone, Vector2(60.5, 63.5))
+	_run_until(simulation, func() -> bool: return drone.hits == 1, 10)
+	_expect(drone.health == 40, "twice as much for drones")
+	simulation.combat.enemies.clear()
+	mite = _add_enemy(simulation, _settings.mite, Vector2(60.5, 66.5))
+	_tick(simulation, 1)
+	_expect(not turret.has_task, "its range is 5 tiles")
+
+
+func _test_floodlight() -> void:
+	var simulation := _create()
+	_build_line(simulation)
+	var light: MachineState = _place(simulation, &"floodlight", Vector2i(60, 64))
+	_place(simulation, &"generator", Vector2i(60, 66)).input.add(&"coal", 50)
+	_tick(simulation, 1)
+	_expect(light.status == MachineState.Status.IDLE and light.building.get_power_use() == 5, "off by day")
+	simulation.clock.ticks = 4 * DAY + NIGHT + 10
+	_tick(simulation, 1)
+	_expect(light.is_running(), "on at night")
+	simulation.combat._send_rat()
+	_expect(simulation.combat.enemies.is_empty(), "one floodlight keeps rats off 12 conveyors")
+	light.is_on = false
+	_tick(simulation, 1)
+	simulation.combat._send_rat()
+	_expect(simulation.combat.enemies.size() == 1, "until it is off")
+
+
+func _test_repair_station() -> void:
+	var simulation := _create()
+	var station: MachineState = _place(simulation, &"repair_station", Vector2i(60, 60))
+	var near: MachineState = _place(simulation, &"smelter", Vector2i(67, 60))
+	var far: MachineState = _place(simulation, &"smelter", Vector2i(69, 64))
+	var wall: PlacedBuilding = simulation.buildings.place(BuildingCatalog.find(&"wall"), Vector2i(60, 65), 0, true)
+	_tick(simulation, 1)
+	_expect(station.status == MachineState.Status.IDLE, "with nothing damaged it needs no components")
+	simulation.combat.damage_building(near.building, 70)
+	simulation.combat.damage_building(far.building, 70)
+	simulation.combat.damage_building(wall, 300)
+	_tick(simulation, 1)
+	_expect(station.status == MachineState.Status.NO_INPUT, "then it does")
+	station.input.add(&"mechanical_component", 10)
+	_tick(simulation, 50)
+	_expect(wall.damage == 250 and station.input.get_count(&"mechanical_component") == 9, "1 component for 50 health in 5 seconds, broken ones first")
+	_run_until(simulation, func() -> bool: return near.building.damage == 0, 200)
+	_tick(simulation, 260)
+	_expect(near.building.damage == 0 and wall.damage == 0 and station.input.get_count(&"mechanical_component") == 2, "then the others")
+	_expect(far.building.damage == 70 and station.status == MachineState.Status.IDLE, "but only within 8 tiles")
+
+
+func _test_gates() -> void:
+	var simulation := _create()
+	var gate: PlacedBuilding = simulation.buildings.place(BuildingCatalog.find(&"gate"), Vector2i(60, 60), 1, true)
+	simulation.player_position = Vector2(65.0, 65.0)
+	_tick(simulation, 1)
+	_expect(not gate.is_open and simulation.path_finder.is_closed(gate.tile) and not simulation.path_finder.is_solid(gate.tile), "a gate is closed, but no obstacle for workers")
+	simulation.player_position = Vector2(60.5, 61.8)
+	_tick(simulation, 1)
+	_expect(gate.is_open and simulation.path_finder.is_closed(gate.tile), "it opens for the player, but not for enemies")
+	# A worker behind walls, with one gate.
+	simulation = _create()
+	simulation.workers.turn_on()
+	var shelter: MachineState = _place(simulation, &"shelter", Vector2i(50, 60))
+	shelter.input.add(&"food", 10)
+	shelter.input.add(&"clean_water", 10)
+	simulation.clock.ticks = 2 * DAY
+	simulation.workers._next_arrival = 0
+	_tick(simulation, 1)
+	var worker: Worker = simulation.workers.get_all()[0]
+	var smelter: MachineState = _place(simulation, &"smelter", Vector2i(64, 60))
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(61, 57, 8, 8)):
+		if not Rect2i(62, 58, 6, 6).has_point(tile):
+			var id: StringName = &"gate" if tile == Vector2i(68, 60) else &"wall"
+			simulation.buildings.place(BuildingCatalog.find(id), tile, 0, true)
+	gate = simulation.buildings.get_at(Vector2i(68, 60))
+	simulation.workers.assign(worker, simulation.workers.settings.jobs[0], [smelter.building.id])
+	_expect(_run_until(simulation, func() -> bool: return worker.get_tile() == gate.tile, 300) and gate.is_open, "a worker goes through a gate")
+	_expect(_run_until(simulation, func() -> bool: return worker.is_on_duty, 100), "to work behind walls")
+	_tick(simulation, 1)
+	_expect(not gate.is_open, "and it closes again")
+
+
+func _test_player() -> void:
+	var simulation := _create(&"peaceful")
+	var smelter: MachineState = _place(simulation, &"smelter", Vector2i(60, 60))
+	simulation.combat.damage_building(smelter.building, 1000)
+	simulation.player_position = Vector2(61.0, 62.5)
+	simulation.is_gathering = true
+	_tick(simulation, 30)
+	_expect(smelter.building.is_broken(), "no repair without components")
+	simulation.player_inventory.add(&"mechanical_component", 5)
+	_tick(simulation, 10)
+	_expect(smelter.building.damage == 150 and simulation.player_inventory.get_count(&"mechanical_component") == 4, "E repairs 50 health with 1 component in a second")
+	_tick(simulation, 100)
+	_expect(smelter.building.damage == 0 and simulation.player_inventory.get_count(&"mechanical_component") == 1, "and stops when it is done")
+	var enemy: Enemy = _add_enemy(simulation, _settings.mite, Vector2(61.0, 63.5))
+	simulation.combat.damage_building(smelter.building, 10)
+	simulation.combat.difficulty = _settings.difficulties[1]
+	_tick(simulation, 1)
+	_expect(enemy.health == 15 and smelter.building.damage == 10, "enemies come before repairs: one hit takes 25 health")
+	_tick(simulation, 6)
+	_expect(simulation.combat.enemies.is_empty(), "two are enough for a mite")
+	simulation.is_gathering = false
+	enemy = _add_enemy(simulation, _settings.mite, Vector2(61.0, 63.5))
+	_tick(simulation, 5)
+	_expect(enemy.health == 40, "nothing happens without E")
+
+
+func _test_ammo() -> void:
+	var simulation := _create()
+	for id: StringName in [&"workbench", &"assembler"]:
+		var machine: MachineState = _place(simulation, id, Vector2i(60, 60) if id == &"workbench" else Vector2i(64, 60))
+		var recipe: RecipeDefinition = machine.definition.get_recipes().filter(func(candidate: RecipeDefinition) -> bool: return candidate.outputs.has(&"ammo"))[0]
+		_expect(recipe.inputs == {&"iron_ingot": 1} and recipe.outputs == {&"ammo": 4}, "%s: 1 ingot for 4 ammo" % id)
+		simulation.free_building = false
+		_expect(simulation.get_recipe_lock(recipe).id == &"defense", "once Defense is researched")
+		simulation.free_building = true
+		simulation.set_recipe(machine, recipe)
+		machine.input.add(&"iron_ingot", 2)
+		_place(simulation, &"generator", Vector2i(67, 60)).input.add(&"coal", 5) if id == &"assembler" else null
+		_tick(simulation, 210)
+		_expect(machine.output.get_count(&"ammo") == 8, "makes it")
+	for id: StringName in [&"gun_turret", &"wall", &"gate", &"floodlight", &"repair_station", &"shock_turret"]:
+		var definition: BuildingDefinition = BuildingCatalog.find(id)
+		_expect(definition.category == BuildingDefinition.Category.DEFENSE and TechnologyCatalog.find_for_building(id) != null, "%s is in the Defense tab and has to be researched" % id)
+
+
+## Two gun turrets hold the first attack, and a big one needs more.
+func _test_defended_factory() -> void:
+	for side: String in Combat.SIDES:
+		var simulation := _create()
+		var smelter: MachineState = _place(simulation, &"smelter", Vector2i(60, 60))
+		for tile: Vector2i in [Vector2i(58, 58), Vector2i(63, 63)]:
+			_place(simulation, &"gun_turret", tile).input.add(&"ammo", 40)
+		simulation.combat.send_group(side, smelter.building, 0.0)
+		_run_until(simulation, func() -> bool: return simulation.combat.enemies.is_empty(), 1500)
+		var lost: int = 0
+		for building: PlacedBuilding in simulation.buildings.get_all():
+			lost += int(building.is_broken())
+		_expect(lost == 0 and simulation.combat.enemies.is_empty(), "two turrets stop a small attack from the %s, %d damage" % [side, smelter.building.damage])
+
+
+func _add_enemy(simulation: Simulation, definition: EnemyDefinition, position: Vector2) -> Enemy:
+	var enemy: Enemy = simulation.combat._create_enemy(definition, Vector2i(position.floor()))
+	enemy.position = position
+	enemy.last_position = position
+	enemy.home = Vector2i(40, 40)
+	simulation.combat.enemies.append(enemy)
+	simulation.combat.enemies_changed.emit()
+	return enemy
+
+
 func _test_saves() -> void:
 	var simulation := _create()
 	var belts: Array[BeltState] = _build_line(simulation)
@@ -395,7 +606,7 @@ func _test_saves() -> void:
 	var loaded := Simulation.new(WorldData.new())
 	_expect(SaveManager.load_game(loaded, _save_path) == OK, "a game in the middle of an attack loads")
 	_expect(_to_text(loaded) == _to_text(simulation), "exactly the same")
-	_expect(loaded.combat.enemies.size() == simulation.combat.enemies.size() and loaded.combat.difficulty.id == &"normal" and loaded.get_damaged_buildings().size() == simulation.get_damaged_buildings().size(), "with %d enemies and the damage" % loaded.combat.enemies.size())
+	_expect(loaded.combat.enemies.size() == simulation.combat.enemies.size() and loaded.combat.difficulty.id == &"normal" and loaded.combat.damaged.size() == simulation.combat.damaged.values().size(), "with %d enemies and the damage" % loaded.combat.enemies.size())
 	var smelter: PlacedBuilding = loaded.buildings.get_all()[-1]
 	_expect(_run_until(loaded, func() -> bool: return smelter.is_broken(), 600), "and the attack goes on")
 	var before: String = _to_text(loaded)
@@ -424,7 +635,7 @@ func _test_old_saves() -> void:
 	for save: String in ["save_v4", "save_v12", "save_v20_generated", "save_v22", "save_v22_generated"]:
 		var simulation := Simulation.new(WorldData.new())
 		_expect(SaveManager.load_game(simulation, "res://tests/data/%s.json" % save) == OK, "%s loads" % save)
-		_expect(simulation.combat.difficulty.id == &"peaceful" and simulation.get_damaged_buildings().is_empty(), "peaceful, and nothing is damaged")
+		_expect(simulation.combat.difficulty.id == &"peaceful" and simulation.combat.damaged.values().is_empty(), "peaceful, and nothing is damaged")
 		if save.begins_with("save_v22"):
 			_expect(simulation.workers.get_all().size() == 1 and simulation.workers.get_all()[0].job != null, "with its worker and their job")
 		simulation.combat.set_difficulty(&"hard")
@@ -505,6 +716,118 @@ func _test_in_game() -> void:
 	_expect(rat.state == Enemy.State.TAKING and manager._views.size() == 1, "a rat at the belt")
 	_simulation.combat.set_difficulty(&"peaceful")
 	_expect(manager._views.is_empty(), "nobody is left in peace")
+	_main.free()
+	await _wait(1)
+
+
+func _test_defenses_in_game() -> void:
+	_main = MainMenu.create_game(WorldData.new())
+	root.add_child(_main)
+	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation
+	var player: Player = _main.get_node("Entities/Player")
+	var bar: BuildBar = _main.get_node("Interface/BuildBar")
+	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
+	_simulation.exploration.reveal(Vector2i(64, 64), 30)
+	for gatherable: GatherableData.Gatherable in _simulation.gatherables.get_all():
+		if Rect2i(50, 50, 26, 26).has_point(gatherable.tile):
+			_simulation.gatherables.set_exists(gatherable.tile, false)
+	await _wait(2)
+	bar.show_category(BuildingDefinition.Category.DEFENSE)
+	_expect(bar._tabs.size() == 5 and bar._get_buildings(BuildingDefinition.Category.DEFENSE).size() == 6, "a tab with 6 defenses")
+	await _wait(2)
+	await _save_picture("locked")
+	await _press(KEY_Y)
+	var screen: ResearchScreen = _main.get_node("Interface/ResearchScreen")
+	for scroll: Node in screen.find_children("*", "ScrollContainer", true, false):
+		(scroll as ScrollContainer).scroll_vertical = 10000
+	await _wait(3)
+	await _save_picture("research")
+	await _press(KEY_Y)
+
+	_simulation.free_building = true
+	_simulation.player_inventory.add(&"mechanical_component", 3)
+	_simulation.combat.set_difficulty(&"normal")
+	(_main.get_node("SimulationRunner") as SimulationRunner).free_building_changed.emit(true)
+	_place(_simulation, &"generator", Vector2i(60, 58)).input.add(&"coal", 20)
+	var smelter: MachineState = _place(_simulation, &"smelter", Vector2i(62, 58))
+	var gun: MachineState = _place(_simulation, &"gun_turret", Vector2i(61, 63))
+	gun.input.add(&"ammo", 30)
+	var shock: MachineState = _place(_simulation, &"shock_turret", Vector2i(66, 60))
+	var station: MachineState = _place(_simulation, &"repair_station", Vector2i(59, 61))
+	_place(_simulation, &"floodlight", Vector2i(64, 62))
+	var workbench: MachineState = _place(_simulation, &"workbench", Vector2i(57, 62))
+	for x: int in range(58, 70):
+		var id: StringName = &"gate" if x == 63 else &"wall"
+		_simulation.buildings.place(BuildingCatalog.find(id), Vector2i(x, 66), 0, true)
+	for y: int in range(63, 66):
+		_simulation.buildings.place(BuildingCatalog.find(&"gate" if y == 64 else &"wall"), Vector2i(69, y), 1 if y == 64 else 0, true)
+	var gate: PlacedBuilding = _simulation.buildings.get_at(Vector2i(63, 66))
+	player.move_to(Vector2(63.5, 68.5))
+	await _wait(10)
+	_expect(not gate.is_open, "the gate is closed")
+	await _save_picture("defenses")
+	# Up on the screen is towards both lower X and lower Y.
+	Input.action_press("move_up")
+	Input.action_press("move_right")
+	for frame: int in 200:
+		await _wait(1)
+		if _simulation.player_position.y < 65.0:
+			break
+	Input.action_release("move_up")
+	Input.action_release("move_right")
+	_expect(_simulation.player_position.y < 65.5, "the player walks through it: %s" % _simulation.player_position)
+
+	player.move_to(Vector2(62.5, 64.5))
+	await _wait(3)
+	panel._open(gun)
+	await _wait(3)
+	_expect(panel._status.text == "Ready" and panel._input_slots.has(&"ammo") and not panel._rate.visible, "a turret's window: %s" % panel._status.text)
+	await _save_picture("gun_window")
+	panel.close()
+	player.move_to(Vector2(59.5, 63.5))
+	await _wait(3)
+	panel._open(workbench)
+	panel._show_settings(true)
+	await _wait(3)
+	await _save_picture("workbench")
+	panel._open(station)
+	await _wait(3)
+	_expect(panel._status.text == "Idle, nothing to repair", panel._status.text)
+	await _save_picture("station_window")
+	panel.close()
+
+	_simulation.combat.damage_building(smelter.building, 1000)
+	player.move_to(Vector2(63.0, 60.7))
+	await _wait(10)
+	_expect(bar._warning.text == "Hold E to repair the Smelter.", bar._warning.text)
+	await _save_picture("broken")
+	Input.action_press("gather")
+	await _wait(80)
+	Input.action_release("gather")
+	_expect(not smelter.building.is_broken(), "E repairs it")
+	_simulation.clock.ticks = 6 * DAY + NIGHT + 300
+	_simulation.combat.attacks.clear()
+	for index: int in 6:
+		_add_enemy(_simulation, _settings.mite, Vector2(57.5 + index * 1.6, 70.5))
+	for index: int in 2:
+		_add_enemy(_simulation, _settings.drone, Vector2(69.5 + index, 58.5))
+	await _wait(1)
+	var is_shown: bool = false
+	for frame: int in 90:
+		await _wait(1)
+		if gun.shots > 1 and shock.shots > 1:
+			is_shown = true
+			await _save_picture("night")
+			break
+	_expect(is_shown, "both turrets shoot")
+	for frame: int in 12:
+		await _wait(1)
+	await _save_picture("night_2")
+	var mite: Enemy = _add_enemy(_simulation, _settings.mite, _simulation.player_position + Vector2(0.0, 1.0))
+	Input.action_press("gather")
+	await _wait(12)
+	Input.action_release("gather")
+	_expect(mite.health < 40, "E hits a mite")
 	_main.free()
 	await _wait(1)
 

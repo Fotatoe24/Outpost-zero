@@ -14,6 +14,8 @@ var is_free: bool
 var upgrades: Array[bool] = []
 ## What is missing from its full health. Change it through Combat.
 var damage: int = 0
+## Gates: whether someone can go through now. Set by Defenses.
+var is_open: bool = false
 
 ## Needed in every tick, so they are only worked out again after an upgrade.
 var _power_use: int = 0
@@ -39,6 +41,11 @@ func is_broken() -> bool:
 
 func get_footprint() -> Rect2i:
 	return Rect2i(tile, definition.footprint)
+
+
+## In tiles.
+func get_center() -> Vector2:
+	return Vector2(tile) + Vector2(definition.footprint) / 2.0
 
 
 ## Null if it has them all.

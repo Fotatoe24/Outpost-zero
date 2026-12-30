@@ -21,10 +21,10 @@ func _init(buildings: BuildingData, gatherables: GatherableData, ruins: RuinData
 	_ruins = ruins
 
 
-## Whether something solid is on a tile.
+## Whether something solid is on a tile. Gates open for people.
 func is_solid(tile: Vector2i) -> bool:
 	var building: PlacedBuilding = _buildings.get_at(tile)
-	return _gatherables.is_blocked(tile) or _ruins.get_at(tile) != null or (building != null and building.definition.solid)
+	return _gatherables.is_blocked(tile) or _ruins.get_at(tile) != null or (building != null and building.definition.solid and not building.definition.is_gate)
 
 
 ## Whether someone can stand there.

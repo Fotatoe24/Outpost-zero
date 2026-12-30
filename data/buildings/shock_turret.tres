@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_shock_off.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_shock_on.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"shock_turret"
+display_name = "Shock Turret"
+description = "Shocks enemies without ammo, and drones twice as hard."
+category = 4
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 20,
+&"wire": 10,
+&"circuit": 3
+})
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 1
+working_sprite = ExtResource("3")
+working_frame_count = 4
+max_health = 200
+action_seconds = 0.5
+action_range = 5
+attack_damage = 10
+flying_factor = 2.0
+power_use_kw = 25
+default_priority = 0

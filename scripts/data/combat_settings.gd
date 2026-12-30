@@ -57,6 +57,17 @@ extends Resource
 @export var flee_distance: float = 12.0
 @export var flee_seconds: float = 15.0
 
+@export_group("Defenses")
+## Gates open when someone is this near.
+@export var gate_distance: float = 1.0
+## What the player can do by holding E.
+@export var player_reach: float = 1.5
+@export var player_damage: int = 25
+@export var player_hit_seconds: float = 0.5
+@export var repair_item: StringName
+@export var repair_health: int = 50
+@export var repair_seconds: float = 1.0
+
 @export_group("Items on the ground")
 @export var pick_up_distance: float = 1.0
 

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"make_ammo"
+inputs = Dictionary[StringName, int]({
+&"iron_ingot": 1
+})
+outputs = Dictionary[StringName, int]({
+&"ammo": 4
+})
+seconds = 10.0

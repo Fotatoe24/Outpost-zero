@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/turret_gun.png" id="2"]
+
+[sub_resource type="AtlasTexture" id="a"]
+atlas = ExtResource("2")
+region = Rect2(0, 0, 512, 64)
+
+[sub_resource type="AtlasTexture" id="b"]
+atlas = ExtResource("2")
+region = Rect2(0, 64, 512, 64)
+
+[resource]
+script = ExtResource("1")
+id = &"gun_turret"
+display_name = "Gun Turret"
+description = "Shoots at enemies. Uses ammo, by hand or from a conveyor."
+category = 4
+footprint = Vector2i(1, 1)
+solid = true
+cost = Dictionary[StringName, int]({
+&"iron_ingot": 15,
+&"mechanical_component": 4
+})
+sprites = Array[Texture2D]([SubResource("a")])
+frame_count = 8
+firing_sprite = SubResource("b")
+max_health = 200
+action_seconds = 0.5
+action_range = 8
+action_item = &"ammo"
+attack_damage = 10
+input_capacity = 40

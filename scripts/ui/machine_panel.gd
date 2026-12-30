@@ -167,16 +167,18 @@ func _open(machine: MachineState) -> void:
 	var is_source: bool = definition.power_output_kw > 0
 	# Solar panels and batteries make and burn no items.
 	var has_items: bool = not machine.is_storage() and (definition.recipe != null or not is_source)
+	if definition.acts() or definition.only_at_night:
+		has_items = not definition.action_item.is_empty()
 	_recipe_row.visible = has_items
 	_storage.visible = machine.is_storage()
-	_rate.visible = has_items and machine.research == null and not definition.is_beacon
+	_rate.visible = has_items and machine.research == null and not definition.is_beacon and not definition.acts()
 	_rate.title = "Output" if machine.has_output() else "Burned"
 	_busy.visible = _rate.visible
 	_charge.visible = machine.is_battery()
 	_power.visible = definition.power_use_kw > 0 or is_source
 	_network.visible = is_source
 	_research_button.visible = machine.research != null
-	_take_all_button.visible = machine.is_storage() or _rate.visible
+	_take_all_button.visible = machine.is_storage() or _rate.visible or (definition.acts() and has_items)
 	_fill_button.visible = machine.is_storage() or definition.input_capacity > 0 or machine.research != null
 	_settings_button.visible = not machine.is_storage()
 	if not machine.is_storage():
@@ -349,7 +351,7 @@ func _refresh() -> void:
 	else:
 		if _machine.definition.is_beacon:
 			_cycle.text = "%d%% of %s" % [100 * _machine.progress / _machine.duration, seconds]
-		_cycle.visible = not _machine.has_called
+		_cycle.visible = not _machine.has_called and not _machine.definition.is_turret()
 		_progress.visible = _cycle.visible
 	if _rate.visible:
 		_refresh_rates()
@@ -364,9 +366,18 @@ func _get_status_text() -> String:
 		return "Full" if not _machine.input.has_space_for(1) else "Ready"
 	if _machine.is_battery() and _machine.is_on and not _machine.building.is_broken():
 		return _describe_battery()
+	if _machine.definition.is_turret():
+		if _machine.status == MachineState.Status.NO_INPUT:
+			return "No ammo"
+		if _machine.status in [MachineState.Status.IDLE, MachineState.Status.WORKING]:
+			return "Firing" if _machine.has_task else "Ready"
 	if _machine.definition.is_beacon and _machine.status == MachineState.Status.WORKING:
 		return "Calling for help"
 	if _machine.status == MachineState.Status.IDLE:
+		if _machine.definition.acts():
+			return "Idle, nothing to repair"
+		if _machine.definition.only_at_night:
+			return "Idle, only on at night"
 		if _machine.has_called:
 			return "Done, help is on the way"
 		if _machine.building.is_hand_loaded():

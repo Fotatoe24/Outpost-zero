@@ -9,6 +9,8 @@ const LIGHT_TEXTURE_SIDE := 256
 ## Sizes a new building goes through in its pop, and how long that takes.
 const POP_SCALES: Array[float] = [0.8, 1.08, 1.0]
 const POP_SECONDS := 0.16
+## How long a turret shows its fire.
+const FIRE_SECONDS := 0.1
 
 var placed: PlacedBuilding
 
@@ -34,6 +36,9 @@ var _working: bool = false
 var _growth_stage: int = 0
 var _has_growth: bool = false
 var _animation_time: float = 0.0
+## Turrets: MachineState.shots when it last fired, and how long that still shows.
+var _shots: int = 0
+var _fire_time: float = 0.0
 ## Seconds since the last update that did something.
 var _waited: float = 0.0
 
@@ -76,7 +81,13 @@ func _process(delta: float) -> void:
 	if _belt != null:
 		_process_belt()
 		return
+	if placed.definition.is_gate:
+		_process_gate()
+		return
 	_update_night()
+	if placed.definition.firing_sprite != null:
+		_process_turret(delta)
+		return
 	var working: bool = _is_working()
 	var growth_stage: int = _get_growth_stage() if _has_growth else 0
 	if working != _working or growth_stage != _growth_stage:
@@ -111,6 +122,24 @@ func _process_belt() -> void:
 	# Belts share one clock, so the arrows of neighboring belts line up.
 	var time: float = Time.get_ticks_msec() / 1000.0 * placed.definition.belt_tiles_per_second
 	_show_frame(int(time * FRAMES_PER_SECOND) % _sprite.hframes)
+
+
+func _process_gate() -> void:
+	_show_frame(int(placed.is_open))
+	if _collision.disabled != placed.is_open:
+		_collision.set_deferred(&"disabled", placed.is_open)
+
+
+## Looks where it aims.
+func _process_turret(delta: float) -> void:
+	_fire_time -= delta
+	if _machine.shots != _shots:
+		_shots = _machine.shots
+		_fire_time = FIRE_SECONDS
+	var sheet: Texture2D = placed.definition.firing_sprite if _fire_time > 0.0 else placed.definition.sprites[0]
+	if _sprite.texture != sheet:
+		_sprite.texture = sheet
+	_show_frame(_machine.aim)
 
 
 ## Setting a frame costs time even if it stays the same.

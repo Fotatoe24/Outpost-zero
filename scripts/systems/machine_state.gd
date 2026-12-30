@@ -63,6 +63,12 @@ var research: Research
 ## Beacons: whether someone answered. It has nothing left to do then.
 var has_called: bool = false
 
+## Turrets and repair stations: whether there is something to shoot at or repair.
+## Set by Defenses, like the column of the sheet and the number of shots so far.
+var has_task: bool = false
+var aim: int = 0
+var shots: int = 0
+
 ## What it gathers from, or null.
 var gather_area: GatherArea
 ## What a drill stands on. Null for other buildings.
@@ -127,6 +133,10 @@ func _init(
 		produces[gather_area.definition.item_id] = 1
 	elif definition.recipe != null:
 		_use_recipe(definition.recipe)
+	elif definition.acts():
+		duration = maxi(1, roundi(definition.action_seconds * Simulation.TICKS_PER_SECOND))
+		if not definition.action_item.is_empty():
+			consumes[definition.action_item] = 1
 	else:
 		duration = 1
 
@@ -314,6 +324,8 @@ func get_readiness() -> Status:
 		return Status.SWITCHED_OFF
 	if has_called:
 		return Status.IDLE
+	if definition.acts():
+		return _get_action_readiness()
 	if research != null:
 		if research.current == null:
 			return Status.IDLE
@@ -335,6 +347,17 @@ func get_readiness() -> Status:
 		if input.get_count(item_id) < (1 if uses_inputs_gradually() else consumes[item_id]):
 			return Status.IDLE if building.is_hand_loaded() else Status.NO_INPUT
 	return Status.WORKING
+
+
+## Turrets always need ammo and power, and repair stations only something when there
+## is damage.
+func _get_action_readiness() -> Status:
+	if not has_task and not definition.is_turret():
+		return Status.IDLE
+	for item_id: StringName in consumes:
+		if input.get_count(item_id) < consumes[item_id]:
+			return Status.NO_INPUT
+	return Status.WORKING if has_task or building.get_power_use() > 0 else Status.IDLE
 
 
 ## History key for ticks lost to a problem.
@@ -383,7 +406,7 @@ func tick() -> bool:
 			return true
 		progress = research.get_ticks(research.current)
 		return false
-	if recipe == null and produces.is_empty():
+	if recipe == null and produces.is_empty() and not has_task:
 		return false
 	progress += 1
 	if uses_inputs_gradually():

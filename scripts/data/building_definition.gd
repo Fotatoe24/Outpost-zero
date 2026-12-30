@@ -2,7 +2,7 @@ class_name BuildingDefinition
 extends Resource
 ## Describes one type of building. Instances live in data/buildings.
 
-enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL }
+enum Category { PRODUCTION, LOGISTICS, POWER, SURVIVAL, DEFENSE }
 ## Who gets power first in a shortage.
 enum Priority { HIGH, NORMAL, LOW }
 
@@ -29,6 +29,22 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var max_health: int = 100
 ## How much threat its smoke adds per minute while it works.
 @export var threat_per_minute: float = 0.0
+## Turrets and repair stations: seconds between two shots or repairs, tiles in
+## every direction from the footprint, and the item that each uses up, if any.
+@export var action_seconds: float = 0.0
+@export var action_range: int = 0
+@export var action_item: StringName
+## Health a shot takes, and how many times as much from flying enemies.
+@export var attack_damage: int = 0
+@export var flying_factor: float = 1.0
+@export var repair_health: int = 0
+## Like its normal sheet, shown for a moment after each shot. Both have a column
+## per direction, clockwise from right.
+@export var firing_sprite: Texture2D
+## Opens for the player and workers. The second frame is open.
+@export var is_gate: bool = false
+## Has nothing to do by day.
+@export var only_at_night: bool = false
 
 @export_group("Sprites")
 ## One sprite sheet, or four if the building rotates. Rotations go clockwise:
@@ -135,7 +151,12 @@ func get_rotation_count() -> int:
 
 
 func is_turret() -> bool:
-	return false
+	return attack_damage > 0
+
+
+## Whether it shoots or repairs.
+func acts() -> bool:
+	return action_seconds > 0.0
 
 
 func is_drill() -> bool:
@@ -155,9 +176,10 @@ func get_recipes() -> Array[RecipeDefinition]:
 	return recipes
 
 
-## Tiles it powers or gathers from in every direction. 0 for most buildings.
+## Tiles it powers, gathers from or defends in every direction. 0 for most
+## buildings.
 func get_range() -> int:
-	return maxi(power_range, gather_range)
+	return maxi(maxi(power_range, gather_range), action_range)
 
 
 func is_belt() -> bool:
@@ -183,6 +205,6 @@ func is_storage() -> bool:
 
 ## Whether it needs a MachineState.
 func holds_items() -> bool:
-	if power_output_kw > 0:
+	if power_output_kw > 0 or acts() or only_at_night:
 		return true
 	return recipe != null or is_drill() or is_gatherer() or is_storage() or is_research_station

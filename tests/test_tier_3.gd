@@ -380,7 +380,7 @@ func _test_last_technology() -> void:
 			_expect(false, "%s missing: the last one can't be chosen" % technology.id)
 		simulation.research.mark_researched(technology)
 	_expect(simulation.choose_technology(last), "the last one needs the other %d, but none that needs copper or steel" % others.size())
-	_expect(others.size() == 15 and TechnologyCatalog.get_all().size() == 21, "so it does without 5")
+	_expect(others.size() == 15 and TechnologyCatalog.get_all().size() == 25, "so it does without 9")
 	_expect(ObjectiveCatalog.get_all()[-2].id == &"research_everything", "and only the Beacon comes after it")
 
 

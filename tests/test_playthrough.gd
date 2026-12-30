@@ -260,7 +260,8 @@ func _make_copper_line() -> void:
 
 func _research_the_rest() -> void:
 	for id: StringName in [
-		&"solar", &"batteries", &"autonomous_industry", &"fast_logistics", &"advanced_power", &"signaling",
+		&"solar", &"batteries", &"autonomous_industry", &"fast_logistics", &"advanced_power",
+		&"defense", &"lighting", &"repair", &"shock_defense", &"signaling",
 	]:
 		await _research(id)
 
