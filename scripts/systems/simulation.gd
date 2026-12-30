@@ -17,8 +17,14 @@ signal item_gathered(item_id: StringName)
 signal ruin_searched(ruin: RuinData.Ruin)
 ## Someone answered the Beacon. Only the first time.
 signal help_called
+## The player set out for another shelter. Time then passes quickly.
+signal travel_started
+signal travel_finished
 ## Another world was loaded, and nothing is in it yet.
 signal world_changed
+
+## Why the player can't travel to a shelter.
+enum TravelProblem { NONE, NO_SHELTER, ALREADY_THERE, NIGHT, TOO_FAR_TODAY }
 
 const TICKS_PER_SECOND := 10
 ## Size of the player when standing on a tile, in tiles.
@@ -36,6 +42,7 @@ var gathering: Gathering
 var ruins: RuinData
 var exploration := Exploration.new()
 var exploration_settings: ExplorationSettings = load("res://data/exploration.tres")
+var markers := MapMarkers.new()
 var progress := ObjectiveProgress.new()
 var research := Research.new()
 var production := ProductionLog.new()
@@ -58,6 +65,10 @@ var free_building: bool = false:
 		free_building = value
 		research.needs_no_items = value
 
+## Where the player is going, or null. Not saved: the player is still at the first
+## shelter until the last tick of the trip.
+var _travel_target: PlacedBuilding = null
+var _travel_ticks: int = 0
 var _power := PowerSolver.new()
 ## The tile the player last looked around from.
 var _seen_from := Vector2i(-1, -1)
@@ -140,6 +151,10 @@ func tick() -> void:
 	_count_hands_free()
 	if survival.is_dead():
 		_respawn_player()
+	elif is_travelling():
+		_travel_ticks -= 1
+		if _travel_ticks <= 0:
+			_arrive()
 	_second_ticks += 1
 	if _second_ticks == TICKS_PER_SECOND:
 		_second_ticks = 0
@@ -339,6 +354,49 @@ func get_near_shelter() -> PlacedBuilding:
 	return nearest
 
 
+func get_shelters() -> Array[PlacedBuilding]:
+	var shelters: Array[PlacedBuilding] = []
+	for id: int in _heaters:
+		var building: PlacedBuilding = buildings.get_by_id(id)
+		if building.definition.is_shelter:
+			shelters.append(building)
+	return shelters
+
+
+func get_travel_problem(shelter: PlacedBuilding) -> TravelProblem:
+	if _get_departure_shelter(shelter) == null:
+		var is_there: bool = Grid.get_distance(player_position, shelter.get_footprint()) <= player_settings.travel_reach
+		return TravelProblem.ALREADY_THERE if is_there else TravelProblem.NO_SHELTER
+	if clock.is_night():
+		return TravelProblem.NIGHT
+	if get_travel_ticks(shelter) >= clock.get_ticks_until_night():
+		return TravelProblem.TOO_FAR_TODAY
+	return TravelProblem.NONE
+
+
+## Game time that the trip from the player to a shelter takes.
+func get_travel_ticks(shelter: PlacedBuilding) -> int:
+	var distance: float = player_position.distance_to(shelter.get_footprint().get_center())
+	return maxi(ceili(distance / 100.0 * player_settings.travel_seconds * TICKS_PER_SECOND), 1)
+
+
+## Returns false if the player can't go there now.
+func start_travel(shelter: PlacedBuilding) -> bool:
+	if is_travelling() or get_travel_problem(shelter) != TravelProblem.NONE:
+		return false
+	_travel_target = shelter
+	_travel_ticks = get_travel_ticks(shelter)
+	is_walking = false
+	is_gathering = false
+	is_sleeping = false
+	travel_started.emit()
+	return true
+
+
+func is_travelling() -> bool:
+	return _travel_target != null
+
+
 ## The tile nearest to a grid position that has nothing solid on it.
 func find_free_tile(near: Vector2) -> Vector2i:
 	var map := Rect2i(Vector2i.ZERO, world_data.size)
@@ -427,6 +485,7 @@ func to_dictionary() -> Dictionary:
 			supplied.append(Survival.NAMES[need])
 	saved["supplied_needs"] = supplied
 	saved["playtime"] = int(playtime)
+	saved["markers"] = markers.to_array()
 	saved["player_position"] = [player_position.x, player_position.y]
 	return saved
 
@@ -465,6 +524,8 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_hands_free_ticks = loaded._hands_free_ticks
 	_supplied_needs = loaded._supplied_needs
 	is_sleeping = false
+	_travel_target = null
+	markers.copy_from(loaded.markers)
 	progress.copy_from(loaded.progress)
 	player_inventory.copy_from(loaded.player_inventory)
 	playtime = loaded.playtime
@@ -511,6 +572,8 @@ func _read(saved: Dictionary) -> bool:
 		return false
 	_second_ticks = int(saved_ticks)
 	if not saved.has("production") or not production.read(saved["production"]):
+		return false
+	if not markers.read(saved.get("markers"), world_data):
 		return false
 	if not _read_survival(saved) or not _read_hands_free(saved) or not _read_session(saved):
 		return false
@@ -782,8 +845,37 @@ func _restart_hands_free() -> void:
 	progress.set_count(ObjectiveProgress.HANDS_FREE_MINUTES, 0)
 
 
+## The nearest shelter to start from, or null.
+func _get_departure_shelter(target: PlacedBuilding) -> PlacedBuilding:
+	var nearest: PlacedBuilding = null
+	var nearest_distance: float = player_settings.travel_reach
+	for shelter: PlacedBuilding in get_shelters():
+		var distance: float = Grid.get_distance(player_position, shelter.get_footprint())
+		if shelter != target and distance <= nearest_distance:
+			nearest = shelter
+			nearest_distance = distance
+	return nearest
+
+
+func _arrive() -> void:
+	player_position = _get_place_at(_travel_target)
+	_travel_target = null
+	gathering.reset()
+	_look_around()
+	travel_finished.emit()
+
+
+## In front of a shelter.
+func _get_place_at(shelter: PlacedBuilding) -> Vector2:
+	var near: Vector2 = Vector2(shelter.get_footprint().end) + Vector2(0.5, -0.5)
+	return Vector2(find_free_tile(near)) + Vector2(0.5, 0.5)
+
+
 ## Buildings and time are not affected.
 func _respawn_player() -> void:
+	var died_at: Vector2i = Vector2i(player_position.floor()).clamp(Vector2i.ZERO, world_data.size - Vector2i.ONE)
+	markers.mark_death(died_at, "Died on day %d" % clock.get_day())
+	_travel_target = null
 	var lost: Dictionary[StringName, int] = {}
 	for item_id: StringName in player_inventory.get_item_ids():
 		var amount: int = player_inventory.get_count(item_id) * survival_settings.lost_percent / 100
@@ -795,16 +887,15 @@ func _respawn_player() -> void:
 	_is_surviving_night = false
 	is_sleeping = false
 	gathering.reset()
-	# The newest shelter has the highest ID. The front of it is a good place.
+	# The newest shelter has the highest ID.
 	var shelter: PlacedBuilding = null
-	for id: int in _heaters:
-		var building: PlacedBuilding = buildings.get_by_id(id)
-		if building.definition.is_shelter and (shelter == null or id > shelter.id):
-			shelter = building
-	var near: Vector2 = Vector2(world_data.start_tile) + Vector2(0.5, 0.5)
+	for other: PlacedBuilding in get_shelters():
+		if shelter == null or other.id > shelter.id:
+			shelter = other
 	if shelter != null:
-		near = Vector2(shelter.get_footprint().end) + Vector2(0.5, -0.5)
-	player_position = Vector2(find_free_tile(near)) + Vector2(0.5, 0.5)
+		player_position = _get_place_at(shelter)
+	else:
+		player_position = Vector2(find_free_tile(Vector2(world_data.start_tile) + Vector2(0.5, 0.5))) + Vector2(0.5, 0.5)
 	player_died.emit(lost, shelter != null)
 
 

@@ -1,5 +1,6 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=37 format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/travel_fade.tscn" id="fade"]
 [ext_resource type="Script" path="res://scripts/systems/world_manager.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/entities/tile_highlight.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3"]
@@ -211,6 +212,10 @@ placer = NodePath("../../BuildingPlacer")
 build_bar = NodePath("../BuildBar")
 autosaver = NodePath("../../Autosaver")
 panels = [NodePath("../FactoryOverview"), NodePath("../MachinePanel"), NodePath("../ResearchScreen"), NodePath("../MapScreen"), NodePath("../ControlsPanel"), NodePath("../EndingPanel")]
+
+[node name="TravelFade" parent="." node_paths=PackedStringArray("runner", "build_bar") instance=ExtResource("fade")]
+runner = NodePath("../SimulationRunner")
+build_bar = NodePath("../Interface/BuildBar")
 
 [node name="Autosaver" type="Node" parent="." node_paths=PackedStringArray("runner", "build_bar")]
 script = ExtResource("21")

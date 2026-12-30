@@ -11,6 +11,8 @@ const FAST_SPEED := 10
 
 var simulation := Simulation.new(WorldData.new())
 var speed: int = NORMAL_SPEED
+## Stops time, while the screen turns black before a trip.
+var is_held: bool = false
 ## Players of a released game must not have this.
 var allows_testing: bool = OS.is_debug_build()
 
@@ -20,14 +22,22 @@ var _pending_ticks: float = 0.0
 
 func _physics_process(delta: float) -> void:
 	simulation.playtime += delta
+	if is_held:
+		return
+	var is_travelling: bool = simulation.is_travelling()
 	_pending_ticks += delta * get_current_speed() * Simulation.TICKS_PER_SECOND
 	while _pending_ticks >= 1.0:
 		_pending_ticks -= 1.0
 		simulation.tick()
+		# What is left was meant to pass at the speed of the trip.
+		if is_travelling and not simulation.is_travelling():
+			_pending_ticks = 0.0
 
 
-## Sleeping passes time quickly, but not on top of the fast speed.
+## Sleeping and travelling pass time quickly, but not on top of the fast speed.
 func get_current_speed() -> int:
+	if simulation.is_travelling():
+		return maxi(speed, simulation.player_settings.travel_speed)
 	return maxi(speed, simulation.survival_settings.sleep_speed) if simulation.is_sleeping else speed
 
 

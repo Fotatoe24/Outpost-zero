@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map_screen.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/map_view.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/marker_panel.tscn" id="4"]
 
 [node name="MapScreen" type="Control"]
 layout_mode = 3
@@ -51,20 +52,60 @@ theme_override_constants/margin_bottom = 6
 [node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
 layout_mode = 2
 
-[node name="Message" type="Label" parent="Panel/Window/Margin/Layout"]
+[node name="Top" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+
+[node name="Message" type="Label" parent="Panel/Window/Margin/Layout/Top"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"HeadingLabel"
+
+[node name="Hint" type="Label" parent="Panel/Window/Margin/Layout/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
 
 [node name="View" type="Control" parent="Panel/Window/Margin/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(896, 448)
 layout_mode = 2
-mouse_filter = 2
 script = ExtResource("2")
+shows_names = true
 
-[node name="Legend" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+[node name="Tip" type="PanelContainer" parent="Panel/Window/Margin/Layout/View"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel/Window/Margin/Layout/View/Tip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 4
+
+[node name="Lines" type="VBoxContainer" parent="Panel/Window/Margin/Layout/View/Tip/Margin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TipTitle" type="Label" parent="Panel/Window/Margin/Layout/View/Tip/Margin/Lines"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_type_variation = &"StrongLabel"
+
+[node name="TipText" type="Label" parent="Panel/Window/Margin/Layout/View/Tip/Margin/Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Legend" type="HFlowContainer" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 20
 alignment = 1
+
+[node name="MarkerPanel" parent="." instance=ExtResource("4")]
+unique_name_in_owner = true
+layout_mode = 1

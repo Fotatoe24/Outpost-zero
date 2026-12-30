@@ -8,6 +8,9 @@ extends Resource
 @export var sight: int = 12
 ## Seconds to search a ruin by hand. Better tools don't help.
 @export var search_seconds: float = 5.0
+## Markers the player can place on the map, and letters in their names.
+@export var max_markers: int = 20
+@export var marker_name_length: int = 20
 ## Tiles from the start to the regions at both ends of the map, and how far their
 ## edges stray from a straight line.
 @export var region_distance: float = 24.0

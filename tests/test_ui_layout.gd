@@ -230,6 +230,9 @@ func _check_map(size: Vector2i) -> void:
 			problems.append("corner %s isn't on the map" % corner)
 	_expect(problems.is_empty(), "%s: map %s" % [size, problems if not problems.is_empty() else ""])
 	await _save_screenshot("%d_map" % size.x)
+	screen._marker_panel.open(_simulation.markers.add(Vector2i(64, 64), "WWWWWWWWWWWWWWWWWWWW"))
+	await _check_menu(size, screen._marker_panel, "Panel")
+	screen._marker_panel._on_removed()
 	screen.hide()
 
 

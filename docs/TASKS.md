@@ -50,9 +50,10 @@
 - Choices: regions come from Godot's own noise (`FastNoiseLite`). Patches and ruins are planned when a game starts, which takes 50 ms, and ground and plants are made per chunk when needed. All numbers are in `data/world.tres`. Changing them changes the worlds in saves. Saves are now version 18 and hold only the seed. There is no rich copper, because there is no such deposit. Markers on the map of a big world are smaller. Seeds are numbers of up to 9 digits. `main.tscn` started directly still gives the older world, which the older tests use.
 - Fix afterwards: at least 8 copper patches, 4 of them large and far away in different directions, and the same ore at least 12 tiles apart (counted in 50 seeds). This changed what every seed gives, while no save used a generated world yet. The bot's runs under "Report" are from before that.
 
-### 7. [ ] Big world, part 3: travel
+### 7. [x] Big world, part 3: travel
 - Fast travel between shelters from the map, by day only. The map can be zoomed and dragged. The player can place and name up to 20 markers.
 - Done when: travel works between unloaded chunks, and markers are saved.
+- Choices: a trip that would end after nightfall is refused, too. Time really passes on the way, 120x as fast, so factories work and needs drop. Only the last death has a marker, which can be renamed or removed and doesn't count as one of the 20. A right click on the map places a marker, so it no longer closes the map there. The map opens showing the whole world each time. Signs for shelters, markers and deaths are drawn in code. Saves are now version 19.
 
 ### 8. [ ] Weather
 - Dust storm: solar makes 30%. Cold snap: warmth drops 2x, also by day. Heatwave: water drops 2x. Rain: Water Collectors work 2x.
@@ -67,7 +68,7 @@ Exporting the game, combat, workers, multiplayer, endless world.
 ## Stopped
 
 ## Report
-Tasks 1 to 6 are done, and 7 and 8 not started. Every test passed after each task.
+Tasks 1 to 7 are done, and 8 not started. Every test passed after tasks 1 to 6, and after 7 those of what it changed.
 
 - **Balance:** the bot goes from a new game to the finished Beacon in 3:00:41 of game time, 2:12:37 of real time (sleep passes at 10x).
 - **Gaps over 10 minutes:** 11:03 before Metallurgy (iron ingots, a night), 17:12 before Signaling (steel, nights) and 25:37 before the Beacon is done (steel 9 min, nights 9 min, the Beacon itself 7 min).
@@ -80,5 +81,6 @@ Test by hand:
 1. Place a smelter: pop, small shake, smoke while it works, glow at night. Turn off "Screen shake" in the settings.
 2. Q on a rotated conveyor, drag a line, Ctrl+Z. Remove a full, upgraded machine and undo it.
 3. Ctrl+C on a smelter and Ctrl+V on another. Tab for the graphs, F1 for the new keys.
-4. Load one of your own saves (they become version 18 when saved again), and play a big factory at 10x with T.
+4. Load one of your own saves (they become version 19 when saved again), and play a big factory at 10x with T.
 5. Start new games with a few seeds and walk far: borders of regions, bigger and rich patches, ruins in the ash. The same seed must give the same world.
+6. Build two shelters far apart and travel between them by day and at night. Drag and zoom the map, point at patches and ruins, and place, rename and remove markers.

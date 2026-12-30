@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = &"shelter"
 display_name = "Shelter"
-description = "Keeps you warm and lets you sleep. Holds food and clean water."
+description = "Keeps you warm and lets you sleep. Holds food and clean water. Travel between shelters on the map."
 category = 3
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({

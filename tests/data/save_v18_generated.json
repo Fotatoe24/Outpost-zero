@@ -1,0 +1,178 @@
+{
+	"version": 18,
+	"world": {
+		"generator": 2,
+		"width": 512,
+		"height": 512,
+		"seed": 7
+	},
+	"next_id": 4,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "shelter",
+			"x": 248,
+			"y": 247,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "shelter",
+			"x": 307,
+			"y": 247,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "shelter",
+			"x": 357,
+			"y": 247,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+
+			}
+		},
+		{
+			"id": 3,
+			"input": {
+
+			}
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 2,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [
+		{
+			"id": "stranded_truck",
+			"x": 285,
+			"y": 263,
+			"searched": true
+		}
+	],
+	"explored": [
+		{
+			"x": 7,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAAAA+AAAAP4AAAD/AACA/wAAwP8AAMD/AADg/wAA4P8AAPD/AADw/wAA8P8="
+		},
+		{
+			"x": 7,
+			"y": 8,
+			"tiles": "AADw/wAA8P8AAPD/AADw/wAA4P8AAOD/AADA/wAAwP8AAID/AAAA/wAAAP4AAAD4AAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 8,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACPP/74//////////////////////////////////////////////////////////8="
+		},
+		{
+			"x": 8,
+			"y": 8,
+			"tiles": "////////////////////////////////////////////////////////////////jz/+/wAA+P8AAPj/AADw/wAA8P8AAOD/AADA/wAAgP8AAAD+AAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 9,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADjjz/+//////////////////////////////////////////////////////////8="
+		},
+		{
+			"x": 9,
+			"y": 8,
+			"tiles": "/////////////////////////////////////////////////////////////////48//v8DAAD/AwAA/wEAAP8BAAD/AAAAfwAAAD8AAAAPAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 10,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4448///////////////////////////////////////////////////////////8="
+		},
+		{
+			"x": 10,
+			"y": 8,
+			"tiles": "////////////////////////////////////////////////////////////////+OOPPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 11,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD++AMA//8PAP//PwD//38A////AP///wH///8B////A////wP///8H////B////wc="
+		},
+		{
+			"x": 11,
+			"y": 8,
+			"tiles": "////B////wf///8H////B////wP///8D////Af///wH///8A//9/AP//PwD//w8A/vgDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+		"food": 8,
+		"clean_water": 8,
+		"fuel": 6
+	},
+	"progress": {
+		"counts": {
+			"built_shelter": 3,
+			"searched_ruin": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_shelter",
+			"find_ruin"
+		],
+		"seen_items": [
+			"clean_water",
+			"food",
+			"fuel"
+		]
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 72,
+		"current": {
+
+		},
+		"series": {
+
+		}
+	},
+	"clock": 72,
+	"survival": {
+		"health": 36000000,
+		"food": 35712000,
+		"water": 35568000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 72,
+	"supplied_needs": [],
+	"playtime": 0,
+	"player_position": [
+		286.0,
+		265.5
+	]
+}

@@ -6,6 +6,8 @@
 script = ExtResource("1")
 sight = 12
 search_seconds = 5.0
+max_markers = 20
+marker_name_length = 20
 region_distance = 24.0
 region_roughness = 8.0
 patches = Dictionary[Rect2i, StringName]({

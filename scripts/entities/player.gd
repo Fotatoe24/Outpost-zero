@@ -31,6 +31,7 @@ func _ready() -> void:
 	_apply_zoom()
 	animator.setup(runner)
 	runner.simulation.player_died.connect(_on_died)
+	runner.simulation.travel_finished.connect(func() -> void: move_to(runner.simulation.player_position))
 
 
 func _physics_process(delta: float) -> void:
@@ -39,7 +40,14 @@ func _physics_process(delta: float) -> void:
 		if not animator.is_collapsing():
 			_get_up()
 		return
-	var direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if runner.simulation.is_travelling():
+		animator.animate(Vector2.ZERO, delta)
+		return
+	# While typing, letters are not for walking or gathering.
+	var is_typing: bool = get_viewport().gui_get_focus_owner() is LineEdit
+	var direction := Vector2.ZERO
+	if not is_typing:
+		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if not direction.is_zero_approx():
 		_look_at_offset(Vector2.ZERO)
 	velocity = direction * ISOMETRIC_SCALE * SPEED * runner.simulation.research.walk_speed
@@ -47,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	global_position = runner.simulation.world_data.clamp_to_map(global_position, MAP_MARGIN)
 	runner.simulation.player_position = Grid.screen_to_grid(global_position)
 	runner.simulation.is_walking = not direction.is_zero_approx()
-	runner.simulation.is_gathering = Input.is_action_pressed("gather")
+	runner.simulation.is_gathering = not is_typing and Input.is_action_pressed("gather")
 	animator.animate(direction, delta)
 
 

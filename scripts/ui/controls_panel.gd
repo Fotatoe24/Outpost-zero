@@ -22,7 +22,7 @@ const CONTROLS: Array[Array] = [
 	["Mouse wheel", "Zoom"],
 	["Tab", "Factory overview"],
 	["Y", "Research"],
-	["M", "Map"],
+	["M", "Map: travel, drag, zoom, right click to mark"],
 	["O", "Hide or show the objectives"],
 	["F6 / F9", "Save / load"],
 	["F1", "Hide or show this list"],

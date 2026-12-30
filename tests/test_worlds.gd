@@ -389,6 +389,8 @@ func _test_saves() -> void:
 	_run_ticks(simulation, 3100)
 	_expect(_to_text(loaded) == _to_text(simulation) and loaded.gatherables.to_array().is_empty(), "and goes on the same way, until all has grown back")
 	_expect(SaveManager.load_game(loaded, "res://tests/data/save_v16.json") == OK and not loaded.world_data.is_generated() and loaded.ruins.get_all().size() == 8, "an older game loads over it with its own world")
+	_expect(SaveManager.load_game(loaded, "res://tests/data/save_v18_generated.json") == OK and loaded.world_data.world_seed == 7, "version 18 loads in its generated world")
+	_expect(loaded.buildings.get_all().size() == 3 and loaded.ruins.get_searched_count() == 1 and loaded.markers.get_all().is_empty(), "with its shelters and its searched ruin, and no markers")
 	var before: String = _to_text(loaded)
 	var damages: Dictionary[String, Callable] = {
 		"an unknown generator": func(contents: Dictionary) -> void: contents["world"]["generator"] = 3.0,

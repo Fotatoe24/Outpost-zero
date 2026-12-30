@@ -2,7 +2,7 @@ class_name MapMarker
 extends Control
 ## One of the signs on the map, for its legend. Also draws them on the map.
 
-enum Kind { PLAYER, BUILDING, PATCH, RICH_PATCH, RUIN, SEARCHED_RUIN }
+enum Kind { PLAYER, BUILDING, PATCH, RICH_PATCH, RUIN, SEARCHED_RUIN, SHELTER, MARKER, DEATH }
 
 const SIDE := 20.0
 const RUIN_ICON: Texture2D = preload("res://assets/sprites/icon_ruin.png")
@@ -22,7 +22,9 @@ func _init(kind: Kind, icon: Texture2D = null) -> void:
 
 
 func _draw() -> void:
-	draw_on(self, _kind, size / 2.0, SIDE, _icon)
+	# The flag of a marker stands above its place.
+	var place: Vector2 = size / 2.0 + (Vector2(0.0, SIDE * 0.4) if _kind == Kind.MARKER else Vector2.ZERO)
+	draw_on(self, _kind, place, SIDE, _icon)
 
 
 static func draw_on(canvas: CanvasItem, kind: Kind, center: Vector2, side: float, icon: Texture2D = null) -> void:
@@ -38,6 +40,21 @@ static func draw_on(canvas: CanvasItem, kind: Kind, center: Vector2, side: float
 		Kind.RUIN, Kind.SEARCHED_RUIN:
 			var is_searched: bool = kind == Kind.SEARCHED_RUIN
 			_draw_badge(canvas, center, side, UiColors.DIM.darkened(0.4) if is_searched else UiColors.BLUE, RUIN_ICON)
+		Kind.SHELTER:
+			_draw_badge(canvas, center, side, UiColors.GREEN, null)
+			_draw_house(canvas, center, half * 0.6, UiColors.GREEN)
+		Kind.MARKER:
+			# The tip points at the place.
+			var flag := PackedVector2Array([
+				center, center + Vector2(-half * 0.6, -half * 0.8), center + Vector2(-half * 0.6, -half * 1.6),
+				center + Vector2(half * 0.6, -half * 1.6), center + Vector2(half * 0.6, -half * 0.8),
+			])
+			_draw_sign(canvas, flag, UiColors.ORANGE)
+		Kind.DEATH:
+			for direction: Vector2 in [Vector2(1.0, 1.0), Vector2(1.0, -1.0)]:
+				canvas.draw_line(center - direction * half * 0.6, center + direction * half * 0.6, BACK_COLOR, half * 0.7)
+			for direction: Vector2 in [Vector2(1.0, 1.0), Vector2(1.0, -1.0)]:
+				canvas.draw_line(center - direction * half * 0.5, center + direction * half * 0.5, UiColors.RED, half * 0.35)
 
 
 ## A round sign with an icon, if there is one.
@@ -47,6 +64,21 @@ static func _draw_badge(canvas: CanvasItem, center: Vector2, side: float, color:
 	if icon != null:
 		var icon_size := Vector2(side, side) * 0.8
 		canvas.draw_texture_rect(icon, Rect2(center - icon_size / 2.0, icon_size), false)
+
+
+static func _draw_house(canvas: CanvasItem, center: Vector2, half: float, color: Color) -> void:
+	canvas.draw_colored_polygon(PackedVector2Array([
+		center + Vector2(0.0, -half), center + Vector2(half, 0.0), center + Vector2(half * 0.65, 0.0),
+		center + Vector2(half * 0.65, half * 0.8), center + Vector2(-half * 0.65, half * 0.8),
+		center + Vector2(-half * 0.65, 0.0), center + Vector2(-half, 0.0),
+	]), color)
+
+
+## With a dark edge, so that it can be seen on any ground.
+static func _draw_sign(canvas: CanvasItem, points: PackedVector2Array, color: Color) -> void:
+	canvas.draw_colored_polygon(points, color)
+	points.append(points[0])
+	canvas.draw_polyline(points, BACK_COLOR, 1.5)
 
 
 static func _draw_diamond(canvas: CanvasItem, center: Vector2, half: float, color: Color) -> void:

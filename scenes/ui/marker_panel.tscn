@@ -1,0 +1,92 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/marker_panel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="title"]
+
+[node name="MarkerPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Window" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+
+[node name="Title" parent="Panel/Window" instance=ExtResource("title")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "Marker"
+
+[node name="Margin" type="MarginContainer" parent="Panel/Window"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 16
+
+[node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="NameRow" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="Panel/Window/Margin/Layout/NameRow"]
+layout_mode = 2
+text = "Name"
+
+[node name="Name" type="LineEdit" parent="Panel/Window/Margin/Layout/NameRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Save" type="Button" parent="Panel/Window/Margin/Layout/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Save"
+
+[node name="Remove" type="Button" parent="Panel/Window/Margin/Layout/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Remove"
+
+[node name="Cancel" type="Button" parent="Panel/Window/Margin/Layout/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 44)
+layout_mode = 2
+focus_mode = 0
+text = "Cancel"
