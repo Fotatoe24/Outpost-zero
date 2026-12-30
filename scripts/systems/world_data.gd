@@ -150,6 +150,11 @@ func is_generated() -> bool:
 	return generator != HANDMADE
 
 
+## Whether there are hospitals, old pumps and so on.
+func has_places() -> bool:
+	return generator >= DANGEROUS
+
+
 func has_tile(tile: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(tile)
 

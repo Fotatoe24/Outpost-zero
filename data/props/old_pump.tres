@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PropDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update2_Dangerous_Places/old_pump_broken.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"hammer"
+hit_effect = &"fx_spark"
+id = &"old_pump"
+display_name = "Old pump"
+sprite = ExtResource("2")
+seconds = 5.0
+repair_cost = Dictionary[StringName, int]({
+&"mechanical_component": 4,
+&"steel": 2
+})
+becomes = &"old_pump"

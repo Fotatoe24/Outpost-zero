@@ -1,6 +1,6 @@
 class_name PropData
 extends RefCounted
-## Every prop on the map that hasn't been dismantled. They are solid, can't be
+## Every prop on the map that hasn't been dismantled or repaired. They are solid, can't be
 ## built on and never return.
 
 signal removed(prop: Prop)
@@ -32,7 +32,7 @@ var _by_tile: Dictionary[Vector2i, Prop] = {}
 ## Chunk of the first tile -> props.
 var _by_chunk: Dictionary[Vector2i, Array] = {}
 var _harmful: Array[Prop] = []
-## First tiles of the dismantled ones.
+## First tiles of those that are gone.
 var _removed: Dictionary[Vector2i, bool] = {}
 
 
@@ -98,7 +98,7 @@ func copy_from(other: PropData) -> void:
 	replaced.emit()
 
 
-## First tiles of the dismantled ones, because the world has the rest.
+## First tiles of those that are gone, because the world has the rest.
 func to_array() -> Array[Array]:
 	var tiles: Array[Vector2i] = _removed.keys()
 	tiles.sort()

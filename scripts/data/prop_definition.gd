@@ -1,7 +1,7 @@
 class_name PropDefinition
 extends GatherTargetDefinition
 ## Something people left behind, such as a car wreck or a fence. It is solid until
-## the player dismantles it, and never returns. Instances live in data/props.
+## the player dismantles or repairs it, and never returns. Instances live in data/props.
 ## Worlds are made from the footprints and shares, so changing those needs a new
 ## WorldData.generator.
 
@@ -19,9 +19,16 @@ extends GatherTargetDefinition
 @export var map_color := Color("8a8578")
 
 @export_group("Dismantling")
+## Also to repair it.
 @export var seconds: float = 3.0
 ## Item ID -> amount.
 @export var items: Dictionary[StringName, int] = {}
+
+@export_group("Repairing")
+## The ID of the building it becomes. Then it can't be dismantled.
+@export var becomes: StringName
+## Item ID -> amount.
+@export var repair_cost: Dictionary[StringName, int] = {}
 
 @export_group("Harm")
 ## How near the player gets hurt, in tiles. 0 for never.
@@ -37,6 +44,10 @@ extends GatherTargetDefinition
 @export var roadside_share: int = 0
 @export var on_road_share: int = 0
 @export var yard_share: int = 0
+
+
+func can_be_repaired() -> bool:
+	return not becomes.is_empty()
 
 
 func can_turn() -> bool:

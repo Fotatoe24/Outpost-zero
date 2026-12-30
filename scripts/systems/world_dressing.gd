@@ -43,6 +43,7 @@ const NO_PLACE := Vector2i(-1, -1)
 ## Tries for each patch of radiation, and how far to the side of its middle a sign
 ## can stand.
 const PATCH_TRIES := 150
+const PLACE_TRIES := 200
 const SIGN_SHIFT := 12
 ## Percentage of radiating tiles with more than specks.
 const RADIATION_SHARE := 45
@@ -66,6 +67,8 @@ var yards: Array[Rect2i] = []
 ## damaged a fence is.
 var props: Dictionary[Vector2i, Vector2i] = {}
 var houses: Array[Vector2i] = []
+## Hospitals, labs and so on.
+var places: Dictionary[Vector2i, RuinDefinition] = {}
 ## Areas of ground that radiate.
 var radiation: Array[Rect2i] = []
 
@@ -115,6 +118,8 @@ func _init(world: GeneratedWorld, ash_index: int) -> void:
 	_plan_roadsides()
 	# Last, so that everything else is the same with it.
 	if world.generator >= WorldData.DANGEROUS:
+		_plan_places(world)
+		_plan_pumps()
 		_plan_radiation(world)
 
 
@@ -442,6 +447,67 @@ func _add_detail(tile: Vector2i, detail: Detail) -> void:
 		_details[tile] = detail
 
 
+## By roads, with signs before those that radiate.
+func _plan_places(world: GeneratedWorld) -> void:
+	var settings: PlaceSettings = _place_settings
+	for ruin: RuinDefinition in settings.ruins:
+		var count: int = _random.randi_range(settings.count_per_ruin.x, settings.count_per_ruin.y)
+		for attempt: int in PLACE_TRIES * count:
+			if count == 0:
+				break
+			var area: Rect2i = _get_roadside(_get_random_road(), ruin.footprint, settings.ruin_road_distance, _random.randf() < 0.5)
+			if not _can_stand(world, ruin, area):
+				continue
+			count -= 1
+			places[area.position] = ruin
+			_occupy(area)
+			_mark(area.grow(_settings.place_clearance), KEPT)
+			if ruin.radiation > 0.0:
+				_plan_signs(area, ruin.radiation_reach)
+
+
+func _can_stand(world: GeneratedWorld, ruin: RuinDefinition, area: Rect2i) -> bool:
+	var settings: PlaceSettings = _place_settings
+	var reach: int = ceili(ruin.radiation_reach)
+	if not _is_inside(area.grow(reach + settings.sign_distance)):
+		return false
+	if Grid.get_distance(Vector2(_start), area) < settings.start_distance:
+		return false
+	if not _has_no_marks(area.grow(1), TAKEN | NEAR | KEPT | ROAD | RAIL | BLOCKED | YARD):
+		return false
+	for tile: Vector2i in places:
+		if PathFinder.get_gap(Rect2i(tile, places[tile].footprint), area) < settings.ruin_gap:
+			return false
+	for tile: Vector2i in world.ruins:
+		if PathFinder.get_gap(Rect2i(tile, world.ruins[tile].footprint), area) < settings.other_ruin_gap:
+			return false
+	for tile: Vector2i in houses:
+		if PathFinder.get_gap(Rect2i(tile, _settings.house.footprint), area) < settings.other_ruin_gap:
+			return false
+	return world.patches.keys().all(func(patch: Rect2i) -> bool:
+		return PathFinder.get_gap(patch, area) >= reach + settings.ruin_ore_distance)
+
+
+func _plan_pumps() -> void:
+	var settings: PlaceSettings = _place_settings
+	var kind: int = PropCatalog.find_index(&"old_pump")
+	var pumps: Array[Vector2i] = []
+	var count: int = _random.randi_range(settings.pump_count.x, settings.pump_count.y)
+	for attempt: int in PLACE_TRIES * count:
+		if pumps.size() == count:
+			return
+		var tile: Vector2i = _get_roadside(_get_random_road(), Vector2i.ONE, settings.pump_road_distance, _random.randf() < 0.5).position
+		if Grid.get_distance(Vector2(_start), Rect2i(tile, Vector2i.ONE)) < settings.start_distance or not _can_place(kind, 0, tile):
+			continue
+		if pumps.any(func(other: Vector2i) -> bool: return other.distance_to(tile) < settings.pump_gap):
+			continue
+		var is_in_radiation: bool = places.keys().any(func(place: Vector2i) -> bool:
+			return PathFinder.get_gap(Rect2i(place, places[place].footprint), Rect2i(tile, Vector2i.ONE)) <= places[place].radiation_reach)
+		if not is_in_radiation:
+			pumps.append(tile)
+			_place(kind, 0, tile)
+
+
 ## In the deep ash, half of them near a rich deposit, but never on it. Away from
 ## roads and ruins, with signs around them.
 func _plan_radiation(world: GeneratedWorld) -> void:
@@ -491,9 +557,10 @@ func _can_radiate(world: GeneratedWorld, area: Rect2i) -> bool:
 		return false
 	if world.patches.keys().any(func(patch: Rect2i) -> bool: return PathFinder.get_gap(patch, area) < settings.patch_ore_distance.x):
 		return false
-	for tile: Vector2i in world.ruins:
-		if PathFinder.get_gap(Rect2i(tile, world.ruins[tile].footprint), area) < settings.patch_ruin_distance:
-			return false
+	for ruins: Dictionary[Vector2i, RuinDefinition] in [world.ruins, places]:
+		for tile: Vector2i in ruins:
+			if PathFinder.get_gap(Rect2i(tile, ruins[tile].footprint), area) < settings.patch_ruin_distance + ruins[tile].radiation_reach:
+				return false
 	return _is_deep_ash(world, area.get_center())
 
 

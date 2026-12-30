@@ -1,10 +1,11 @@
 class_name Gathering
 extends RefCounted
 ## The player gathering by hand, from the nearest tree, rock or scrap pile, or
-## else from a deposit. Also searches ruins and dismantles props.
+## else from a deposit. Also searches ruins, and dismantles or repairs props.
 
 signal ruin_searched(ruin: RuinData.Ruin)
 signal prop_dismantled(prop: PropData.Prop)
+signal prop_repaired(prop: PropData.Prop)
 
 const NO_TILE := Vector2i(-1, -1)
 
@@ -20,6 +21,8 @@ var speed: float = 1.0
 var is_busy: bool = false
 
 var world_data: WorldData
+## Tells which items the player lacks for a cost. Set by the simulation.
+var get_missing_items: Callable
 
 var _gatherables: GatherableData
 var _buildings: BuildingData
@@ -53,7 +56,7 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	if not is_target_kept:
 		progress = 0.0
 		target = _find_target(position, reach)
-	is_busy = is_active and target != NO_TILE
+	is_busy = is_active and target != NO_TILE and not lacks_parts()
 	if not is_busy:
 		progress = 0.0
 		return &""
@@ -70,11 +73,14 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 		progress += get_target_speed()
 		if progress >= duration:
 			progress = 0.0
-			_gear.use_tool(prop.definition.tool)
-			prop_dismantled.emit(prop)
+			if prop.definition.can_be_repaired():
+				prop_repaired.emit(prop)
+			else:
+				_gear.use_tool(prop.definition.tool)
+				prop_dismantled.emit(prop)
 			# It is gone now.
 			target = _find_target(position, reach)
-			is_busy = target != NO_TILE
+			is_busy = target != NO_TILE and not lacks_parts()
 		return &""
 	var gatherable: GatherableData.Gatherable = _gatherables.get_at(target)
 	var deposit: DepositDefinition = world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
@@ -102,10 +108,16 @@ func get_target_prop() -> PropData.Prop:
 	return _props.get_at(target)
 
 
-## How fast the target is gathered, compared to normal. Searching a ruin is never
-## faster.
+## Whether the target is something to repair, for which the player lacks items.
+func lacks_parts() -> bool:
+	var prop: PropData.Prop = get_target_prop()
+	return prop != null and prop.definition.can_be_repaired() and not get_missing_items.call(prop.definition.repair_cost).is_empty()
+
+
+## How fast the target is gathered, compared to normal. Searching a ruin and
+## repairing are never faster.
 func get_target_speed() -> float:
-	if get_target_ruin() != null:
+	if get_target_ruin() != null or (get_target_prop() != null and get_target_prop().definition.can_be_repaired()):
 		return 1.0
 	return speed * _gear.get_tool_speed(get_target_definition(target).tool)
 

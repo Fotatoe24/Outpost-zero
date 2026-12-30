@@ -183,6 +183,8 @@ func _get_spots() -> Array[Spot]:
 		if _is_shown(ruin.get_footprint()) and simulation.exploration.is_any_explored(ruin.get_footprint()):
 			var kind: MapMarker.Kind = MapMarker.Kind.SEARCHED_RUIN if ruin.is_searched else MapMarker.Kind.RUIN
 			var text: String = "%s (searched)" if ruin.is_searched else "%s"
+			if ruin.searches > 0 and not ruin.is_searched:
+				text = "%%s (searched %d of %d times)" % [ruin.searches, ruin.definition.searches]
 			var spot: Spot = _add_spot(spots, kind, text % ruin.definition.display_name, ruin.get_footprint())
 			if ruin.definition.is_small:
 				spot.scale = SMALL_RUIN_SCALE

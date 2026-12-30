@@ -15,3 +15,5 @@ extends Resource
 @export var needs_workers: bool = false
 ## Left out in games in which gear doesn't wear down.
 @export var needs_wear: bool = false
+## Left out in worlds without hospitals and old pumps.
+@export var needs_places: bool = false

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RuinDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update2_Dangerous_Places/ruin_hospital.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
+id = &"hospital"
+display_name = "Hospital"
+kind = 1
+footprint = Vector2i(3, 3)
+searches = 3
+items = Dictionary[StringName, int]({
+&"rad_pills": 1,
+&"bandage": 1,
+&"cloth": 3
+})
+sprite = ExtResource("2")

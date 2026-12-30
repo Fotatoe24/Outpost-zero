@@ -21,6 +21,9 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var cost: Dictionary[StringName, int] = {}
 ## How many the player can have. 0 for any number.
 @export var max_count: int = 0
+## Something broken that the player found and repaired. It can't be placed or
+## removed.
+@export var is_found: bool = false
 ## In the order in which they have to be bought.
 @export var upgrades: Array[UpgradeDefinition] = []
 

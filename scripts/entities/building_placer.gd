@@ -228,7 +228,9 @@ func _remove_under_mouse() -> void:
 	if _is_mouse_over_interface():
 		return
 	var building: PlacedBuilding = building_manager.get_building_at_point(get_global_mouse_position())
-	if building != null:
+	if building != null and building.definition.is_found:
+		build_bar.show_error("The %s can't be removed" % building.definition.display_name.to_lower())
+	elif building != null:
 		_dragged.erase(building.tile)
 		_history.add_removed(building_manager.runner.simulation, building)
 		building_manager.runner.simulation.remove_building(building.id)
@@ -240,7 +242,7 @@ func _pick_under_mouse() -> void:
 	if _is_mouse_over_interface() or build_bar.is_screen_open():
 		return
 	var building: PlacedBuilding = building_manager.get_building_at_point(get_global_mouse_position())
-	if building != null:
+	if building != null and not building.definition.is_found:
 		_rotation = building.rotation
 		build_bar.show_category(building.definition.category)
 		_select(building.definition)

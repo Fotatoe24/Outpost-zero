@@ -26,6 +26,7 @@ const SEARCHED_RUIN := &"searched_ruin"
 ## Axes and pickaxes of any kind.
 const MADE_TOOL := &"made_tool"
 const REPAIRED_TOOL := &"repaired_tool"
+const REPAIRED_PUMP := &"repaired_pump"
 const MADE_PREFIX := "made_"
 const CONVEYED_PREFIX := "conveyed_"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
@@ -36,6 +37,8 @@ var seen_items: Dictionary[StringName, bool] = {}
 var has_workers: bool = false
 ## Whether gear wears down in this game. Set by the simulation.
 var has_wear: bool = false
+## Whether this world has hospitals and old pumps. Set by the simulation.
+var has_places: bool = false
 
 var _counts: Dictionary[StringName, int] = {}
 ## Counter -> tick numbers of what it counted in the last minute. Only for
@@ -86,6 +89,11 @@ static func get_researched_key(technology_id: StringName) -> StringName:
 	return StringName("researched_%s" % technology_id)
 
 
+## Counted for every search.
+static func get_searched_key(ruin_id: StringName) -> StringName:
+	return StringName("searched_%s" % ruin_id)
+
+
 ## `kind` is one of DepositDefinition.counts_as.
 static func get_built_on_key(building_id: StringName, kind: StringName) -> StringName:
 	return StringName("built_%s_on_%s" % [building_id, kind])
@@ -117,6 +125,8 @@ func set_count(counter: StringName, amount: int) -> void:
 func get_objectives() -> Array[ObjectiveDefinition]:
 	return ObjectiveCatalog.get_all().filter(
 		func(objective: ObjectiveDefinition) -> bool:
+			if objective.needs_places and not has_places:
+				return false
 			return (has_workers or not objective.needs_workers) and (has_wear or not objective.needs_wear)
 	)
 

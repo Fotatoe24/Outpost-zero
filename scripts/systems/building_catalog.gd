@@ -1,8 +1,8 @@
 class_name BuildingCatalog
 extends RefCounted
-## Every building type, in build bar order.
+## Every building type.
 
-## Loaded on first use. Preloading them could run before BuildingDefinition has
+## Those that can be placed, in build bar order. Loaded on first use. Preloading them could run before BuildingDefinition has
 ## compiled, which leaves the resources without their script.
 const PATHS: Array[String] = [
 	"res://data/buildings/workbench.tres",
@@ -36,9 +36,16 @@ const PATHS: Array[String] = [
 	"res://data/buildings/repair_station.tres",
 ]
 
+## Those that props become once they are repaired.
+const FOUND_PATHS: Array[String] = [
+	"res://data/buildings/old_pump.tres",
+]
+
 static var _definitions: Array[BuildingDefinition] = []
+static var _found: Array[BuildingDefinition] = []
 
 
+## Without those that can only be found.
 static func get_all() -> Array[BuildingDefinition]:
 	if _definitions.is_empty():
 		for path: String in PATHS:
@@ -46,9 +53,16 @@ static func get_all() -> Array[BuildingDefinition]:
 	return _definitions
 
 
+static func get_found() -> Array[BuildingDefinition]:
+	if _found.is_empty():
+		for path: String in FOUND_PATHS:
+			_found.append(load(path))
+	return _found
+
+
 ## Returns null if there is no such building.
 static func find(id: StringName) -> BuildingDefinition:
-	for definition: BuildingDefinition in get_all():
+	for definition: BuildingDefinition in get_all() + get_found():
 		if definition.id == id:
 			return definition
 	return null

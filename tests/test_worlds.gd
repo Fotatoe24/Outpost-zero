@@ -10,9 +10,9 @@ const SEED_COUNT := 200
 ## What _get_fingerprint() gives for some seeds. Saves only hold the seed, so if
 ## these change, so do the worlds that people play in.
 const FINGERPRINTS: Dictionary[int, String] = {
-	1: "f2519921b3ec0153475289d6e4ede02762cd9d3cb975e4670f517b4fcd95570a",
-	2: "31ddea7d2d0f35b18464c48b2b8a02655989a73aa5be425ad5c5e9ce87cfb2dd",
-	3: "b01a087c87553be350effb805df17ca2fbc5f9787cbfd748ebff66bb83ceec83",
+	1: "3a70e6d1efd08b188e0d977f833ce951fa61b5ff8ecab71bdb33c9d3a5ae2292",
+	2: "ebfdd511f03b392c27458f5a3aa66c8e4aabd661ed50a295862d8cc2cde1b1bc",
+	3: "1527a05b45f1ff5dd0a82837b70d389b89c754b12c1f6ade78b9115e36bd7df7",
 }
 ## The same for worlds from before there was radiation, with generator 3.
 const DRESSED_FINGERPRINTS: Dictionary[int, String] = {
@@ -141,6 +141,9 @@ func _test_seeds() -> void:
 
 	var most_radiation: float = _get_most(func(report: Report) -> float: return report.ore_radiation)
 	_expect(most_radiation > 0.0 and most_radiation <= MOST_ORE_RADIATION, "at most %.2f radiation per second on deposits" % most_radiation)
+	for id: StringName in [&"hospital", &"warehouse", &"lab", &"power_plant"]:
+		var fewest_places: float = -_get_most(func(report: Report) -> float: return -report.counts.get(id, 0))
+		_expect(fewest_places >= 3.0, "at least %d of %s" % [fewest_places, id])
 	_print_dressing()
 
 
@@ -205,6 +208,12 @@ func _examine(index_in_part: int) -> void:
 		if world.ruins[tile].is_small:
 			_expect_free(world, tiles, Rect2i(tile, world.ruins[tile].footprint), report)
 			continue
+		if world.ruins[tile].searches > 1:
+			var place := Rect2i(tile, world.ruins[tile].footprint)
+			_expect_free(world, tiles, place, report)
+			_expect_by_road(world, place, report)
+			report.counts[world.ruins[tile].id] = report.counts.get(world.ruins[tile].id, 0) + 1
+			continue
 		report.distances[&"ruin"] = minf(report.distances.get(&"ruin", INF), tile.distance_to(world.start_tile))
 		report.ruin_count += 1
 		report.ash_ruins += int(world.get_region(tile).id == &"ash")
@@ -230,6 +239,13 @@ func _examine(index_in_part: int) -> void:
 			report.problems.append("prop at %s can't be reached" % tile)
 
 
+func _expect_by_road(world: GeneratedWorld, area: Rect2i, report: Report) -> void:
+	if Grid.get_distance(Vector2(world.start_tile), area) < 60.0:
+		report.problems.append("too near the start: %s" % area)
+	if not Grid.get_footprint_tiles(area.grow(5)).any(func(tile: Vector2i) -> bool: return world.dressing.was_road(tile)):
+		report.problems.append("no road beside %s" % area)
+
+
 ## Signs come before radiation, and there is a way to every deposit without any.
 func _examine_radiation(world: GeneratedWorld, solid: PackedByteArray, report: Report) -> void:
 	var radiation := Radiation.new(world, RuinData.new(world), PropData.new(world))
@@ -237,6 +253,8 @@ func _examine_radiation(world: GeneratedWorld, solid: PackedByteArray, report: R
 	for tile: Vector2i in world.props:
 		if PropCatalog.IDS[world.props[tile].x] == &"radiation_sign":
 			signs.append(tile)
+		elif PropCatalog.IDS[world.props[tile].x] == &"old_pump":
+			_expect_by_road(world, Rect2i(tile, Vector2i.ONE), report)
 	report.counts[&"radiation"] = world.radiation.size()
 	var tiles: PackedByteArray = solid.duplicate()
 	for source: Radiation.Source in radiation.get_all():
@@ -483,6 +501,8 @@ func _get_fingerprint(world: GeneratedWorld) -> String:
 		parts.append("%s %s" % [tile, world.ruins[tile].id])
 	if world.dressing != null:
 		parts.append(str(world.props))
+	if not world.radiation.is_empty():
+		parts.append(str(world.radiation))
 	for chunk: Vector2i in [Vector2i(0, 0), Vector2i(7, 7), Vector2i(8, 8), Vector2i(9, 7), Vector2i(3, 12), Vector2i(15, 15)]:
 		parts.append(_describe_chunk(world, chunk))
 	return "\n".join(parts).sha256_text()
@@ -554,6 +574,8 @@ func _test_dismantling() -> void:
 		if prop == null or kinds.has(prop.definition.id):
 			continue
 		kinds[prop.definition.id] = true
+		if prop.definition.can_be_repaired():
+			continue
 		places.append(tile)
 		var area: Rect2i = prop.get_footprint()
 		var beside: Vector2i = area.position

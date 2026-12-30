@@ -1,6 +1,6 @@
 class_name RuinDefinition
 extends GatherTargetDefinition
-## A ruin that can be searched once. Instances live in data/ruins.
+## A ruin that can be searched. Instances live in data/ruins.
 
 enum Kind { TRUCK, FACTORY, TOWER }
 
@@ -13,8 +13,12 @@ enum Kind { TRUCK, FACTORY, TOWER }
 ## on the nearest free place instead.
 @export var tile: Vector2i
 @export var footprint := Vector2i(2, 2)
-## Item ID -> amount found.
+## How many times it can be searched.
+@export var searches: int = 1
+## Item ID -> amount found in each search.
 @export var items: Dictionary[StringName, int] = {}
+## Whether the last search also finds a technology.
+@export var has_technology: bool = false
 ## Tiles around it that become explored.
 @export var reveal_radius: int = 0
 @export var sprite: Texture2D

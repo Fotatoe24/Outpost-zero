@@ -122,6 +122,7 @@ func _generate() -> void:
 		var house: RuinDefinition = (load("res://data/dressing.tres") as DressingSettings).house
 		for tile: Vector2i in dressing.houses:
 			ruins[tile] = house
+		ruins.merge(dressing.places)
 
 
 func _plan_regions(random: RandomNumberGenerator) -> void:

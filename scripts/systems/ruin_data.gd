@@ -1,11 +1,11 @@
 class_name RuinData
 extends RefCounted
-## Every ruin on the map, where it stands and whether it has been searched. They
+## Every ruin on the map, where it stands and how often it was searched. They
 ## are solid, stay forever and can't be built on.
 
 ## One was added after the start of the game.
 signal added(ruin: Ruin)
-## A ruin was searched.
+## A ruin was searched, maybe not for the last time.
 signal changed(ruin: Ruin)
 ## Everything was replaced by a saved state.
 signal replaced
@@ -15,7 +15,14 @@ class Ruin:
 	var definition: RuinDefinition
 	## First tile (lowest X and Y).
 	var tile: Vector2i
-	var is_searched: bool = false
+	## How many times it was searched.
+	var searches: int = 0
+	## Whether nothing is left in it.
+	var is_searched: bool:
+		get:
+			return searches >= definition.searches
+		set(value):
+			searches = definition.searches if value else 0
 	## Whether the world didn't have it at the start.
 	var is_added: bool = false
 
@@ -79,7 +86,7 @@ func get_searched_count() -> int:
 
 
 func mark_searched(ruin: Ruin) -> void:
-	ruin.is_searched = true
+	ruin.searches += 1
 	changed.emit(ruin)
 
 
@@ -94,7 +101,7 @@ func copy_from(other: RuinData) -> void:
 		_ruins.append(ruin)
 	for index: int in _ruins.size():
 		_ruins[index].tile = other._ruins[index].tile
-		_ruins[index].is_searched = other._ruins[index].is_searched
+		_ruins[index].searches = other._ruins[index].searches
 	_index_tiles()
 	replaced.emit()
 
@@ -103,11 +110,13 @@ func copy_from(other: RuinData) -> void:
 func to_array() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for ruin: Ruin in _ruins:
-		if _is_generated and not ruin.is_searched and not ruin.is_added:
+		if _is_generated and ruin.searches == 0 and not ruin.is_added:
 			continue
 		entries.append({
 			"id": String(ruin.definition.id), "x": ruin.tile.x, "y": ruin.tile.y, "searched": ruin.is_searched
 		})
+		if ruin.definition.searches > 1:
+			entries.back()["searches"] = ruin.searches
 	return entries
 
 
@@ -140,6 +149,11 @@ func _read_searched(entries: Array, buildings: BuildingData) -> bool:
 		if ruin == null or String(ruin.definition.id) != entry["id"]:
 			return false
 		ruin.is_searched = entry["searched"]
+		if ruin.definition.searches > 1:
+			var searches: Variant = entry.get("searches")
+			if not JsonValues.is_whole_number(searches) or searches < 0:
+				return false
+			ruin.searches = mini(int(searches), ruin.definition.searches)
 	return _by_tile.keys().all(func(tile: Vector2i) -> bool: return buildings.get_at(tile) == null)
 
 

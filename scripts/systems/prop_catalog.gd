@@ -7,7 +7,7 @@ const IDS: Array[StringName] = [
 	&"street_lamp", &"sign", &"billboard", &"bus_stop", &"car_wreck", &"red_car_wreck", &"barrier", &"traffic_cone",
 	&"pylon", &"wire_fence", &"wooden_fence", &"container", &"pipes", &"crates", &"barrel", &"toxic_barrels",
 	&"dumpster", &"tires", &"junction_box", &"water_tower",
-	&"radiation_sign",
+	&"radiation_sign", &"old_pump",
 ]
 
 ## Loaded on first use. Preloading them could run before PropDefinition has

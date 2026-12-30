@@ -1,9 +1,24 @@
-[gd_resource type="Resource" script_class="PlaceSettings" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="PlaceSettings" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/place_settings.gd" id="1"]
+[ext_resource type="Resource" path="res://data/ruins/hospital.tres" id="2"]
+[ext_resource type="Resource" path="res://data/ruins/warehouse.tres" id="3"]
+[ext_resource type="Resource" path="res://data/ruins/lab.tres" id="4"]
+[ext_resource type="Resource" path="res://data/ruins/power_plant.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="6"]
 
 [resource]
 script = ExtResource("1")
+ruins = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+count_per_ruin = Vector2i(3, 4)
+ruin_road_distance = 3
+ruin_gap = 30
+other_ruin_gap = 10
+ruin_ore_distance = 3
+pump_count = Vector2i(5, 7)
+pump_road_distance = 2
+pump_gap = 30
+start_distance = 60.0
 patch_count = Vector2i(8, 12)
 patch_side = Vector2i(6, 10)
 patch_strength = 1.5

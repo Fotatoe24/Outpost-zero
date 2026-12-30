@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RuinDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ruin_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update2_Dangerous_Places/ruin_power_plant.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+gather_animation = &"pick"
+hit_effect = &"fx_spark"
+id = &"power_plant"
+display_name = "Power plant"
+kind = 1
+footprint = Vector2i(3, 3)
+searches = 3
+items = Dictionary[StringName, int]({
+&"steel": 3,
+&"wire": 6
+})
+sprite = ExtResource("2")
+radiation = 3.0
+radiation_reach = 8.0

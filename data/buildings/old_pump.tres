@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update2_Dangerous_Places/old_pump_on.png" id="2"]
+[ext_resource type="Resource" path="res://data/recipes/pump_water.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"old_pump"
+display_name = "Old pump"
+description = "Pumps untreated water out of the ground, without power."
+category = 3
+footprint = Vector2i(1, 1)
+solid = true
+is_found = true
+sprites = Array[Texture2D]([ExtResource("2")])
+frame_count = 4
+recipe = ExtResource("3")
+output_capacity = 10
+fills_up = true

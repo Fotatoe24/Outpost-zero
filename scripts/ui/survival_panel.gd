@@ -51,6 +51,13 @@ const IRRADIATED_NOTICE := "Irradiated: health recovers slowly. Rad pills help, 
 const INJURED_NOTICE := "Injured: you walk slower until you use a bandage with H."
 const DISMANTLE_HINT := "Hold E to dismantle the %s."
 const SEARCH_HINT := "Hold E to search the %s."
+## Its name, which search it is, and how many there are.
+const SEARCHES_HINT := "Hold E to search the %s (%d of %d)."
+const FIX_HINT := "Hold E to repair the %s."
+## Its name, and the items.
+const NO_PARTS_HINT := "The %s can be repaired with %s."
+const FIXED_NOTICE := "The %s works again"
+const TECHNOLOGY_NOTICE := "The lab's notes explain %s. It is researched now."
 const NOTICE_SECONDS := 10.0
 const DEATH_SECONDS := 8.0
 const ICON_SIDE := 24.0
@@ -98,6 +105,10 @@ func _ready() -> void:
 	runner.simulation.night_noticed.connect(_show_notice.bind(NIGHT_NOTICE, ICONS[Survival.Need.WARMTH]))
 	runner.simulation.ailments.injured.connect(_show_notice.bind(INJURED_NOTICE, BANDAGE_ICON))
 	runner.simulation.ailments.irradiated.connect(_show_notice.bind(IRRADIATED_NOTICE, RADIATION_ICON))
+	runner.simulation.prop_repaired.connect(func(prop: PropData.Prop) -> void:
+		build_bar.show_status(FIXED_NOTICE % prop.definition.display_name.to_lower()))
+	runner.simulation.technology_found.connect(func(technology: TechnologyDefinition) -> void:
+		build_bar.show_status(TECHNOLOGY_NOTICE % technology.display_name))
 	runner.simulation.weather.warned.connect(_on_weather_warned)
 	runner.simulation.combat.warned.connect(_on_attack_warned)
 
@@ -185,7 +196,8 @@ func _get_message(simulation: Simulation) -> String:
 		_icon = ICONS[warning]
 		_is_urgent = warning == Survival.Need.HEALTH
 		return WARNINGS[warning]
-	if simulation.radiation.get_rate(simulation.player_position) > 0.0:
+	# Beside a ruin, its hint says more, and the edges of the screen still glow.
+	if simulation.gathering.get_target_ruin() == null and simulation.radiation.get_rate(simulation.player_position) > 0.0:
 		_icon = RADIATION_ICON
 		return RADIATION_WARNING
 	var defenses: Defenses = simulation.defenses
@@ -208,12 +220,18 @@ func _get_message(simulation: Simulation) -> String:
 	if ruin != null and not simulation.is_gathering:
 		_is_hint = true
 		_icon = RUIN_ICON
-		return SEARCH_HINT % ruin.definition.display_name.to_lower()
+		var ruin_name: String = ruin.definition.display_name.to_lower()
+		if ruin.definition.searches > 1:
+			return SEARCHES_HINT % [ruin_name, ruin.searches + 1, ruin.definition.searches]
+		return SEARCH_HINT % ruin_name
 	var prop: PropData.Prop = simulation.gathering.get_target_prop()
-	if prop != null and not simulation.is_gathering:
+	if prop != null and (not simulation.is_gathering or simulation.gathering.lacks_parts()):
 		_is_hint = true
 		_icon = null
-		return DISMANTLE_HINT % prop.definition.display_name.to_lower()
+		var prop_name: String = prop.definition.display_name.to_lower()
+		if simulation.gathering.lacks_parts():
+			return NO_PARTS_HINT % [prop_name, Diagnostics.describe_items(prop.definition.repair_cost)]
+		return (FIX_HINT if prop.definition.can_be_repaired() else DISMANTLE_HINT) % prop_name
 	return ""
 
 

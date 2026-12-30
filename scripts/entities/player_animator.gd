@@ -35,6 +35,7 @@ func setup(runner: SimulationRunner) -> void:
 	_runner.simulation.item_gathered.connect(_on_item_gathered.unbind(1))
 	_runner.simulation.ruin_searched.connect(_on_ruin_searched)
 	_runner.simulation.prop_dismantled.connect(_on_item_gathered.unbind(1))
+	_runner.simulation.prop_repaired.connect(_on_item_gathered.unbind(1))
 
 
 ## Call once per physics frame. `direction` is where the player walks, or zero.

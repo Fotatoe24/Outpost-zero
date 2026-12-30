@@ -17,6 +17,10 @@ signal item_gathered(item_id: StringName)
 signal ruin_searched(ruin: RuinData.Ruin)
 ## The prop is still there while this is emitted.
 signal prop_dismantled(prop: PropData.Prop)
+## A building stands in its place now.
+signal prop_repaired(prop: PropData.Prop)
+## In a lab. It is researched now.
+signal technology_found(technology: TechnologyDefinition)
 ## Someone answered the Beacon. Only the first time.
 signal help_called
 ## The player set out for another shelter. Time then passes quickly.
@@ -120,7 +124,9 @@ func _init(p_world_data: WorldData) -> void:
 	gathering = Gathering.new(
 		gatherables, world_data, buildings, player_inventory, ruins, props, gear, exploration_settings.search_seconds
 	)
+	gathering.get_missing_items = get_missing_items
 	gathering.ruin_searched.connect(_on_ruin_searched)
+	gathering.prop_repaired.connect(_on_prop_repaired)
 	gathering.prop_dismantled.connect(_on_prop_dismantled)
 	buildings.building_added.connect(_on_building_added)
 	buildings.building_removed.connect(_on_building_removed)
@@ -130,6 +136,7 @@ func _init(p_world_data: WorldData) -> void:
 	research.finished.connect(_on_research_finished)
 	weather.changed.connect(_on_weather_changed)
 	gear.changed.connect(_on_gear_changed)
+	progress.has_places = world_data.has_places()
 	path_finder = PathFinder.new(buildings, gatherables, ruins, props)
 	workers = Workers.new(buildings, machines, player_inventory, clock, path_finder)
 	workers.road_speed = player_settings.road_speed
@@ -383,6 +390,8 @@ func is_solid(tile: Vector2i) -> bool:
 ## its upgrades. What a Research Station received stays with the technologies.
 func remove_building(id: int) -> void:
 	var building: PlacedBuilding = buildings.get_by_id(id)
+	if building.definition.is_found:
+		return
 	var refund: Dictionary[StringName, int] = building.get_refund()
 	for item_id: StringName in refund:
 		player_inventory.add(item_id, refund[item_id])
@@ -672,6 +681,7 @@ func _change_world(new_world: WorldData) -> void:
 	ruins.change_world(new_world)
 	props.change_world(new_world)
 	radiation.change_world(new_world)
+	progress.has_places = new_world.has_places()
 	world_changed.emit()
 
 
@@ -1157,11 +1167,22 @@ func _is_anyone_on(tile: Vector2i) -> bool:
 
 
 func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
+	var is_first: bool = ruin.searches == 0
 	ruins.mark_searched(ruin)
 	for item_id: StringName in ruin.definition.items:
 		player_inventory.add(item_id, ruin.definition.items[item_id])
 	if ruin.definition.reveal_radius > 0:
 		exploration.reveal(ruin.tile, ruin.definition.reveal_radius)
+	progress.add(ObjectiveProgress.get_searched_key(ruin.definition.id))
+	if is_first:
+		_count_ruin(ruin)
+	ruin_searched.emit(ruin)
+	if ruin.definition.has_technology and ruin.is_searched:
+		_find_technology()
+
+
+## Only for the first search of a ruin.
+func _count_ruin(ruin: RuinData.Ruin) -> void:
 	progress.add(ObjectiveProgress.SEARCHED_RUIN)
 	if ruin.is_added:
 		story.find_last_log()
@@ -1169,7 +1190,21 @@ func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
 		story.search_ruin(ruin.definition.kind, _get_logs_per_ruin())
 	if ruin.definition.kind == RuinDefinition.Kind.TOWER:
 		story.happen(Story.TOWER_SEARCHED)
-	ruin_searched.emit(ruin)
+
+
+## Finishes the technology being worked on, or else the first one that can be. The
+## player gets back what it had received.
+func _find_technology() -> void:
+	var found: TechnologyDefinition = research.current
+	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+		if found == null and research.get_state(technology) == Research.State.AVAILABLE:
+			found = technology
+	if found == null:
+		return
+	research.get_items(found).move_all_to(player_inventory)
+	research.mark_researched(found)
+	research.finished.emit(found)
+	technology_found.emit(found)
 
 
 ## Its items count as gathered.
@@ -1180,6 +1215,15 @@ func _on_prop_dismantled(prop: PropData.Prop) -> void:
 		progress.add(ObjectiveProgress.get_gathered_key(item_id), amount)
 	prop_dismantled.emit(prop)
 	props.remove(prop)
+
+
+## The building in its place was never paid for as one, so it is free.
+func _on_prop_repaired(prop: PropData.Prop) -> void:
+	_pay(prop.definition.repair_cost)
+	prop_repaired.emit(prop)
+	props.remove(prop)
+	buildings.place(BuildingCatalog.find(prop.definition.becomes), prop.tile, 0, true)
+	progress.add(ObjectiveProgress.REPAIRED_PUMP)
 
 
 func _on_building_added(building: PlacedBuilding) -> void:
