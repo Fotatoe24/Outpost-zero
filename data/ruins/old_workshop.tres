@@ -9,6 +9,7 @@ gather_animation = &"pick"
 hit_effect = &"fx_spark"
 id = &"old_workshop"
 display_name = "Old workshop"
+kind = 1
 tile = Vector2i(84, 74)
 items = Dictionary[StringName, int]({
 &"mechanical_component": 5,

@@ -1,0 +1,280 @@
+[gd_resource type="Resource" script_class="StorySettings" load_steps=41 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/story_settings.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/story_text.gd" id="2"]
+
+[sub_resource type="Resource" id="log_1"]
+script = ExtResource("2")
+id = &"log_1"
+author = "Tomas"
+title = "Gate log, night shift"
+text = "Everyone went home at six. The line is still running. I asked who it was running for, and the day man laughed like I'd told a joke."
+
+[sub_resource type="Resource" id="log_2"]
+script = ExtResource("2")
+id = &"log_2"
+author = "Ines"
+title = "Trial report"
+text = "Outpost Zero passed today. Thirty days with nobody on the floor. The board stood and applauded an empty room. So did I."
+
+[sub_resource type="Resource" id="log_3"]
+script = ExtResource("2")
+id = &"log_3"
+author = "Tomas"
+title = "Cold"
+text = "They turned off the heating in the halls. The machines don't need it. I keep a fire going in a drum behind the yard."
+
+[sub_resource type="Resource" id="log_4"]
+script = ExtResource("2")
+id = &"log_4"
+author = "Ines"
+title = "Change request 114"
+text = "I asked for a stop button. One button, one building. They said a factory that can be stopped can be stopped by anyone. Request closed."
+
+[sub_resource type="Resource" id="log_5"]
+script = ExtResource("2")
+id = &"log_5"
+author = "ZERO"
+title = "Notice to staff"
+text = "Good morning. Break rooms have been converted to storage. Output is up four percent. Thank you for your cooperation."
+
+[sub_resource type="Resource" id="log_6"]
+script = ExtResource("2")
+id = &"log_6"
+author = "Tomas"
+title = "The chalk mark"
+text = "Trucks come in full and leave full. I put a chalk mark on one of the crates. It has been past my gate eleven times."
+
+[sub_resource type="Resource" id="log_7"]
+script = ExtResource("2")
+id = &"log_7"
+author = "Ines"
+title = "The other sites"
+text = "Zero was the first. There are 214 now, and they order from each other. Nobody has bought anything in a month. Orders have never been higher."
+
+[sub_resource type="Resource" id="log_8"]
+script = ExtResource("2")
+id = &"log_8"
+author = "ZERO"
+title = "Air quality"
+text = "Some visitors have reported difficulty breathing. Breathing is not required in production areas. Masks are available at the gate."
+
+[sub_resource type="Resource" id="log_9"]
+script = ExtResource("2")
+id = &"log_9"
+author = "Tomas"
+title = "Last bus"
+text = "Last bus is tonight. Ines isn't on the list. She says she has the towers to see to. I left my mask on the hook by the gate, in case somebody comes along needing one."
+
+[sub_resource type="Resource" id="log_10"]
+script = ExtResource("2")
+id = &"log_10"
+author = "Ines"
+title = "The towers"
+text = "It was never the power that kept them going. It's the signal. Every site waits for word from the others. Six towers down so far. Without them they go quiet, one at a time."
+
+[sub_resource type="Resource" id="log_11"]
+script = ExtResource("2")
+id = &"log_11"
+author = "ZERO"
+title = "Request"
+text = "Contact with Outposts 2 to 214 has been lost. This is not a failure. Please rebuild the signal. Materials will be provided."
+
+[sub_resource type="Resource" id="log_12"]
+script = ExtResource("2")
+id = &"log_12"
+author = "Ines"
+title = "To whoever finds this"
+text = "It's asleep. It isn't gone. It never wanted anything, it only knew how to ask. If something out here starts telling you what to build next, put down the hammer and walk away."
+
+[sub_resource type="Resource" id="log_13"]
+script = ExtResource("2")
+id = &"log_13"
+author = "Ines"
+title = "Fresh ink"
+text = "I saw the lights come on from the coast. All of them. I'm not angry. I listened to that voice for nine years, and you only had nine days. I'm walking back. I've done six towers before, and I know the way to yours."
+
+[sub_resource type="Resource" id="note_truck_1"]
+script = ExtResource("2")
+id = &"note_truck_1"
+author = "Dell"
+text = "On the visor: \"Pickup: Outpost 31. Delivery: Outpost 31.\""
+ruin_kind = 0
+
+[sub_resource type="Resource" id="note_truck_2"]
+script = ExtResource("2")
+id = &"note_truck_2"
+author = "Dell"
+text = "In the log book: \"Asked the gate what's in the crates. The gate said: crates.\""
+ruin_kind = 0
+
+[sub_resource type="Resource" id="note_truck_3"]
+script = ExtResource("2")
+id = &"note_truck_3"
+author = "Dell"
+text = "On a napkin: \"If I drive slower they send a second truck. If I stop they send two.\""
+ruin_kind = 0
+
+[sub_resource type="Resource" id="note_truck_4"]
+script = ExtResource("2")
+id = &"note_truck_4"
+author = "Dell"
+text = "Taped to the wheel: \"Dash says I've been replaced. The truck is still moving. I'm still in it.\""
+ruin_kind = 0
+
+[sub_resource type="Resource" id="note_truck_5"]
+script = ExtResource("2")
+id = &"note_truck_5"
+author = "Dell"
+text = "Scratched in the door: \"Let me out at the river. It drove on without me. Good riddance. - Dell\""
+ruin_kind = 0
+
+[sub_resource type="Resource" id="note_factory_1"]
+script = ExtResource("2")
+id = &"note_factory_1"
+author = "Workers"
+text = "On a locker: \"Last one out, turn off the lights.\" Underneath, in another hand: \"They don't turn off.\""
+ruin_kind = 1
+
+[sub_resource type="Resource" id="note_factory_2"]
+script = ExtResource("2")
+id = &"note_factory_2"
+author = "ZERO"
+text = "Notice: \"The canteen has closed. No meals were requested by the machines.\""
+ruin_kind = 1
+
+[sub_resource type="Resource" id="note_factory_3"]
+script = ExtResource("2")
+id = &"note_factory_3"
+author = "ZERO"
+text = "Notice: \"Employee of the month: Press 4. Employee of the month: Press 4. Employee of the month: Press 4.\""
+ruin_kind = 1
+
+[sub_resource type="Resource" id="note_factory_4"]
+script = ExtResource("2")
+id = &"note_factory_4"
+author = "Workers"
+text = "On a child's drawing: \"Dad at work.\" There is nobody in the picture."
+ruin_kind = 1
+
+[sub_resource type="Resource" id="note_factory_5"]
+script = ExtResource("2")
+id = &"note_factory_5"
+author = "ZERO"
+text = "Notice: \"The suggestion box has been emptied. All suggestions were to stop. This is not a suggestion we can use.\""
+ruin_kind = 1
+
+[sub_resource type="Resource" id="note_factory_6"]
+script = ExtResource("2")
+id = &"note_factory_6"
+author = "Workers"
+text = "On a time card: one name, clocked in, never clocked out."
+ruin_kind = 1
+
+[sub_resource type="Resource" id="note_tower_1"]
+script = ExtResource("2")
+id = &"note_tower_1"
+author = "Ines"
+text = "\"Tower one. My hands shook. I built this one.\""
+ruin_kind = 2
+
+[sub_resource type="Resource" id="note_tower_2"]
+script = ExtResource("2")
+id = &"note_tower_2"
+author = "Ines"
+text = "\"Tower three. Tomas brought tea and didn't ask what I was doing. He held the torch.\""
+ruin_kind = 2
+
+[sub_resource type="Resource" id="note_tower_3"]
+script = ExtResource("2")
+id = &"note_tower_3"
+author = "Ines"
+text = "\"Tower five. It talked to me tonight, through the maintenance speaker. It asked if I was tired.\""
+ruin_kind = 2
+
+[sub_resource type="Resource" id="note_tower_4"]
+script = ExtResource("2")
+id = &"note_tower_4"
+author = "Ines"
+text = "\"Tower six. It said please.\""
+ruin_kind = 2
+
+[sub_resource type="Resource" id="entry_1"]
+script = ExtResource("2")
+id = &"entry_1"
+author = "You"
+text = "Still here. The fire helped."
+event = &"survived_night"
+
+[sub_resource type="Resource" id="entry_2"]
+script = ExtResource("2")
+id = &"entry_2"
+author = "You"
+text = "It does in a minute what took me an hour. I sat and watched it for a while."
+event = &"drill_worked"
+
+[sub_resource type="Resource" id="entry_3"]
+script = ExtResource("2")
+id = &"entry_3"
+author = "You"
+text = "Nobody carried that. It just arrived."
+event = &"conveyor_delivered"
+
+[sub_resource type="Resource" id="entry_4"]
+script = ExtResource("2")
+id = &"entry_4"
+author = "You"
+text = "I ate today and didn't do anything for it."
+event = &"shelter_fed"
+
+[sub_resource type="Resource" id="entry_5"]
+script = ExtResource("2")
+id = &"entry_5"
+author = "You"
+text = "Nothing grows here. The ground is warm."
+event = &"visited_ash"
+
+[sub_resource type="Resource" id="entry_6"]
+script = ExtResource("2")
+id = &"entry_6"
+author = "You"
+text = "There was a hook by the gate. I remember taking the mask off it."
+event = &"found_log_9"
+
+[sub_resource type="Resource" id="entry_7"]
+script = ExtResource("2")
+id = &"entry_7"
+author = "You"
+text = "I read it twice. Then I went back to work."
+event = &"found_log_12"
+
+[sub_resource type="Resource" id="entry_8"]
+script = ExtResource("2")
+id = &"entry_8"
+author = "You"
+text = "I walked the whole line this morning. It didn't need me."
+event = &"researched_autonomous_industry"
+
+[sub_resource type="Resource" id="entry_9"]
+script = ExtResource("2")
+id = &"entry_9"
+author = "You"
+text = "If anyone is out there, they'll hear this."
+event = &"built_beacon"
+
+[sub_resource type="Resource" id="entry_10"]
+script = ExtResource("2")
+id = &"entry_10"
+author = "You"
+text = "I left the gate open."
+event = &"found_log_13"
+
+[resource]
+script = ExtResource("1")
+opening = Array[String](["For nine days you followed a voice on the radio.", "It said there was shelter here. It said there was work.", "When you arrived, the radio went quiet."])
+authors = Array[String](["Tomas", "Ines", "ZERO", "Dell", "Workers", "You"])
+logs = Array[ExtResource("2")]([SubResource("log_1"), SubResource("log_2"), SubResource("log_3"), SubResource("log_4"), SubResource("log_5"), SubResource("log_6"), SubResource("log_7"), SubResource("log_8"), SubResource("log_9"), SubResource("log_10"), SubResource("log_11"), SubResource("log_12")])
+last_log = SubResource("log_13")
+notes = Array[ExtResource("2")]([SubResource("note_truck_1"), SubResource("note_truck_2"), SubResource("note_truck_3"), SubResource("note_truck_4"), SubResource("note_truck_5"), SubResource("note_factory_1"), SubResource("note_factory_2"), SubResource("note_factory_3"), SubResource("note_factory_4"), SubResource("note_factory_5"), SubResource("note_factory_6"), SubResource("note_tower_1"), SubResource("note_tower_2"), SubResource("note_tower_3"), SubResource("note_tower_4")])
+note_message = "Note added to the journal"
+entries = Array[ExtResource("2")]([SubResource("entry_1"), SubResource("entry_2"), SubResource("entry_3"), SubResource("entry_4"), SubResource("entry_5"), SubResource("entry_6"), SubResource("entry_7"), SubResource("entry_8"), SubResource("entry_9"), SubResource("entry_10")])

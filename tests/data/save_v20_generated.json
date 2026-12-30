@@ -1,0 +1,208 @@
+{
+	"version": 20,
+	"world": {
+		"generator": 2,
+		"width": 512,
+		"height": 512,
+		"seed": 1
+	},
+	"next_id": 1,
+	"buildings": [],
+	"machines": [],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 4,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [
+		{
+			"id": "supply_truck",
+			"x": 264,
+			"y": 232,
+			"searched": true
+		},
+		{
+			"id": "radio_tower",
+			"x": 224,
+			"y": 323,
+			"searched": true
+		},
+		{
+			"id": "weather_tower",
+			"x": 394,
+			"y": 234,
+			"searched": true
+		},
+		{
+			"id": "collapsed_factory",
+			"x": 271,
+			"y": 402,
+			"searched": true
+		}
+	],
+	"explored": [
+		{
+			"x": 6,
+			"y": 9,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAD/AADg/wAA8P8AAPz/AAD+/wCA//8AwP//AOD//wDg//8A8P//APj//wD4//8A/P//AP7//wD+//8A/v//AP///wD///8A////gP///4D///8="
+		},
+		{
+			"x": 6,
+			"y": 10,
+			"tiles": "gP///4D///+A////gP///4D///+A////gP///4D///+A////AP///wD///8A////AP7//wD+//8A/v//APz//wD4//8A+P//APD//wDg//8A4P//AMD//wCA//8AAP7/AAD8/wAA8P8AAOD/AAAA/wAAAPgAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 7,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAgAAAAIAAAADAAAAAwAAAAOAAAADgAAAA4AAAAOAAAADgAAAA4AAAAOAAAADAAAAAwAAAAIAAAACAAAAAAAAAAAAAAADgAAAA+AAAAP4AAAD/AACA/wAAwP8AAMD/AADg/wAA4P8AAPD/AADw/wAA8P8="
+		},
+		{
+			"x": 7,
+			"y": 8,
+			"tiles": "AADw/wAA8P8AAPD/AADw/wAA4P8AAOD/AADA/wAAwP8AAID/AAAA/wAAAP4AAAD4AAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 7,
+			"y": 9,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAD/AQAA/w8AAP8fAAD/fwAA//8AAP//AwD//wcA//8PAP//DwD//x8A//8/AP//PwD//38A////AP///wD///8A////Af///wH///8B////A////wM="
+		},
+		{
+			"x": 7,
+			"y": 10,
+			"tiles": "////A////wP///8D////A////wP///8D////A////wP///8D////Af///wH///8B////AP///wD///8A//9/AP//PwD//z8A//8fAP//DwD//w8A//8HAP//AwD//wAA/38AAP8fAAD/DwAA/wEAAD8AAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 8,
+			"y": 6,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwB8AAPB/AAA="
+		},
+		{
+			"x": 8,
+			"y": 7,
+			"tiles": "/P8BAP7/AwD//wcA//8PAP//DwD//x8A//8fAP//PwD//z8A//8/AP//PwD//z8A//8/AP//PwD//x8A//8fAP//DwD//w8A//8HAP7/AwD//wEA/38AAP8fAAD/AQAA/wMAAP8HAAD/BwAA/w8AAP8PAAD/HwAA/x8AAP8fAAA="
+		},
+		{
+			"x": 8,
+			"y": 8,
+			"tiles": "/x8AAP8fAAD/HwAA/x8AAP8PAAD/DwAA/wcAAP8HAAD/AwAA/wEAAP8AAAA/AAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 8,
+			"y": 12,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4A8AAPg/AAD+/wAA//8BgP//A8D//wfA//8H4P//D+D//w/w//8f8P//H/D//x/w//8f8P//H/D//x/w//8f4P//D+D//w/A//8HwP//B4D//wMA//8BAP7/AAD4PwA="
+		},
+		{
+			"x": 8,
+			"y": 13,
+			"tiles": "AOAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 11,
+			"y": 6,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAADAAAAA8AAAAPgAAAD+AAAA/wAAgP8AAID/AADA/wAA4P8AAOD/AADw/wAA+P8="
+		},
+		{
+			"x": 11,
+			"y": 7,
+			"tiles": "AAD4/wAA+P8AAPz/AAD8/wAA/P8AAP7/AAD+/wAA/v8AAP7/AAD+/wAA/v8AAP7/AAD+/wAA/v8AAP7/AAD+/wAA/P8AAPz/AAD8/wAA+P8AAPj/AAD4/wAA8P8AAOD/AADg/wAAwP8AAID/AACA/wAAAP8AAAD+AAAA+AAAAPA="
+		},
+		{
+			"x": 11,
+			"y": 8,
+			"tiles": "AAAAwAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 12,
+			"y": 6,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wAA/P8HAP//PwD//38A////Af///wP///8P////H////z////8/////f/////////////////////8="
+		},
+		{
+			"x": 12,
+			"y": 7,
+			"tiles": "/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////3////8/////P////x////8P////A////wE="
+		},
+		{
+			"x": 12,
+			"y": 8,
+			"tiles": "//9/AP//PwD8/wcA4P8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 13,
+			"y": 6,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAMAAAA="
+		},
+		{
+			"x": 13,
+			"y": 7,
+			"tiles": "AwAAAAMAAAAHAAAABwAAAAcAAAAPAAAADwAAAA8AAAAPAAAADwAAAA8AAAAPAAAADwAAAA8AAAAPAAAADwAAAAcAAAAHAAAABwAAAAMAAAADAAAAAwAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+		"food": 6,
+		"clean_water": 6,
+		"wood": 10,
+		"mechanical_component": 4,
+		"iron_ingot": 20
+	},
+	"progress": {
+		"counts": {
+			"searched_ruin": 4
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"find_ruin"
+		],
+		"seen_items": [
+			"clean_water",
+			"food",
+			"iron_ingot",
+			"mechanical_component",
+			"wood"
+		]
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 4,
+		"current": {
+
+		},
+		"series": {
+
+		}
+	},
+	"clock": 204,
+	"survival": {
+		"health": 36000000,
+		"food": 35184000,
+		"water": 34470000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 204,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [],
+	"weather": {
+		"seed": 1,
+		"count": 1,
+		"current": null,
+		"next": {
+			"weather": "dust_storm",
+			"start": 14417,
+			"length": 2684,
+			"done": 0
+		}
+	},
+	"player_position": [
+		272.0,
+		404.5
+	]
+}

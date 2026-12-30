@@ -17,7 +17,9 @@ const RESEARCHED := &"researched"
 const CALLED_FOR_HELP := &"called_for_help"
 ## What items delivered to any kind of generator are counted for.
 const GENERATOR := &"generator"
+const SHELTER := &"shelter"
 const SEARCHED_RUIN := &"searched_ruin"
+const CONVEYED_PREFIX := "conveyed_"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
 
 ## Items the player has had at least once.
@@ -52,7 +54,7 @@ static func get_conveyor_fed_key(item_id: StringName) -> StringName:
 
 
 static func get_conveyed_key(item_id: StringName, building_id: StringName) -> StringName:
-	return StringName("conveyed_%s_to_%s" % [item_id, building_id])
+	return StringName(CONVEYED_PREFIX + "%s_to_%s" % [item_id, building_id])
 
 
 ## For items the player put in by hand.
@@ -114,6 +116,11 @@ func is_done(objective: ObjectiveDefinition) -> bool:
 ## Whether a counter has ever counted anything.
 func has_counted(counter: StringName) -> bool:
 	return _counts.get(counter, 0) > 0
+
+
+## Whether any item was ever delivered by conveyor.
+func has_conveyed() -> bool:
+	return _counts.keys().any(func(counter: StringName) -> bool: return counter.begins_with(CONVEYED_PREFIX))
 
 
 ## Never more than the goal's amount.

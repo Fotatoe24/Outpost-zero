@@ -85,6 +85,10 @@ toggle_map={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":77)]
 }
+toggle_journal={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":74)]
+}
 toggle_speed={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":84)]
@@ -100,6 +104,10 @@ gather={
 toggle_free_building={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"device":-1,"physical_keycode":4194333)]
+}
+test_log={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"device":-1,"physical_keycode":4194334)]
 }
 toggle_objectives={
 "deadzone": 0.2,

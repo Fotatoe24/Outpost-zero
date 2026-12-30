@@ -1,0 +1,337 @@
+{
+	"version": 20,
+	"world": {
+		"generator": 1,
+		"width": 128,
+		"height": 128,
+		"seed": 68
+	},
+	"next_id": 4,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "advanced_generator",
+			"x": 66,
+			"y": 74,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 2,
+			"type": "beacon",
+			"x": 66,
+			"y": 70,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		},
+		{
+			"id": 3,
+			"type": "shelter",
+			"x": 70,
+			"y": 70,
+			"rotation": 0,
+			"free": true,
+			"upgrades": []
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"coal": 10
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						50,
+						3,
+						1,
+						0,
+						9
+					],
+					"cycles": [
+						0,
+						5,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						9
+					],
+					"cycles_burn_coal_fast": [
+						0,
+						5,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						14,
+						1,
+						1,
+						0,
+						9
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal_fast"
+		},
+		{
+			"id": 2,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						50,
+						3,
+						1,
+						0,
+						9
+					],
+					"cycles": [
+						0,
+						50,
+						1,
+						1,
+						0,
+						9
+					]
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "high",
+			"output_limit": 0,
+			"has_called": true
+		},
+		{
+			"id": 3,
+			"input": {
+
+			}
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 4,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [
+		{
+			"id": "old_workshop",
+			"x": 84,
+			"y": 74,
+			"searched": true
+		},
+		{
+			"id": "supply_truck",
+			"x": 44,
+			"y": 49,
+			"searched": true
+		},
+		{
+			"id": "collapsed_factory",
+			"x": 42,
+			"y": 106,
+			"searched": false
+		},
+		{
+			"id": "stranded_truck",
+			"x": 13,
+			"y": 56,
+			"searched": false
+		},
+		{
+			"id": "old_power_station",
+			"x": 76,
+			"y": 16,
+			"searched": false
+		},
+		{
+			"id": "radio_tower",
+			"x": 112,
+			"y": 88,
+			"searched": true
+		},
+		{
+			"id": "survey_tower",
+			"x": 106,
+			"y": 25,
+			"searched": false
+		},
+		{
+			"id": "weather_tower",
+			"x": 15,
+			"y": 111,
+			"searched": false
+		}
+	],
+	"explored": [
+		{
+			"x": 1,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AQAA/wcAwP8fAOD/PwDw/38A+P//APj//wD8//8B/P//Af7//wP+//8D/v//w/7///v+/////v////7////8/////P////j////4////8P///+D////A////AP///wD8//8="
+		},
+		{
+			"x": 1,
+			"y": 2,
+			"tiles": "AID//wCA//8AwP//AMD//wDA//8AwP//AMD//wDA//8AwP//AMD//wDA//8AgP//AID//wCA//8AAP//AAD//wAA/v8AAP7/AAD8/wAA+P8AAPD/AADg/wAAwP8AAID/AAAA/gAAAPgAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 2,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwAAAP8DAAD/DwAA/z8AAP9/AAD//wAA//8BAP//AwD//wcA//8PAP//DwD//x8A//8fAP//PwA="
+		},
+		{
+			"x": 2,
+			"y": 2,
+			"tiles": "////Af///wf///8f////P////3//////////////////////////////////////////////////////////////////////////////////////////////////P////w/8//8DgP9/AID/AACA/wAAgP8AAID/AAAA/wAAAP8="
+		},
+		{
+			"x": 2,
+			"y": 3,
+			"tiles": "AAAA/wAAAP4AAAD+AAAA/gAAAPwAAAD4AAAA+AAAAPAAAADgAAAA4AAAAMAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 3,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4PwA="
+		},
+		{
+			"x": 3,
+			"y": 2,
+			"tiles": "AP//AeD//w/w//8f/P//f/7///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8="
+		},
+		{
+			"x": 3,
+			"y": 3,
+			"tiles": "/////////////////////////////////////////////////////////////////v////z//3/w//8f4P//DwD//wEA+D8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+		"food": 5,
+		"clean_water": 5,
+		"wood": 8,
+		"mechanical_component": 4,
+		"iron_ingot": 7
+	},
+	"progress": {
+		"counts": {
+			"searched_ruin": 3,
+			"built_advanced_generator": 1,
+			"built_beacon": 1,
+			"built_shelter": 1,
+			"made_steel": 5,
+			"hands_free_minutes": 0,
+			"survived_night": 1,
+			"called_for_help": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_shelter",
+			"call_for_help",
+			"find_ruin",
+			"survive_night"
+		],
+		"seen_items": [
+			"clean_water",
+			"food",
+			"iron_ingot",
+			"mechanical_component",
+			"wood"
+		]
+	},
+	"research": {
+		"done": [
+			"signaling"
+		],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 54,
+		"current": {
+
+		},
+		"series": {
+
+		}
+	},
+	"clock": 6254,
+	"survival": {
+		"health": 18000000,
+		"food": 18000000,
+		"water": 18000000,
+		"warmth": 18000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 0,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [
+		{
+			"x": 71,
+			"y": 73,
+			"name": "Died on day 2",
+			"death": true
+		}
+	],
+	"weather": null,
+	"player_position": [
+		72.5,
+		71.5
+	]
+}

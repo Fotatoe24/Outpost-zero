@@ -1,7 +1,7 @@
 class_name BuildBar
 extends Control
 ## Tabs with a slot for each building, which the keys 1 to 9 pick. A warning, a
-## short status message and a tooltip appear above them.
+## short status message, lines of the story and a tooltip appear above them.
 
 signal building_selected(definition: BuildingDefinition)
 ## The player tried something that isn't possible.
@@ -34,10 +34,12 @@ var _shown: BuildingDefinition.Category
 @onready var _warning_panel: MessagePanel = %WarningPanel
 @onready var _status_panel: MessagePanel = %StatusPanel
 @onready var _status_timer: Timer = %StatusTimer
+@onready var _story_line: StoryLine = %StoryLine
 
 
 func _ready() -> void:
 	_status_timer.timeout.connect(_status_panel.clear)
+	_story_line.setup(runner, self)
 	var numbers: Dictionary[BuildingDefinition.Category, int] = {}
 	for category: BuildingDefinition.Category in CATEGORY_NAMES:
 		_tabs[category] = _create_tab(category)
@@ -75,6 +77,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 ## Whether something covers the world.
 func is_screen_open() -> bool:
 	return screens.any(func(screen: Control) -> bool: return screen.visible)
+
+
+## Whether a warning about health is shown.
+func is_warning_urgent() -> bool:
+	return _warning_panel.visible and _warning_panel.is_urgent()
 
 
 func show_category(shown: BuildingDefinition.Category) -> void:

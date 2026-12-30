@@ -9,6 +9,7 @@ gather_animation = &"pick"
 hit_effect = &"fx_spark"
 id = &"weather_tower"
 display_name = "Weather tower"
+kind = 2
 tile = Vector2i(15, 111)
 footprint = Vector2i(1, 1)
 reveal_radius = 25

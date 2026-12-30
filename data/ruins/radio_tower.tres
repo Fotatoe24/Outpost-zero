@@ -9,6 +9,7 @@ gather_animation = &"pick"
 hit_effect = &"fx_spark"
 id = &"radio_tower"
 display_name = "Radio tower"
+kind = 2
 tile = Vector2i(112, 88)
 footprint = Vector2i(1, 1)
 reveal_radius = 25

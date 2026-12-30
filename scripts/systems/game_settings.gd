@@ -4,6 +4,7 @@ extends RefCounted
 
 const VOLUMES := "volumes"
 const DISPLAY := "display"
+const GAME := "game"
 ## Audio buses with a volume, in the order shown.
 const BUS_NAMES: Dictionary[StringName, String] = {
 	&"Master": "Master volume", &"Effects": "Effects volume", &"Ambient": "Ambient volume"
@@ -55,6 +56,17 @@ static func has_screen_shake() -> bool:
 
 static func set_screen_shake(is_on: bool) -> void:
 	_file.set_value(DISPLAY, "screen_shake", is_on)
+	_file.save(path)
+
+
+## Whether logs, notes and the radio are shown. The ending always is.
+static func has_story() -> bool:
+	var is_on: Variant = _file.get_value(GAME, "story", true)
+	return is_on if is_on is bool else true
+
+
+static func set_story(is_on: bool) -> void:
+	_file.set_value(GAME, "story", is_on)
 	_file.save(path)
 
 

@@ -23,6 +23,7 @@ const CONTROLS: Array[Array] = [
 	["Tab", "Factory overview"],
 	["Y", "Research"],
 	["M", "Map: travel, drag, zoom, right click to mark"],
+	["J", "Journal"],
 	["O", "Hide or show the objectives"],
 	["F6 / F9", "Save / load"],
 	["F1", "Hide or show this list"],
@@ -31,6 +32,7 @@ const CONTROLS: Array[Array] = [
 const TESTING_CONTROLS: Array[Array] = [
 	["T", "Switch 10x speed on or off"],
 	["F2", "Switch free building on or off"],
+	["F3", "Find the next log"],
 ]
 
 @export var runner: SimulationRunner

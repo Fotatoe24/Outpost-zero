@@ -46,7 +46,9 @@ func start(slot: int) -> void:
 
 
 func start_new(world_seed: int, has_weather: bool) -> void:
-	_open(create_game(GeneratedWorld.create(world_seed), has_weather))
+	var game: Node = create_game(GeneratedWorld.create(world_seed), has_weather)
+	(game.get_node("OpeningScreen") as OpeningScreen).is_wanted = true
+	_open(game)
 
 
 ## The game scene with a new game in a world.

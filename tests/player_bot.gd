@@ -12,6 +12,7 @@ var _time_limit_seconds: int = 1200
 var _failures: int = 0
 ## Turned off to leave eating and drinking to the shelter.
 var _eats_by_hand: bool = true
+var _has_story: bool = false
 var _ticks: int = 0
 var _held: Array = []
 var _main: Node
@@ -25,6 +26,8 @@ func _start_game(world: WorldData = WorldData.new()) -> void:
 	# font gives panels their real size, so they don't cover tiles to click.
 	(load("res://scenes/ui/theme.tres") as Theme).default_font_size = 9
 	root.size = Vector2i(1152, 648)
+	# Bots don't read, and logs would cover tiles to click. Only for this run.
+	GameSettings._file.set_value(GameSettings.GAME, "story", _has_story)
 	_main = MainMenu.create_game(world)
 	root.add_child(_main)
 	_simulation = (_main.get_node("SimulationRunner") as SimulationRunner).simulation

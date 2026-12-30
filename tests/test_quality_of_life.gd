@@ -241,6 +241,8 @@ func _test_saves() -> void:
 	again.erase("weather")
 	_expect(again["markers"] == [], "saves: version 15 has no markers")
 	again.erase("markers")
+	_expect(again["story"]["found"].is_empty(), "saves: version 15 has no logs without searched ruins")
+	again.erase("story")
 	# Version 17 holds these in another way.
 	_expect(again["world"] == {"generator": 1.0, "width": 128.0, "height": 128.0, "seed": 68.0}, "saves: version 15 gets the world of its time")
 	var bits: PackedByteArray = Marshalls.base64_to_raw(contents["explored"])

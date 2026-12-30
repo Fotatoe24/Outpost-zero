@@ -22,6 +22,7 @@ const FINGERPRINTS: Dictionary[int, String] = {
 	17: "95edaf207a73dcfd6846aef5111875405697a7dfe4d73690746ff44425e5c413",
 	18: "7715c9f0eaea9f70bb1e2b54f3b066e634baf0028aa0ab57c8fd6c90c32bf256",
 	19: "c12f285fb2942b9637923606b20bff5b1ba0808a6a8a096e5424a99585ebb323",
+	20: "7d72fa7065528ce6bc1e0dba9cba00cf1edd870c9c82865627d7be01fb1a083a",
 }
 
 var _failures: int = 0
@@ -286,7 +287,7 @@ func _test_saves() -> void:
 ## Version 12 was written with storages where two ruins would be, a Warehouse on
 ## an iron patch and a smelter on the rich one.
 func _test_old_saves() -> void:
-	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19]:
+	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20]:
 		var path: String = "res://tests/data/save_v%d.json" % version
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var simulation := _create()

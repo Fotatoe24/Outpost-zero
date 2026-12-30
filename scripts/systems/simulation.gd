@@ -46,6 +46,7 @@ var markers := MapMarkers.new()
 var progress := ObjectiveProgress.new()
 var research := Research.new()
 var production := ProductionLog.new()
+var story := Story.new()
 var survival_settings: SurvivalSettings = load("res://data/survival.tres")
 var clock := DayClock.new(survival_settings)
 var survival := Survival.new(survival_settings)
@@ -127,6 +128,7 @@ func tick() -> void:
 	_look_around()
 	var region: RegionDefinition = get_region()
 	weather.tick(clock.ticks, region)
+	story.happen(Story.get_visited_key(region.id))
 	_update_sleep()
 	var generators: Array[MachineState] = []
 	var batteries: Array[MachineState] = []
@@ -505,6 +507,7 @@ func to_dictionary() -> Dictionary:
 	saved["playtime"] = int(playtime)
 	saved["markers"] = markers.to_array()
 	saved["weather"] = weather.to_value()
+	saved["story"] = story.to_dictionary()
 	saved["player_position"] = [player_position.x, player_position.y]
 	return saved
 
@@ -547,6 +550,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_travel_target = null
 	markers.copy_from(loaded.markers)
 	progress.copy_from(loaded.progress)
+	story.copy_from(loaded.story)
 	player_inventory.copy_from(loaded.player_inventory)
 	playtime = loaded.playtime
 	# Older saves don't say, so the player stays, but not in another world.
@@ -610,6 +614,12 @@ func _read(saved: Dictionary) -> bool:
 	if saved["explored"] == null:
 		_estimate_exploration()
 	elif not exploration.read(saved["explored"]):
+		return false
+	if not saved.has("story"):
+		return false
+	if saved["story"] == null:
+		_estimate_story()
+	elif not story.read(saved["story"]):
 		return false
 	return true
 
@@ -725,6 +735,42 @@ func _estimate_exploration() -> void:
 		exploration.reveal(building.tile, exploration_settings.sight)
 
 
+## For saves from before version 21. What was found in the ruins searched so far,
+## and what the survivor would have written.
+func _estimate_story() -> void:
+	for event: StringName in story.get_known_events():
+		if progress.has_counted(event):
+			story.recall(event)
+	for technology: TechnologyDefinition in TechnologyCatalog.get_all():
+		if research.is_done(technology):
+			story.recall(ObjectiveProgress.get_researched_key(technology.id))
+	if clock.get_day() > 1 or clock.is_night():
+		story.recall(Story.NIGHT_STARTED)
+	if DepositCatalog.get_all().any(func(deposit: DepositDefinition) -> bool:
+		return progress.has_counted(ObjectiveProgress.get_made_key(deposit.item_id))
+	):
+		story.recall(Story.DRILL_WORKED)
+	if progress.has_conveyed():
+		story.recall(Story.CONVEYOR_DELIVERED)
+	if _is_shelter_fed():
+		story.recall(Story.SHELTER_FED)
+	for ruin: RuinData.Ruin in ruins.get_all():
+		if ruin.is_searched:
+			story.recall_ruin(ruin.definition.kind, _get_logs_per_ruin())
+
+
+## Whether conveyors have brought both food and clean water to a shelter.
+func _is_shelter_fed() -> bool:
+	return [&"food", &"clean_water"].all(func(item_id: StringName) -> bool:
+		return progress.has_counted(ObjectiveProgress.get_conveyed_key(item_id, ObjectiveProgress.SHELTER)))
+
+
+## Small worlds have too few ruins for one log in each.
+func _get_logs_per_ruin() -> int:
+	var side: int = maxi(world_data.size.x, world_data.size.y)
+	return story.settings.logs_per_ruin_in_small_world if side <= story.settings.small_world_side else story.settings.logs_per_ruin
+
+
 func _get_lock(technology: TechnologyDefinition) -> TechnologyDefinition:
 	return null if free_building or technology == null or research.is_done(technology) else technology
 
@@ -736,7 +782,9 @@ func _pay(cost: Dictionary[StringName, int]) -> void:
 
 
 func _count_built(building: PlacedBuilding) -> void:
-	progress.add(ObjectiveProgress.get_built_key(building.definition.id))
+	var built_key: StringName = ObjectiveProgress.get_built_key(building.definition.id)
+	progress.add(built_key)
+	story.happen(built_key)
 	var deposit: DepositDefinition = world_data.get_deposit_under(building.get_footprint())
 	if building.definition.is_drill() and deposit != null:
 		for kind: StringName in deposit.counts_as:
@@ -750,8 +798,12 @@ func _count_products(machine: MachineState) -> void:
 		progress.add(ObjectiveProgress.CALLED_FOR_HELP)
 		if is_first:
 			help_called.emit()
+	if machine.definition.is_drill():
+		story.happen(Story.DRILL_WORKED)
 	for item_id: StringName in machine.produces:
-		progress.add(ObjectiveProgress.get_made_key(item_id), machine.produces[item_id])
+		var made_key: StringName = ObjectiveProgress.get_made_key(item_id)
+		progress.add(made_key, machine.produces[item_id])
+		story.happen(made_key)
 		production.record(item_id, machine.produces[item_id])
 		if machine.was_conveyor_fed:
 			progress.add(ObjectiveProgress.get_conveyor_fed_key(item_id), machine.produces[item_id])
@@ -779,9 +831,11 @@ func _tick_clock() -> void:
 		night_noticed.emit()
 	if clock.is_nightfall():
 		_is_surviving_night = true
+		story.happen(Story.NIGHT_STARTED)
 	elif clock.is_morning() and _is_surviving_night:
 		_is_surviving_night = false
 		progress.add(ObjectiveProgress.SURVIVED_NIGHT)
+		story.happen(ObjectiveProgress.SURVIVED_NIGHT)
 
 
 func _look_around() -> void:
@@ -932,6 +986,7 @@ func _on_ruin_searched(ruin: RuinData.Ruin) -> void:
 	if ruin.definition.reveal_radius > 0:
 		exploration.reveal(ruin.tile, ruin.definition.reveal_radius)
 	progress.add(ObjectiveProgress.SEARCHED_RUIN)
+	story.search_ruin(ruin.definition.kind, _get_logs_per_ruin())
 	ruin_searched.emit(ruin)
 
 
@@ -972,6 +1027,9 @@ func _on_item_delivered(machine: MachineState, item_id: StringName) -> void:
 	# Every kind of generator counts as one.
 	var building_id: StringName = ObjectiveProgress.GENERATOR if machine.is_generator() else machine.definition.id
 	progress.add(ObjectiveProgress.get_conveyed_key(item_id, building_id))
+	story.happen(Story.CONVEYOR_DELIVERED)
+	if machine.definition.is_shelter and _is_shelter_fed():
+		story.happen(Story.SHELTER_FED)
 
 
 func _on_player_inventory_changed() -> void:
@@ -1018,3 +1076,4 @@ func _on_weather_changed() -> void:
 func _on_research_finished(technology: TechnologyDefinition) -> void:
 	progress.add(ObjectiveProgress.RESEARCHED)
 	progress.add(ObjectiveProgress.get_researched_key(technology.id))
+	story.happen(ObjectiveProgress.get_researched_key(technology.id))

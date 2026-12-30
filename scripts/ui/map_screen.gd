@@ -63,7 +63,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			hide()
 		else:
 			open()
-	elif visible and (event.is_action_pressed("toggle_overview") or event.is_action_pressed("toggle_research")):
+	elif visible and ["toggle_overview", "toggle_research", "toggle_journal"].any(
+		func(action: String) -> bool: return event.is_action_pressed(action)
+	):
 		hide()
 	elif visible and event.is_action_pressed("cancel_build"):
 		hide()

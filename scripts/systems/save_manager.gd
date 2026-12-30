@@ -23,8 +23,8 @@ extends RefCounted
 ## gatherables that new games have or lack.
 ## 18: adds which script made the world. Generated ones only hold searched ruins.
 ## 19: adds the markers on the map.
-## 20: adds the weather.
-const VERSION := 20
+## 20: adds the weather. 21: adds the story.
+const VERSION := 21
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.
 const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}
@@ -146,6 +146,9 @@ static func _upgrade(contents: Dictionary, version: int) -> void:
 	if version < 20:
 		# Games that started without weather stay without it.
 		contents["weather"] = null
+	if version < 21:
+		# Simulation works it out from what the player has done.
+		contents["story"] = null
 
 
 ## Version 16 had one text for the whole map, with one bit per tile. Returns false

@@ -1,7 +1,7 @@
 class_name SimulationRunner
 extends Node
 ## Owns the simulation and ticks it at a steady rate. In debug builds, T
-## toggles fast speed and F2 toggles free building.
+## toggles fast speed, F2 toggles free building and F3 finds the next log.
 
 signal speed_changed(speed: int)
 signal free_building_changed(is_free: bool)
@@ -53,3 +53,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_free_building") and allows_testing:
 		simulation.free_building = not simulation.free_building
 		free_building_changed.emit(simulation.free_building)
+	elif event.is_action_pressed("test_log") and allows_testing:
+		if not simulation.story.find_next_log():
+			simulation.story.find_last_log()

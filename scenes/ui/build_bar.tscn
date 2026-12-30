@@ -1,8 +1,9 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/build_bar.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/build_tooltip.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/message_panel.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/story_line.gd" id="4"]
 
 [node name="BuildBar" type="Control"]
 layout_mode = 3
@@ -31,6 +32,16 @@ theme_override_constants/separation = 1
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
+
+[node name="StoryLine" type="Label" parent="Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"OutlinedLabel"
+horizontal_alignment = 1
+autowrap_mode = 2
+script = ExtResource("4")
 
 [node name="WarningPanel" type="PanelContainer" parent="Layout" node_paths=PackedStringArray("label", "icon", "badge", "sign_label")]
 unique_name_in_owner = true
