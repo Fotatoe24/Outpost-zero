@@ -1,7 +1,7 @@
 class_name SurvivalPanel
 extends Control
 ## The player's needs, the time of day, warnings, and the message after dying.
-## F eats, G drinks and H uses medicine.
+## F eats, G drinks, H uses medicine, and a click on the health bar a medkit.
 
 ## A new warning is shown.
 signal warned
@@ -26,6 +26,8 @@ const WARNINGS: Dictionary[Survival.Need, String] = {
 	Survival.Need.WATER: "Thirsty: press G to drink. No water? Build a Water Collector.",
 	Survival.Need.WARMTH: "Cold: go to a lit campfire or a shelter.",
 }
+const MEDKIT_WARNING := "Health is low. Click the health bar to use a medkit."
+const HEALTH_TOOLTIP := "Health\nClick: use a medkit (%d)"
 const RUIN_ICON := preload("res://assets/sprites/icon_ruin.png")
 const LOSING_HEALTH := "Losing health! "
 const NIGHT_NOTICE := "Night is coming. Stay near a lit campfire."
@@ -122,6 +124,7 @@ func _process(_delta: float) -> void:
 	_day.text = "Day %d" % simulation.clock.get_day()
 	_time.text = simulation.clock.get_time_text()
 	_show_weather(simulation)
+	_show_medkits(simulation)
 	var is_blinked_off: bool = fmod(Time.get_ticks_msec() / 1000.0 * BLINKS_PER_SECOND, 1.0) > 0.5
 	for need: Survival.Need in _bars:
 		_bars[need].value = simulation.survival.get_value(need)
@@ -162,6 +165,16 @@ func _consume(need: Survival.Need, full_message: String, missing_message: String
 		build_bar.show_status("%s: %d health" % [item.display_name, roundi(item.health_change)])
 
 
+func _use_medkit() -> void:
+	var item: ItemDefinition = runner.simulation.use_medkit()
+	if item != null:
+		build_bar.show_status("You used: %s" % item.display_name)
+	elif not runner.simulation.needs_medkit():
+		build_bar.show_error("You need no medkit")
+	else:
+		build_bar.show_error("No medkit. A Chemistry Lab can make some.")
+
+
 func _use_medicine() -> void:
 	var ailments: Ailments = runner.simulation.ailments
 	var item: ItemDefinition = runner.simulation.use_medicine()
@@ -172,7 +185,7 @@ func _use_medicine() -> void:
 	elif ailments.is_injured:
 		build_bar.show_error("No bandage. Make one from cloth at a Workbench.")
 	elif ailments.get_radiation() >= ailments.settings.treat_from:
-		build_bar.show_error("No rad pills. Hospitals have some.")
+		build_bar.show_error("No rad pills. Hospitals have some, or make them in a Chemistry Lab.")
 	else:
 		build_bar.show_error("You need no medicine")
 
@@ -199,7 +212,7 @@ func _get_message(simulation: Simulation) -> String:
 	if warning >= 0:
 		_icon = ICONS[warning]
 		_is_urgent = warning == Survival.Need.HEALTH
-		return WARNINGS[warning]
+		return MEDKIT_WARNING if _is_urgent and simulation.has_medkit() else WARNINGS[warning]
 	# Beside a ruin, its hint says more, and the edges of the screen still glow.
 	if simulation.gathering.get_target_ruin() == null and simulation.radiation.get_rate(simulation.player_position) > 0.0:
 		_icon = RADIATION_ICON
@@ -266,6 +279,17 @@ func _show_weather(simulation: Simulation) -> void:
 	_weather.visible = event != null
 
 
+func _show_medkits(simulation: Simulation) -> void:
+	var count: int = 0
+	for item_id: StringName in simulation.player_inventory.get_item_ids():
+		if ItemCatalog.find(item_id).restores_health():
+			count += simulation.player_inventory.get_count(item_id)
+	var tooltip: String = HEALTH_TOOLTIP % count
+	var row: Control = _bars[Survival.Need.HEALTH].get_parent()
+	if row.tooltip_text != tooltip:
+		row.tooltip_text = tooltip
+
+
 static func _format_time(seconds: float) -> String:
 	var whole: int = maxi(ceili(seconds), 0)
 	return "%d:%02d" % [whole / 60, whole % 60]
@@ -311,6 +335,16 @@ func _add_bar(need: Survival.Need) -> void:
 	row.add_child(bar)
 	_grid.add_child(row)
 	_bars[need] = bar
+	if need == Survival.Need.HEALTH:
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
+		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		row.gui_input.connect(_on_health_input)
+
+
+func _on_health_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_use_medkit()
 
 
 func _on_player_died(lost: Dictionary[StringName, int], is_at_shelter: bool) -> void:

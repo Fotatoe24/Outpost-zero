@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"autonomous_industry"
 display_name = "Autonomous Industry"
-effect = "Machines work 25% faster. Needs all but Electronics, Metallurgy and what follows them."
+effect = "Machines work 25% faster. Needs the 15 without copper or steel, but not Cooking or Defense."
 requires = Array[StringName]([&"water_treatment", &"agriculture", &"forestry", &"hand_tools", &"workshop_automation", &"better_farming", &"efficient_generators", &"field_gear", &"improved_drills", &"improved_smelting", &"power_poles", &"solar", &"batteries", &"splitters", &"warehousing"])
 columns = 2
 place = Vector2i(0, 6)

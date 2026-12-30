@@ -24,3 +24,4 @@ respawn_needs = 50
 lost_percent = 20
 supply_reach = 8.0
 supply_below = 50
+well_fed_speed = 1.1

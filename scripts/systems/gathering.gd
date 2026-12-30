@@ -17,6 +17,8 @@ var progress: float = 0.0
 var duration: int = 1
 ## Compared to normal, without tools.
 var speed: float = 1.0
+## What the player ate makes that faster, too.
+var boost: float = 1.0
 ## Whether something was being gathered in the last tick.
 var is_busy: bool = false
 
@@ -119,7 +121,7 @@ func lacks_parts() -> bool:
 func get_target_speed() -> float:
 	if get_target_ruin() != null or (get_target_prop() != null and get_target_prop().definition.can_be_repaired()):
 		return 1.0
-	return speed * _gear.get_tool_speed(get_target_definition(target).tool)
+	return speed * boost * _gear.get_tool_speed(get_target_definition(target).tool)
 
 
 ## All tiles of the target.

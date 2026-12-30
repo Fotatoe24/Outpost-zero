@@ -8,7 +8,7 @@
 script = ExtResource("1")
 id = &"shelter"
 display_name = "Shelter"
-description = "Keeps you warm and lets you sleep. Holds food and clean water. Travel between shelters on the map."
+description = "Keeps you warm and lets you sleep. Holds food, meals and clean water. Travel between shelters on the map."
 category = 3
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({
@@ -25,7 +25,8 @@ is_shelter = true
 light_radius = 4.0
 supply_capacity = Dictionary[StringName, int]({
 &"food": 10,
-&"clean_water": 10
+&"clean_water": 10,
+&"meal": 10
 })
 worker_beds = 3
 max_health = 200

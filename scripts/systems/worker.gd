@@ -45,6 +45,8 @@ var is_on_duty: bool = false
 ## Until the next meal, and since one was due.
 var meal_ticks: int = 0
 var hungry_ticks: int = 0
+## What is left of the last better food, for the next times.
+var portions: int = 0
 var status: StringName = NO_JOB
 ## ID of the building the status is about.
 var place: int = NOWHERE
@@ -99,6 +101,7 @@ func to_dictionary() -> Dictionary:
 		"on_duty": is_on_duty,
 		"meal_ticks": meal_ticks,
 		"hungry_ticks": hungry_ticks,
+		"portions": portions,
 	}
 
 
@@ -129,6 +132,11 @@ func read(saved: Variant, settings: WorkerSettings) -> bool:
 	at = int(saved["at"])
 	meal_ticks = int(saved["meal_ticks"])
 	hungry_ticks = int(saved["hungry_ticks"])
+	# Missing in saves from before version 29.
+	var saved_portions: Variant = saved.get("portions", 0.0)
+	if not JsonValues.is_whole_number(saved_portions) or saved_portions < 0:
+		return false
+	portions = int(saved_portions)
 	is_on_duty = saved["on_duty"]
 	position = Vector2(saved["x"], saved["y"])
 	last_position = position

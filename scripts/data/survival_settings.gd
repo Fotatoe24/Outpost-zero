@@ -28,6 +28,9 @@ extends Resource
 ## Eating and drinking is refused above this, so that nothing is wasted.
 @export var refuse_above: int = 95
 
+## How fast a well fed player gathers and walks, compared to normal.
+@export var well_fed_speed: float = 1.1
+
 @export_group("Shelter supplies")
 ## Tiles from a shelter within which the player uses its supplies.
 @export var supply_reach: float = 8.0

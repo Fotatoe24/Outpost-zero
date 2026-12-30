@@ -269,9 +269,9 @@ func _eat(worker: Worker) -> bool:
 	worker.meal_ticks = maxi(worker.meal_ticks - 1, 0)
 	if worker.meal_ticks > 0:
 		return true
-	if _has_items(worker.home, settings.meal):
+	if _has_items(worker.home, settings.meal, worker.portions):
 		for item_id: StringName in settings.meal:
-			_machines[worker.home].input.remove(item_id, settings.meal[item_id])
+			_use_supplies(worker, item_id, settings.meal[item_id])
 		worker.meal_ticks = _to_ticks(settings.meal_seconds)
 		worker.hungry_ticks = 0
 		return true
@@ -286,6 +286,18 @@ func _eat(worker: Worker) -> bool:
 	left.emit(worker)
 	changed.emit()
 	return false
+
+
+## Better food lasts for several times, also when the worker has moved.
+func _use_supplies(worker: Worker, item_id: StringName, amount: int) -> void:
+	var inside: Inventory = _machines[worker.home].input
+	if item_id == settings.better_food_replaces:
+		while worker.portions < amount and inside.remove(settings.better_food, 1) > 0:
+			worker.portions += settings.better_food_lasts
+		var used: int = mini(worker.portions, amount)
+		worker.portions -= used
+		amount -= used
+	inside.remove(item_id, amount)
 
 
 func _tick_worker(worker: Worker) -> void:
@@ -520,11 +532,14 @@ func _has_free_bed(id: int) -> bool:
 
 
 ## False if there is no such building.
-func _has_items(id: int, items: Dictionary[StringName, int]) -> bool:
+func _has_items(id: int, items: Dictionary[StringName, int], portions: int = 0) -> bool:
 	if not _machines.has(id):
 		return false
 	for item_id: StringName in items:
-		if _machines[id].input.get_count(item_id) < items[item_id]:
+		var count: int = _machines[id].input.get_count(item_id)
+		if item_id == settings.better_food_replaces:
+			count += portions + _machines[id].input.get_count(settings.better_food) * settings.better_food_lasts
+		if count < items[item_id]:
 			return false
 	return true
 

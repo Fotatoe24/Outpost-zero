@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"make_rad_pills"
+inputs = Dictionary[StringName, int]({
+&"chemicals": 2,
+&"food": 1
+})
+outputs = Dictionary[StringName, int]({
+&"rad_pills": 1
+})
+seconds = 10.0

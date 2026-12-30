@@ -1,0 +1,540 @@
+{
+	"version": 28,
+	"world": {
+		"generator": 3,
+		"width": 512,
+		"height": 512,
+		"seed": 5
+	},
+	"next_id": 4,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "workbench",
+			"x": 259,
+			"y": 256,
+			"rotation": 0,
+			"free": false,
+			"upgrades": [],
+			"damage": 0
+		},
+		{
+			"id": 2,
+			"type": "shelter",
+			"x": 254,
+			"y": 254,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 0
+		},
+		{
+			"id": 3,
+			"type": "splitter",
+			"x": 256,
+			"y": 254,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 0
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 50,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "make_component"
+		},
+		{
+			"id": 2,
+			"input": {
+				"food": 9,
+				"clean_water": 9
+			}
+		}
+	],
+	"belts": [],
+	"splitters": [
+		{
+			"id": 3,
+			"items": [
+				"steel"
+			],
+			"last_input": 0,
+			"last_output": 0,
+			"resting": {
+
+			}
+		}
+	],
+	"second_ticks": 2,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [
+		{
+			"id": "stranded_truck",
+			"x": 271,
+			"y": 280,
+			"searched": true
+		}
+	],
+	"removed_props": [
+		[
+			78,
+			7
+		],
+		[
+			78,
+			20
+		],
+		[
+			78,
+			33
+		],
+		[
+			78,
+			46
+		],
+		[
+			78,
+			59
+		],
+		[
+			78,
+			72
+		],
+		[
+			78,
+			85
+		]
+	],
+	"explored": [
+		{
+			"x": 7,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAAAA+AAAAP4AAAD/AACA/wAAwP8AAMD/AADg/wAA4P8AAPD/AADw/wAA8P8="
+		},
+		{
+			"x": 7,
+			"y": 8,
+			"tiles": "AADw/wAA8P8AAPD/AADw/wAA4P8AAOD/AADA/wAAwP8AAID/AAAA/wAAAP4AAAD4AAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 8,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAPwAAAP8AAAD/AQAA/wMAAP8HAAD/BwAA/w8AAP8PAAD/HwAA/x8AAP8fAAA="
+		},
+		{
+			"x": 8,
+			"y": 8,
+			"tiles": "/x8AAP8fAAD/HwAA/x8AAP8PAAD/DwAA/wcAAP8HAAD/AwAA/wEAAP8AAAA/AAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+		"wood": 40,
+		"stone": 60,
+		"scrap": 60,
+		"steel": 60
+	},
+	"gear": {
+		"has_weight": true,
+		"has_wear": true,
+		"worn": [
+			{
+				"item": "axe_iron",
+				"uses": 2
+			},
+			{
+				"item": "pickaxe_scrap",
+				"uses": 0
+			},
+			{
+				"item": "work_suit",
+				"uses": 0
+			},
+			{
+				"item": "backpack_small",
+				"uses": 0
+			}
+		],
+		"kept": [],
+		"harm_ticks": 0
+	},
+	"ailments": {
+		"radiation": 9576000,
+		"was_exposed": false,
+		"is_injured": false,
+		"recent_harm": 0,
+		"calm_ticks": 0
+	},
+	"progress": {
+		"counts": {
+			"built_workbench": 1,
+			"built_shelter": 1,
+			"built_splitter": 1,
+			"worker_arrived": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_shelter",
+			"build_workbench",
+			"welcome_worker"
+		],
+		"seen_items": [
+			"axe_iron",
+			"backpack_small",
+			"pickaxe_scrap",
+			"scrap",
+			"steel",
+			"stone",
+			"wood",
+			"work_suit"
+		]
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 2,
+		"current": {
+
+		},
+		"series": {
+
+		}
+	},
+	"clock": 502,
+	"survival": {
+		"health": 36000000,
+		"food": 33992000,
+		"water": 32988000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 502,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [],
+	"weather": {
+		"seed": 5,
+		"count": 1,
+		"current": null,
+		"next": {
+			"weather": "dust_storm",
+			"start": 14509,
+			"length": 2760,
+			"done": 0
+		}
+	},
+	"workers": {
+		"is_on": true,
+		"next_arrival": 12452,
+		"waiting": [
+			"jonah",
+			"petra",
+			"abel",
+			"ida",
+			"wren",
+			"halvard",
+			"noor",
+			"emil"
+		],
+		"workers": [
+			{
+				"person": "mara",
+				"home": 2,
+				"job": "",
+				"targets": [],
+				"item": "",
+				"carried": 0,
+				"farms": [],
+				"x": 256.5,
+				"y": 255.5,
+				"at": 2,
+				"on_duty": false,
+				"meal_ticks": 2349,
+				"hungry_ticks": 0
+			}
+		]
+	},
+	"combat": {
+		"difficulty": "normal",
+		"threat": 0,
+		"count": 2,
+		"rats": [],
+		"wave_sides": [],
+		"attacks": [
+			{
+				"start": 32002,
+				"side": "east",
+				"wave": 0
+			}
+		],
+		"drops": [],
+		"enemies": []
+	},
+	"story": {
+		"found": [],
+		"events": [],
+		"is_over": false,
+		"mornings": 0
+	},
+	"vehicles": {
+		"all": [
+			{
+				"type": "quad",
+				"x": 244.5,
+				"y": 259.5,
+				"heading": 5.49778714378214,
+				"parts": {
+					"engine": 90.0,
+					"wheels": 90.0,
+					"battery": 90.0,
+					"tank": 90.0,
+					"body": 90.0
+				},
+				"fuel": 6.5,
+				"cargo": {
+					"steel": 3
+				},
+				"lights": false
+			},
+			{
+				"type": "quad",
+				"x": 268.5,
+				"y": 257.5,
+				"heading": 5.49778714378214,
+				"parts": {
+					"engine": 29.0,
+					"battery": 31.0,
+					"body": 35.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "quad",
+				"x": 253.5,
+				"y": 244.5,
+				"heading": 5.49778714378214,
+				"parts": {
+					"battery": 34.0,
+					"wheels": 64.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "quad",
+				"x": 258.5,
+				"y": 267.5,
+				"heading": 0.785398163397448,
+				"parts": {
+					"battery": 23.0,
+					"body": 29.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "quad",
+				"x": 246.5,
+				"y": 250.5,
+				"heading": 4.71238898038469,
+				"parts": {
+					"engine": 56.0,
+					"wheels": 67.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "quad",
+				"x": 250.5,
+				"y": 266.5,
+				"heading": 0.0,
+				"parts": {
+					"battery": 28.0,
+					"wheels": 26.0,
+					"body": 24.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "pickup",
+				"x": 258.5,
+				"y": 245.5,
+				"heading": 0.0,
+				"parts": {
+					"engine": 36.0,
+					"battery": 70.0,
+					"wheels": 47.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "pickup",
+				"x": 247.5,
+				"y": 263.5,
+				"heading": 0.0,
+				"parts": {
+					"battery": 36.0,
+					"tank": 55.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "pickup",
+				"x": 244.5,
+				"y": 254.5,
+				"heading": 3.14159265358979,
+				"parts": {
+					"wheels": 55.0,
+					"tank": 59.0,
+					"body": 46.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "pickup",
+				"x": 267.5,
+				"y": 252.5,
+				"heading": 3.92699081698724,
+				"parts": {
+					"battery": 67.0,
+					"tank": 63.0,
+					"body": 50.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "pickup",
+				"x": 250.5,
+				"y": 247.5,
+				"heading": 5.49778714378214,
+				"parts": {
+					"battery": 53.0,
+					"tank": 64.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "truck",
+				"x": 75.5,
+				"y": 242.5,
+				"heading": 2.35619449019234,
+				"parts": {
+					"wheels": 35.0,
+					"tank": 20.0,
+					"body": 42.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "truck",
+				"x": 337.5,
+				"y": 2.5,
+				"heading": 0.785398163397448,
+				"parts": {
+					"wheels": 37.0,
+					"tank": 41.0,
+					"body": 20.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			},
+			{
+				"type": "truck",
+				"x": 150.5,
+				"y": 22.5,
+				"heading": 4.71238898038469,
+				"parts": {
+					"engine": 21.0,
+					"tank": 40.0,
+					"body": 65.0
+				},
+				"fuel": 0.0,
+				"cargo": {
+
+				},
+				"lights": false
+			}
+		],
+		"driven": -1
+	},
+	"player_position": [
+		256.5,
+		256.5
+	]
+}

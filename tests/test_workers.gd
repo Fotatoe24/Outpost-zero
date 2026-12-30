@@ -627,9 +627,9 @@ func _test_old_saves() -> void:
 
 func _test_objectives() -> void:
 	var simulation := _create(false)
-	_expect(simulation.progress.get_objectives().size() == 33, "33 objectives without workers")
+	_expect(simulation.progress.get_objectives().size() == 34, "34 objectives without workers")
 	simulation.workers.turn_on()
-	_expect(simulation.progress.get_objectives().size() == 35, "35 with them")
+	_expect(simulation.progress.get_objectives().size() == 36, "36 with them")
 	var workers: Array[Worker] = []
 	for index: int in 3:
 		workers.append(_add_worker(simulation, Vector2i(60, 60)))

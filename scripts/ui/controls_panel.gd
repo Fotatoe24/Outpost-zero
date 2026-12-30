@@ -6,6 +6,7 @@ const CONTROLS: Array[Array] = [
 	["WASD or arrow keys", "Walk"],
 	["E (hold)", "Gather, search, dismantle, fight, repair, sleep"],
 	["F / G / H", "Eat / drink / use medicine"],
+	["Click the health bar", "Use a medkit"],
 	["E", "Get into a vehicle, and out again"],
 	["W / S / A / D", "In a vehicle: drive / brake, go back / steer"],
 	["H / L", "In a vehicle: honk / lights"],

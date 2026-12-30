@@ -164,6 +164,8 @@ func _test_costs() -> void:
 		&"repair_station": {&"iron_ingot": 20, &"mechanical_component": 8},
 		&"garage": {&"stone": 40, &"steel": 30, &"mechanical_component": 10},
 		&"loading_dock": {&"wood": 20, &"steel": 10, &"mechanical_component": 4},
+		&"kitchen": {&"stone": 30, &"iron_ingot": 10, &"mechanical_component": 4},
+		&"chemistry_lab": {&"steel": 20, &"circuit": 6},
 	}
 	_expect(BuildingCatalog.get_all().size() == expected.size(), "every building has an expected cost")
 	for definition: BuildingDefinition in BuildingCatalog.get_all():

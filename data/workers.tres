@@ -84,6 +84,9 @@ meal = Dictionary[StringName, int]({
 &"clean_water": 1
 })
 meal_seconds = 240.0
+better_food = &"meal"
+better_food_replaces = &"food"
+better_food_lasts = 2
 hungry_days = 2.0
 jobs = Array[ExtResource("3")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
 tiles_per_second = 4.86
@@ -131,6 +134,6 @@ no_job_description = "Stays at the shelter."
 job_question = "What should {name} do?"
 item_question = "What should {name} carry?"
 helper_note = "{job}: {name}, {status}"
-nobody_text = "Nobody yet. From day 3 on, someone comes every 2 days if a shelter has a free bed, 5 food and 5 clean water."
+nobody_text = "Nobody yet. From day 3 on, someone comes every 2 days if a shelter has a free bed, 5 food (or 3 meals) and 5 clean water."
 turned_off_text = "This game has no workers."
 message_seconds = 6.0

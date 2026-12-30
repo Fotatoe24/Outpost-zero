@@ -104,10 +104,12 @@ func _run() -> void:
 	await _gather(&"food", 6)
 	await _make_circuits(10)
 	_check(31)
-	await _research_the_last()
+	await _cook()
 	_check(32)
-	await _run_beacon()
+	await _research_the_last()
 	_check(33)
+	await _run_beacon()
+	_check(34)
 
 	var expected: Array[StringName] = []
 	for objective: ObjectiveDefinition in _simulation.progress.get_objectives():
@@ -144,6 +146,23 @@ func _get_technologies() -> void:
 			_simulation.research.mark_researched(technology)
 
 
+## Placed and filled without the mouse, wherever there is room in the range of the
+## second generator.
+func _cook() -> void:
+	var kitchen: MachineState = _place_near_generator(&"kitchen")
+	kitchen.input.add(&"food", 2)
+	kitchen.input.add(&"clean_water", 1)
+	_machine(SECOND_GENERATOR).input.add(&"coal", 5)
+	await _wait_until_done(32)
+
+
+func _place_near_generator(id: StringName) -> MachineState:
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(SECOND_GENERATOR, Vector2i.ONE).grow(5)):
+		if _simulation.can_place(BuildingCatalog.find(id), tile):
+			return _simulation.machines[_simulation.buildings.place(BuildingCatalog.find(id), tile, 0, true).id]
+	return null
+
+
 func _research_the_last() -> void:
 	_eats_by_hand = true
 	var last: TechnologyDefinition = TechnologyCatalog.find(&"autonomous_industry")
@@ -155,7 +174,7 @@ func _research_the_last() -> void:
 	await _research(last.id)
 	await _press(KEY_T)
 	await _wait_until(func() -> bool: return _simulation.research.current == null)
-	await _wait_until_done(32)
+	await _wait_until_done(33)
 	await _press(KEY_T)
 
 
@@ -175,7 +194,7 @@ func _run_beacon() -> void:
 	await _build(&"beacon", BEACON)
 	await _walk_to(BESIDE_SHELTER)
 	await _press(KEY_T)
-	await _wait_until_done(33)
+	await _wait_until_done(34)
 	_expect((_main.get_node("EndingScreen") as EndingScreen).visible, "the ending plays, also without the story")
 	await _skip_ending()
 	await _press(KEY_T)

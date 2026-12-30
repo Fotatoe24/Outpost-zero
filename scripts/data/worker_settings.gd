@@ -14,6 +14,11 @@ extends Resource
 ## Item ID -> how many of them a worker uses at once.
 @export var meal: Dictionary[StringName, int] = {}
 @export var meal_seconds: float = 240.0
+## Used first, if the shelter has it, instead of another item of a meal, and how
+## many of those one replaces.
+@export var better_food: StringName
+@export var better_food_replaces: StringName
+@export var better_food_lasts: int = 1
 ## Without a meal, a worker leaves after this many days.
 @export var hungry_days: float = 2.0
 

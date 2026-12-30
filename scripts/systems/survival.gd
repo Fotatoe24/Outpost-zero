@@ -17,6 +17,8 @@ var settings: SurvivalSettings
 var warmth_time: float = 1.0
 
 var _values: Dictionary[Need, int] = {}
+## Ticks for which the player is still well fed.
+var _well_fed: int = 0
 
 
 func _init(p_settings: SurvivalSettings) -> void:
@@ -38,6 +40,27 @@ func change(need: Need, amount: float) -> void:
 	_values[need] = clampi(_values[need] + roundi(amount * UNITS), 0, FULL)
 
 
+## After a meal. A second one starts the time again, and doesn't add to it.
+func feed_well(seconds: float) -> void:
+	_well_fed = maxi(_well_fed, roundi(seconds * Simulation.TICKS_PER_SECOND))
+
+
+## Game seconds left.
+func get_well_fed_seconds() -> float:
+	return float(_well_fed) / Simulation.TICKS_PER_SECOND
+
+
+## How fast the player gathers and walks, compared to normal.
+func get_speed() -> float:
+	return settings.well_fed_speed if _well_fed > 0 else 1.0
+
+
+## After dying.
+func reset() -> void:
+	set_all(settings.respawn_needs)
+	_well_fed = 0
+
+
 ## Untreated water costs health, but is never what kills the player.
 func change_health_by_item(amount: float) -> void:
 	var lowest: int = mini(_values[Need.HEALTH], UNITS)
@@ -53,6 +76,7 @@ func tick(
 	is_cold: bool, is_warm: bool, is_sleeping: bool, water_rate: float = 1.0, warmth_rate: float = 1.0, harm: float = 0.0,
 	recovery_rate: float = 1.0
 ) -> void:
+	_well_fed = maxi(_well_fed - 1, 0)
 	var rate: float = settings.sleep_need_rate if is_sleeping else 1.0
 	_add_share(Need.FOOD, settings.food_seconds, -rate)
 	_add_share(Need.WATER, settings.water_seconds, -rate * water_rate)
@@ -94,12 +118,14 @@ func get_warning() -> int:
 
 func copy_from(other: Survival) -> void:
 	_values = other._values.duplicate()
+	_well_fed = other._well_fed
 
 
 func to_dictionary() -> Dictionary:
 	var saved: Dictionary = {}
 	for need: Need in NAMES:
 		saved[NAMES[need]] = _values[need]
+	saved["well_fed"] = _well_fed
 	return saved
 
 
@@ -112,6 +138,11 @@ func read(saved: Variant) -> bool:
 		if not JsonValues.is_whole_number(value) or value < 0 or value > FULL:
 			return false
 		_values[need] = int(value)
+	# Missing in saves from before version 29.
+	var saved_well_fed: Variant = saved.get("well_fed", 0.0)
+	if not JsonValues.is_whole_number(saved_well_fed) or saved_well_fed < 0:
+		return false
+	_well_fed = int(saved_well_fed)
 	return not is_dead()
 
 

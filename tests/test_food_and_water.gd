@@ -102,7 +102,7 @@ func _test_shelter_supplies() -> void:
 	for item: ItemDefinition in ItemCatalog.get_all():
 		simulation.player_inventory.add(item.id, 15)
 		simulation.insert_items(shelter, item.id, 15)
-		var expected: int = 10 if item.id in [&"food", &"clean_water"] else 0
+		var expected: int = 10 if item.id in [&"food", &"clean_water", &"meal"] else 0
 		var held: int = simulation.player_inventory.get_count(item.id)
 		_expect(shelter.input.get_count(item.id) == expected and held == 15 - expected, "shelter by hand: %d %s" % [expected, item.id])
 	_expect(is_equal_approx(Diagnostics.get_supply_minutes(simulation, shelter, ItemCatalog.find(&"food")), 37.5), "shelter: food for 37.5 minutes")
@@ -122,7 +122,7 @@ func _test_shelter_supplies() -> void:
 				belt.items.append(BeltState.Item.new(item.id, 0, 0))
 				sent += 1
 			simulation.tick()
-		var expected: int = 10 if item.id in [&"food", &"clean_water"] else 0
+		var expected: int = 10 if item.id in [&"food", &"clean_water", &"meal"] else 0
 		_expect(shelter.input.get_total() == expected and belt.items.size() == sent - expected, "shelter by conveyor: %d %s" % [expected, item.id])
 
 
@@ -347,8 +347,8 @@ func _test_in_game() -> void:
 	shelter.input.add(&"clean_water", 10)
 	var panel: MachinePanel = main.get_node("Interface/MachinePanel")
 	panel._open(shelter)
-	_expect(panel._input_slots.size() == 2, "the shelter's panel has two items")
-	_expect(panel._notes.text == "Food lasts 15 min\nClean water lasts 35 min" and panel._input_slots[&"food"].get_count_text() == "4/10", panel._notes.text)
+	_expect(panel._input_slots.size() == 3, "the shelter's panel has three items")
+	_expect(panel._notes.text == "Food lasts 15 min\nClean water lasts 35 min\nMeal lasts 0 min" and panel._input_slots[&"food"].get_count_text() == "4/10", panel._notes.text)
 	panel._open(farm)
 	_expect(not panel._storage.visible and panel._rate.get_text().ends_with("/ 0.5 per min"), "farm panel: %s" % panel._rate.get_text())
 	panel.close()

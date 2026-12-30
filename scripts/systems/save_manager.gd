@@ -31,7 +31,9 @@ extends RefCounted
 ## 26: adds radiation and injuries, and worlds with dangerous places.
 ## 27: adds vehicles. Older saves get wrecks at the edge of the explored land.
 ## 28: adds cargo trucks, garages, loading docks and automatic trucks.
-const VERSION := 28
+## 29: adds how long the player is still well fed, and what workers have left of
+## a meal. Missing ones are 0 where they are read.
+const VERSION := 29
 ## The world of every game before version 17. Never changes, unlike that of new
 ## games.
 const VERSION_16_WORLD: Dictionary[String, float] = {"width": 128.0, "height": 128.0, "seed": 68.0}

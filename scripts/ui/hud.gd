@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 ## The player's items and their weight, worn gear, the fuel of the vehicle they
-## drive, radiation and injuries, the objective, the most important keys, the
+## drive, radiation, injuries and the effect of a meal, the objective, the most important keys, the
 ## simulation speed and whether building is free.
 
 ## Share of the tank from which its bar is red.
@@ -25,6 +25,8 @@ var _slots: Dictionary[StringName, ItemSlot] = {}
 @onready var _fuel_text: Label = %FuelText
 @onready var _injured: Control = %Injured
 @onready var _injured_text: Label = %InjuredText
+@onready var _well_fed: Control = %WellFed
+@onready var _well_fed_text: Label = %WellFedText
 @onready var _speed: Label = %Speed
 @onready var _free_building: Label = %FreeBuilding
 @onready var _sleeping: Label = %Sleeping
@@ -72,6 +74,7 @@ func _process(_delta: float) -> void:
 	_show_worn(gear)
 	_show_vehicle(runner.simulation.vehicles.driven)
 	_show_ailments(runner.simulation.ailments)
+	_show_well_fed(runner.simulation.survival)
 
 
 ## What needs a repair soon.
@@ -101,3 +104,11 @@ func _show_ailments(ailments: Ailments) -> void:
 	_radiation_text.text = "%d%s" % [floori(ailments.get_radiation()), ", irradiated" if ailments.is_irradiated() else ""]
 	_injured.visible = ailments.is_injured
 	_injured_text.text = "Injured, walking %d%% slower" % roundi((1.0 - ailments.settings.injured_walk) * 100.0)
+
+
+func _show_well_fed(survival: Survival) -> void:
+	var seconds: int = ceili(survival.get_well_fed_seconds())
+	_well_fed.visible = seconds > 0
+	_well_fed_text.text = "Well fed, %d%% faster: %d:%02d" % [
+		roundi((survival.settings.well_fed_speed - 1.0) * 100.0), seconds / 60, seconds % 60
+	]

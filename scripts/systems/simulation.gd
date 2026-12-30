@@ -205,6 +205,7 @@ func tick() -> void:
 				progress.add(ObjectiveProgress.REPAIRED_VEHICLE)
 	production.tick()
 	belts.tick()
+	gathering.boost = survival.get_speed()
 	var is_using_key: bool = is_gathering and not _is_key_spent
 	var is_defending: bool = defenses.tick_player(player_position, player_settings.gather_reach, is_using_key)
 	var gathered: StringName = gathering.tick(player_position, player_settings.gather_reach, is_using_key and not is_defending)
@@ -556,10 +557,29 @@ func use_medicine() -> ItemDefinition:
 	for item: ItemDefinition in ItemCatalog.get_all():
 		if player_inventory.get_count(item.id) > 0 and ailments.can_treat(item):
 			player_inventory.remove(item.id, 1)
-			ailments.treat(item)
-			item_consumed.emit(item)
+			_treat(item)
 			return item
 	return null
+
+
+## Uses up one item that restores health, which also cures an injury. Returns what
+## it was, or null if there is none or the player is well.
+func use_medkit() -> ItemDefinition:
+	for item: ItemDefinition in ItemCatalog.get_all():
+		if item.restores_health() and player_inventory.get_count(item.id) > 0 and needs_medkit():
+			player_inventory.remove(item.id, 1)
+			_treat(item)
+			return item
+	return null
+
+
+func needs_medkit() -> bool:
+	return ailments.is_injured or survival.get_value(Survival.Need.HEALTH) < 100.0
+
+
+func has_medkit() -> bool:
+	return player_inventory.get_item_ids().any(
+		func(item_id: StringName) -> bool: return ItemCatalog.find(item_id).restores_health())
 
 
 ## Whether the player carries what finds radiation.
@@ -643,7 +663,7 @@ func get_region() -> RegionDefinition:
 ## How fast the player walks compared to normal.
 func get_walk_speed() -> float:
 	var is_on_road: bool = path_finder.is_on_road(Vector2i(player_position.floor()))
-	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0) * gear.get_walk_share() * ailments.get_walk_share()
+	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0) * gear.get_walk_share() * ailments.get_walk_share() * survival.get_speed()
 
 
 ## Null if the generator has no fuel.
@@ -1181,20 +1201,34 @@ func _is_warm() -> bool:
 	return false
 
 
-## Uses up one item for a need, the healthiest first. Null if there is none.
+func _treat(item: ItemDefinition) -> void:
+	ailments.treat(item)
+	survival.change(Survival.Need.HEALTH, item.health_change)
+	item_consumed.emit(item)
+
+
+## Uses up one item for a need: meals first, and then the healthiest. Null if there
+## is none.
 func _consume_from(inventory: Inventory, need: Survival.Need) -> ItemDefinition:
 	var best: ItemDefinition = null
 	for item: ItemDefinition in ItemCatalog.get_all():
 		var amount: float = item.food if need == Survival.Need.FOOD else item.water
 		if amount > 0.0 and inventory.get_count(item.id) > 0:
-			if best == null or item.health_change > best.health_change:
+			if best == null or _is_better(item, best):
 				best = item
 	if best != null:
 		inventory.remove(best.id, 1)
 		survival.change(need, best.food if need == Survival.Need.FOOD else best.water)
 		survival.change_health_by_item(best.health_change)
+		survival.feed_well(best.well_fed_seconds)
 		item_consumed.emit(best)
 	return best
+
+
+static func _is_better(item: ItemDefinition, other: ItemDefinition) -> bool:
+	if item.well_fed_seconds != other.well_fed_seconds:
+		return item.well_fed_seconds > other.well_fed_seconds
+	return item.health_change > other.health_change
 
 
 ## Eats and drinks from the nearest shelter that has something.
@@ -1283,7 +1317,7 @@ func _respawn_player() -> void:
 			player_inventory.remove(item_id, amount)
 	if story.has_happened(ObjectiveProgress.get_made_key(&"steel")):
 		story.happen(Story.DIED_AFTER_STEEL)
-	survival.set_all(survival_settings.respawn_needs)
+	survival.reset()
 	ailments.clear()
 	_restart_hands_free()
 	_is_surviving_night = false
