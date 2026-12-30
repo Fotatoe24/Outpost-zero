@@ -36,6 +36,7 @@ const EXPECTED: Dictionary[StringName, Array] = {
 	&"lighting": [{&"iron_ingot": 20, &"mechanical_component": 8}, 90, [&"defense"]],
 	&"repair": [{&"iron_ingot": 30, &"mechanical_component": 15}, 120, [&"defense"]],
 	&"shock_defense": [{&"wire": 20, &"circuit": 10}, 180, [&"lighting"]],
+	&"mechanics": [{&"steel": 40, &"mechanical_component": 15}, 180, [&"metallurgy"]],
 }
 
 var _failures: int = 0

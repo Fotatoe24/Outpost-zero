@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/assembler_off.png" id="2"]
@@ -22,12 +22,17 @@
 [ext_resource type="Resource" path="res://data/recipes/make_bandage.tres" id="m0"]
 [ext_resource type="Resource" path="res://data/recipes/make_detector.tres" id="m1"]
 [ext_resource type="Resource" path="res://data/recipes/make_radiation_suit.tres" id="g11"]
+[ext_resource type="Resource" path="res://data/recipes/make_engine.tres" id="v0"]
+[ext_resource type="Resource" path="res://data/recipes/make_vehicle_battery.tres" id="v1"]
+[ext_resource type="Resource" path="res://data/recipes/make_wheels.tres" id="v2"]
+[ext_resource type="Resource" path="res://data/recipes/make_fuel_tank.tres" id="v3"]
+[ext_resource type="Resource" path="res://data/recipes/make_body_panel.tres" id="v4"]
 
 [resource]
 script = ExtResource("1")
 id = &"assembler"
 display_name = "Assembler"
-description = "Makes wire, circuits, components, ammo or gear, chosen in its settings."
+description = "Makes wire, circuits, components, ammo, gear or vehicle parts, chosen in its settings."
 category = 0
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({
@@ -41,7 +46,7 @@ solid = true
 working_sprite = ExtResource("3")
 working_frame_count = 4
 recipe = ExtResource("4")
-other_recipes = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("m0"), ExtResource("m1"), ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g11"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10")])
+other_recipes = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("m0"), ExtResource("m1"), ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g11"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10"), ExtResource("v0"), ExtResource("v1"), ExtResource("v2"), ExtResource("v3"), ExtResource("v4")])
 input_capacity = 12
 output_capacity = 10
 power_use_kw = 40

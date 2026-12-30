@@ -1,35 +1,63 @@
-[gd_resource type="Resource" script_class="VehicleSettings" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="VehicleSettings" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/vehicle_settings.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/vehicle_part.gd" id="2"]
 [ext_resource type="Resource" path="res://data/vehicles/quad.tres" id="3"]
 [ext_resource type="Resource" path="res://data/vehicles/pickup.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/data/vehicle_definition.gd" id="5"]
+[ext_resource type="Resource" path="res://data/recipes/make_engine.tres" id="r0"]
+[ext_resource type="Resource" path="res://data/items/engine.tres" id="i0"]
+[ext_resource type="Resource" path="res://data/recipes/make_vehicle_battery.tres" id="r1"]
+[ext_resource type="Resource" path="res://data/items/vehicle_battery.tres" id="i1"]
+[ext_resource type="Resource" path="res://data/recipes/make_wheels.tres" id="r2"]
+[ext_resource type="Resource" path="res://data/items/wheels.tres" id="i2"]
+[ext_resource type="Resource" path="res://data/recipes/make_fuel_tank.tres" id="r3"]
+[ext_resource type="Resource" path="res://data/items/fuel_tank.tres" id="i3"]
+[ext_resource type="Resource" path="res://data/recipes/make_body_panel.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/items/body_panel.tres" id="i4"]
 
 [sub_resource type="Resource" id="engine"]
 script = ExtResource("2")
 id = &"engine"
 display_name = "Engine"
+item = ExtResource("i0")
+recipe = ExtResource("r0")
+bad_effect = "Weak: drives more slowly"
+is_gradual = true
 
 [sub_resource type="Resource" id="battery"]
 script = ExtResource("2")
 id = &"battery"
 display_name = "Battery"
+item = ExtResource("i1")
+recipe = ExtResource("r1")
+bad_effect = "Old: may not start in the cold"
 
 [sub_resource type="Resource" id="wheels"]
 script = ExtResource("2")
 id = &"wheels"
 display_name = "Wheels"
+item = ExtResource("i2")
+recipe = ExtResource("r2")
+bad_effect = "Worn: half as fast in the ash"
 
 [sub_resource type="Resource" id="tank"]
 script = ExtResource("2")
 id = &"tank"
 display_name = "Tank"
+item = ExtResource("i3")
+recipe = ExtResource("r3")
+bad_effect = "Leaks: burns more Fuel"
+is_gradual = true
 
 [sub_resource type="Resource" id="body"]
 script = ExtResource("2")
 id = &"body"
 display_name = "Body"
+item = ExtResource("i4")
+recipe = ExtResource("r4")
+bad_effect = "Broken: carries less"
+is_gradual = true
 
 [resource]
 script = ExtResource("1")
@@ -49,6 +77,7 @@ broken_body_cargo = 0.5
 old_battery_chance = 0.2
 leaking_tank_use = 2.0
 start_seconds = 1.0
+repair_share = 0.5
 hit_damage = 20
 hit_speed = 3.0
 hit_reach = 0.3

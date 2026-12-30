@@ -32,6 +32,8 @@ extends Resource
 @export var old_battery_chance: float = 0.2
 @export var leaking_tank_use: float = 2.0
 @export var start_seconds: float = 1.0
+## What repairing a part at 0 costs, compared to making one.
+@export var repair_share: float = 0.5
 
 @export_group("Enemies")
 @export var hit_damage: int = 20

@@ -27,6 +27,9 @@ const SEARCHED_RUIN := &"searched_ruin"
 const MADE_TOOL := &"made_tool"
 const REPAIRED_TOOL := &"repaired_tool"
 const REPAIRED_PUMP := &"repaired_pump"
+## A wreck that got its last missing part.
+const REPAIRED_VEHICLE := &"repaired_vehicle"
+const DRIVEN_TILES := &"driven_tiles"
 const MADE_PREFIX := "made_"
 const CONVEYED_PREFIX := "conveyed_"
 const MINUTE_TICKS := 60 * Simulation.TICKS_PER_SECOND
@@ -39,6 +42,8 @@ var has_workers: bool = false
 var has_wear: bool = false
 ## Whether this world has hospitals and old pumps. Set by the simulation.
 var has_places: bool = false
+## Whether there are vehicles and wrecks. Set by the simulation.
+var has_vehicles: bool = false
 
 var _counts: Dictionary[StringName, int] = {}
 ## Counter -> tick numbers of what it counted in the last minute. Only for
@@ -126,6 +131,8 @@ func get_objectives() -> Array[ObjectiveDefinition]:
 	return ObjectiveCatalog.get_all().filter(
 		func(objective: ObjectiveDefinition) -> bool:
 			if objective.needs_places and not has_places:
+				return false
+			if objective.needs_vehicles and not has_vehicles:
 				return false
 			return (has_workers or not objective.needs_workers) and (has_wear or not objective.needs_wear)
 	)

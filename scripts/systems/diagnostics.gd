@@ -38,8 +38,8 @@ static func is_stopped(machine: MachineState) -> bool:
 	return not is_waiting or not _has_worked(machine)
 
 
-## Items that some machine can make or use, in display order. Without gear, which
-## is only made now and then.
+## Items that some machine can make or use, in display order. Without gear
+## and vehicle parts, which are only made now and then.
 static func get_machine_items() -> Array[ItemDefinition]:
 	var ids: Array[StringName] = []
 	for deposit: DepositDefinition in DepositCatalog.get_all():
@@ -49,7 +49,7 @@ static func get_machine_items() -> Array[ItemDefinition]:
 			ids.append_array(recipe.inputs.keys())
 			ids.append_array(recipe.outputs.keys())
 	return ItemCatalog.get_all().filter(
-		func(item: ItemDefinition) -> bool: return item.gear == null and ids.has(item.id)
+		func(item: ItemDefinition) -> bool: return not item.is_rare() and ids.has(item.id)
 	)
 
 

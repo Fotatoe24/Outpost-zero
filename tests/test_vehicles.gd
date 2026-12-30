@@ -1,6 +1,6 @@
 extends SceneTree
 ## Checks vehicles: driving, the ground, solid things, getting out, fuel, cargo,
-## enemies, what parts do, where wrecks are, saves, and what the screen shows. In a
+## enemies, what parts do, making, installing and repairing them, where wrecks are, saves, and what the screen shows. In a
 ## window, a folder after `--` gets pictures. With "rules" or "game" after it, only
 ## one half of the tests runs.
 
@@ -40,6 +40,9 @@ func _test_rules() -> void:
 	_test_fuel()
 	_test_cold()
 	_test_parts()
+	_test_making_parts()
+	_test_repairs()
+	_test_objectives()
 	_test_cargo()
 	_test_enemies()
 	_test_in_the_way()
@@ -319,6 +322,96 @@ func _test_parts() -> void:
 		vehicle.set_part(part.id, 100.0)
 
 
+func _test_making_parts() -> void:
+	var costs: Dictionary[StringName, Dictionary] = {
+		&"engine": {&"steel": 6, &"mechanical_component": 4}, &"battery": {&"wire": 4, &"circuit": 2},
+		&"wheels": {&"scrap": 6, &"steel": 3}, &"tank": {&"steel": 5}, &"body": {&"scrap": 10, &"steel": 4},
+	}
+	var mechanics: TechnologyDefinition = TechnologyCatalog.find(&"mechanics")
+	_expect(mechanics.cost.recursive_equal({&"steel": 40, &"mechanical_component": 15}, 1), "Mechanics costs 40 steel and 15 components")
+	for part: VehiclePart in (load("res://data/vehicles.tres") as VehicleSettings).parts:
+		var simulation := _create()
+		simulation.free_building = true
+		simulation.exploration.reveal(FIELD.get_center(), 12)
+		var assembler: MachineState = simulation.machines[simulation.place_building(BuildingCatalog.find(&"assembler"), FIELD.get_center(), 0).id]
+		simulation.machines[simulation.place_building(BuildingCatalog.find(&"generator"), FIELD.get_center() + Vector2i(3, 0), 0).id].input.add(&"coal", 20)
+		simulation.free_building = false
+		_expect(part.recipe.inputs.recursive_equal(costs[part.id], 1) and simulation.get_recipe_lock(part.recipe) == mechanics, "%s: made from %s, after Mechanics" % [part.id, costs[part.id]])
+		simulation.set_recipe(assembler, part.recipe)
+		_expect(assembler.recipe != part.recipe, "%s: not before" % part.id)
+		simulation.research.mark_researched(mechanics)
+		simulation.set_recipe(assembler, part.recipe)
+		for item_id: StringName in part.recipe.inputs:
+			assembler.input.add(item_id, part.recipe.inputs[item_id])
+		for index: int in 210:
+			simulation.tick()
+		_expect(assembler.output.get_count(part.item.id) == 1 and assembler.input.get_total() == 0, "%s: the Assembler makes one" % part.id)
+
+
+func _test_repairs() -> void:
+	var simulation := _create()
+	var inventory: Inventory = simulation.player_inventory
+	var settings: VehicleSettings = simulation.vehicles.settings
+	var vehicle: Vehicle = simulation.vehicles.add(_get(&"pickup"), Vector2(FIELD.get_center()))
+	simulation.player_position = vehicle.position + Vector2(1.0, 0.0)
+	var engine: VehiclePart = settings.find_part(&"engine")
+	var body: VehiclePart = settings.find_part(&"body")
+	_expect(vehicle.get_repair_cost(engine).is_empty() and not simulation.repair_part(vehicle, engine), "a good part needs nothing")
+	for expected: Array in [[0.0, 3, 2], [50.0, 2, 1], [99.0, 1, 1]]:
+		vehicle.set_part(&"engine", expected[0])
+		_expect(vehicle.get_repair_cost(engine) == ({&"steel": expected[1], &"mechanical_component": expected[2]} as Dictionary[StringName, int]), "an engine at %d%%: %s" % [expected[0], vehicle.get_repair_cost(engine)])
+	vehicle.set_part(&"engine", 0.0)
+	inventory.add(&"steel", 4)
+	inventory.add(&"mechanical_component", 1)
+	_expect(not simulation.repair_part(vehicle, engine) and inventory.get_total() == 5, "nothing is taken if something is missing")
+	inventory.add(&"mechanical_component", 1)
+	simulation.player_position = vehicle.position + Vector2(4.0, 0.0)
+	_expect(not simulation.repair_part(vehicle, engine), "nor from too far away")
+	simulation.player_position = vehicle.position + Vector2(1.0, 0.0)
+	_expect(simulation.repair_part(vehicle, engine) and vehicle.get_condition(&"engine") == 100.0 and inventory.get_total() == 1, "then it is as good as new")
+	vehicle.set_part(&"body", -1.0)
+	_expect(vehicle.get_repair_cost(body).is_empty() and not simulation.install_part(vehicle, body), "a missing part must be made")
+	inventory.add(&"body_panel", 2)
+	_expect(simulation.install_part(vehicle, body) and inventory.get_count(&"body_panel") == 1 and vehicle.cargo.most_kg == 200.0, "and is then installed")
+	_expect(not simulation.install_part(vehicle, body) and inventory.get_count(&"body_panel") == 1, "but not twice")
+	simulation.free_building = true
+	vehicle.set_part(&"tank", -1.0)
+	_expect(simulation.install_part(vehicle, settings.find_part(&"tank")), "free building needs no parts")
+
+
+func _test_objectives() -> void:
+	var simulation := _create()
+	var get_ids := func(one: Simulation) -> Array: return one.progress.get_objectives().map(func(objective: ObjectiveDefinition) -> StringName: return objective.id)
+	_expect(not get_ids.call(simulation).has(&"repair_vehicle"), "no objectives without vehicles")
+	var vehicle: Vehicle = simulation.vehicles.add(_get(&"quad"), Vector2(FIELD.get_center()))
+	_expect(get_ids.call(simulation).has(&"repair_vehicle") and get_ids.call(simulation).has(&"drive_vehicle"), "two with them")
+	var done: Array[StringName] = []
+	simulation.progress.completed.connect(func(one: ObjectiveDefinition) -> void: done.append(one.id))
+	vehicle.set_part(&"tank", -1.0)
+	vehicle.set_part(&"body", -1.0)
+	simulation.player_position = vehicle.position
+	simulation.player_inventory.add(&"fuel_tank", 1)
+	simulation.player_inventory.add(&"body_panel", 1)
+	simulation.install_part(vehicle, simulation.vehicles.settings.find_part(&"tank"))
+	_expect(done.is_empty(), "one of two missing parts isn't enough")
+	simulation.install_part(vehicle, simulation.vehicles.settings.find_part(&"body"))
+	_expect(done == [&"repair_vehicle"], "the last one repairs it")
+	vehicle.fuel = 10.0
+	simulation.enter_vehicle(vehicle)
+	var way: float = 0.0
+	while way < 199.0:
+		var before: Vector2 = vehicle.position
+		_drive(simulation, 1, 1.0, 0.0)
+		way += before.distance_to(vehicle.position)
+		vehicle.position = Vector2(FIELD.get_center())
+	_expect(done.size() == 1, "%.0f tiles aren't enough" % way)
+	_drive(simulation, 15, 1.0, 0.0)
+	_expect(done == [&"repair_vehicle", &"drive_vehicle"], "200 are")
+	var loaded := _create()
+	SaveManager.load_game(loaded, "res://tests/data/save_v26.json")
+	_expect(get_ids.call(loaded).has(&"repair_vehicle"), "older saves have both, too")
+
+
 func _test_cargo() -> void:
 	var simulation := _create()
 	for wanted: Array in [[&"quad", 40.0], [&"pickup", 200.0]]:
@@ -504,6 +597,9 @@ func _test_old_saves() -> void:
 func _test_in_game() -> void:
 	GameSettings.path = "user://test_vehicles.cfg"
 	SaveSlots.folder = "user://test_vehicles_saves"
+	# Without a window it is 64x64 from the first frame on, which makes texts higher than they are.
+	await _wait(1)
+	root.size = Vector2i(1152, 648)
 	_main = MainMenu.create_game(_world, false, false)
 	root.add_child(_main)
 	await _wait(5)
@@ -527,9 +623,7 @@ func _test_in_game() -> void:
 	await _take_picture("wreck")
 	await _press(KEY_ESCAPE)
 	_expect(not panel.visible and not (_main.get_node("Interface/PauseMenu") as Control).visible, "Esc closes it")
-	for part: VehiclePart in _simulation.vehicles.settings.parts:
-		wreck.set_part(part.id, 100.0)
-	await _wait(5)
+	await _test_parts_in_game(panel, wreck)
 	_expect(survival._message == "Press E to drive the quad.", survival._message)
 	await _click(Grid.grid_to_screen(wreck.position) + Vector2(0.0, -12.0))
 	if DisplayServer.get_name() != "headless":
@@ -561,6 +655,38 @@ func _test_in_game() -> void:
 	await _test_driving_in_game(player, hud, horn, wreck, get_spots)
 	_main.free()
 	DirAccess.remove_absolute(GameSettings.path)
+
+
+## Installs what is missing and repairs the rest with the buttons.
+func _test_parts_in_game(panel: VehiclePanel, wreck: Vehicle) -> void:
+	await _press(KEY_E)
+	_expect(panel._parts_tab.visible and not panel._cargo_tab.visible, "a wreck shows its parts first")
+	var part: VehiclePart = wreck.get_missing_parts()[0]
+	var row: VehiclePanel.Row = panel._rows[part]
+	_expect(row.effect.text == "Missing" and row.button.text == "Install" and row.button.disabled, "what is missing can't be installed without one")
+	for missing: VehiclePart in wreck.get_missing_parts():
+		_simulation.player_inventory.add(missing.item.id, 1)
+	for item_id: StringName in [&"steel", &"scrap", &"wire", &"circuit"]:
+		_simulation.player_inventory.add(item_id, 10)
+	await _wait(3)
+	_expect(not row.button.disabled and row.cost.text == "You have 1", "but with one")
+	await _take_picture("parts")
+	for missing: VehiclePart in wreck.get_missing_parts():
+		panel._rows[missing].button.pressed.emit()
+	await _wait(3)
+	_expect(not wreck.is_wreck() and row.percent.text == "100%" and not row.button.visible and row.effect.text == "Good", "the button installs it")
+	for other: VehiclePart in panel._rows:
+		if wreck.get_condition(other.id) < 100.0:
+			var other_row: VehiclePanel.Row = panel._rows[other]
+			_simulation.player_inventory.add(&"mechanical_component", 2)
+			await _wait(3)
+			_expect(other_row.button.text == "Repair" and other_row.cost.text == Diagnostics.describe_items(wreck.get_repair_cost(other)), "%s: %s, for %s" % [other.id, other_row.effect.text, other_row.cost.text])
+			other_row.button.pressed.emit()
+			await _wait(3)
+			_expect(wreck.get_condition(other.id) == 100.0, "%s: repaired" % other.id)
+	_simulation.player_inventory.clear()
+	panel.close()
+	await _wait(5)
 
 
 func _test_driving_in_game(player: Player, hud: Hud, horn: Horn, vehicle: Vehicle, get_spots: Callable) -> void:
@@ -595,12 +721,34 @@ func _test_driving_in_game(player: Player, hud: Hud, horn: Horn, vehicle: Vehicl
 		pickup.set_part(part.id, 100.0)
 	pickup.cargo.add(&"steel", 20)
 	pickup.fuel = 20.0
+	await _test_assembler_settings()
 	await _go_to(player, pickup)
 	await _press(KEY_E)
 	_expect(_simulation.vehicles.driven == pickup, "the same with a pickup")
 	await _wait(60)
 	await _take_picture("pickup")
 	await _press(KEY_E)
+
+
+## The longest window there is must still end above the bottom of the screen.
+func _test_assembler_settings() -> void:
+	_simulation.free_building = true
+	var place: Vector2i = Vector2i(_simulation.player_position)
+	var building: PlacedBuilding = null
+	for tile: Vector2i in Grid.get_footprint_tiles(Rect2i(place, Vector2i.ONE).grow(3)):
+		if building == null and not Rect2(Rect2i(tile, Vector2i(2, 2)).grow(1)).has_point(_simulation.player_position):
+			building = _simulation.place_building(BuildingCatalog.find(&"assembler"), tile, 0)
+	_simulation.free_building = false
+	var panel: MachinePanel = _main.get_node("Interface/MachinePanel")
+	panel._open(_simulation.machines[building.id])
+	panel._settings_button.button_pressed = true
+	await _wait(5)
+	var bottom: float = (panel.get_node("Panel") as Control).get_global_rect().end.y
+	_expect(bottom <= root.get_visible_rect().end.y, "the Assembler's settings fit on the screen: %d of %d" % [bottom, root.get_visible_rect().end.y])
+	_expect(panel._settings_tab._recipe_locks.text == "Ammo needs Defense, parts need Mechanics", panel._settings_tab._recipe_locks.text)
+	await _take_picture("settings")
+	panel.close()
+	_simulation.remove_building(building.id)
 
 
 func _go_to(player: Player, vehicle: Vehicle) -> void:

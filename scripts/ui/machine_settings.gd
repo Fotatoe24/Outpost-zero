@@ -60,19 +60,21 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 		_add_button(row, "+").pressed.connect(_change_limit.bind(1))
 	if machine.has_recipe_choice():
 		row = _add_row("Makes", HFlowContainer.new())
-		var gear_row: Container = null
+		var pictures: Container = null
+		var makes_parts: bool = definition.get_recipes().any(func(recipe: RecipeDefinition) -> bool:
+			return ItemCatalog.find(recipe.outputs.keys()[0]).is_vehicle_part)
 		for recipe: RecipeDefinition in definition.get_recipes():
 			var item: ItemDefinition = ItemCatalog.find(recipe.outputs.keys()[0])
-			if item.gear != null and gear_row == null:
-				gear_row = _add_row("Makes gear", HFlowContainer.new())
+			if item.is_rare() and pictures == null:
+				pictures = _add_row("Makes gear and vehicle parts" if makes_parts else "Makes gear", HFlowContainer.new())
 			var button: Button = _add_choice(
-				row if item.gear == null else gear_row, item.display_name,
+				pictures if item.is_rare() else row, item.display_name,
 				func() -> void: simulation.set_recipe(machine, recipe),
 				func() -> bool: return machine.recipe == recipe
 			)
 			_recipe_buttons[button] = recipe
-			if item.gear != null:
-				# There is much of it, so only its picture is shown.
+			if item.is_rare():
+				# There are many of them, so only their pictures are shown.
 				_show_picture(button, recipe, item)
 		row = _add_row("")
 		_recipe_locks = Label.new()
@@ -107,7 +109,12 @@ func _refresh_recipe_locks() -> void:
 		var lock: TechnologyDefinition = _simulation.get_recipe_lock(_recipe_buttons[button])
 		button.disabled = lock != null
 		if lock != null:
-			texts.append("%s needs %s" % [button.text, lock.display_name])
+			# Buttons with a picture have no text, and all vehicle parts need the same.
+			var text: String = "%s needs %s" % [button.text, lock.display_name]
+			if button.text.is_empty():
+				text = "parts need %s" % lock.display_name
+			if not texts.has(text):
+				texts.append(text)
 	_recipe_locks.text = ", ".join(texts)
 	(_recipe_locks.get_parent() as Control).visible = not texts.is_empty()
 
@@ -125,9 +132,10 @@ func _show_picture(button: Button, recipe: RecipeDefinition, item: ItemDefinitio
 	button.icon = item.icon
 	button.expand_icon = true
 	button.custom_minimum_size = PICTURE_SIZE
-	button.tooltip_text = "%s\n%s\nNeeds %s" % [
-		item.display_name, GearScreen.describe_effect(item.gear), _describe_cost(recipe.inputs)
-	]
+	var lines: Array[String] = [item.display_name, "Needs %s" % _describe_cost(recipe.inputs)]
+	if item.gear != null:
+		lines.insert(1, GearScreen.describe_effect(item.gear))
+	button.tooltip_text = "\n".join(lines)
 
 
 ## Counts from 1 to the capacity, with no limit after that and before 1.

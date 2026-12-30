@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/objective_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/objective_goal.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+counter = &"repaired_vehicle"
+amount = 1
+
+[resource]
+script = ExtResource("1")
+id = &"repair_vehicle"
+title = "Repair a vehicle"
+hint = "Wrecks stand by roads. Mechanics (Y) lets Assemblers make the parts."
+goals = Array[ExtResource("2")]([SubResource("1")])
+needs_vehicles = true

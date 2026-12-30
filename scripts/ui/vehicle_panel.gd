@@ -1,7 +1,8 @@
 class_name VehiclePanel
 extends Control
 ## Opens when a nearby vehicle is clicked, or E is pressed beside one that is
-## broken. Shows its fuel, and moves cargo between it and the player.
+## broken. One tab shows its fuel, and moves cargo between it and the player. The
+## other shows its parts, and installs and repairs them.
 
 const PROBLEMS: Dictionary[Vehicles.Problem, String] = {
 	Vehicles.Problem.NO_FUEL: "The tank is empty. Click the vehicle to add Fuel.",
@@ -13,6 +14,22 @@ const MANY_ITEMS := 18
 const MANY_COLUMNS := 8
 const TAKE_HINT := "Click: take 1\nShift+click: take all"
 const PUT_HINT := "Click: put in 1\nShift+click: put in all"
+
+const PART_ICON_SIDE := 32.0
+const PART_WIDTH := 190.0
+const CONDITION_WIDTH := 70.0
+
+
+## What changes in the row of a part.
+class Row:
+	var icon: TextureRect
+	var title: Label
+	var condition: ColorBar
+	var percent: Label
+	var effect: Label
+	var cost: Label
+	var button: Button
+
 
 @export var runner: SimulationRunner
 @export var manager: VehicleManager
@@ -29,6 +46,7 @@ var _picture_frame := AtlasTexture.new()
 ## Slots by item ID.
 var _cargo_slots: Dictionary[StringName, ItemSlot] = {}
 var _player_slots: Dictionary[StringName, ItemSlot] = {}
+var _rows: Dictionary[VehiclePart, Row] = {}
 
 @onready var _title: TitleBar = %Title
 @onready var _picture: TextureRect = %Picture
@@ -42,6 +60,10 @@ var _player_slots: Dictionary[StringName, ItemSlot] = {}
 @onready var _player_title: Label = %PlayerTitle
 @onready var _player_items: GridContainer = %PlayerItems
 @onready var _take_all: Button = %TakeAll
+@onready var _show_cargo: Button = %ShowCargo
+@onready var _show_parts: Button = %ShowParts
+@onready var _cargo_tab: Control = %CargoTab
+@onready var _parts_tab: VBoxContainer = %PartsTab
 
 
 func _ready() -> void:
@@ -49,6 +71,10 @@ func _ready() -> void:
 	_picture.texture = _picture_frame
 	_add_fuel.pressed.connect(_refuel)
 	_take_all.pressed.connect(func() -> void: _vehicle.cargo.move_all_to(runner.simulation.player_inventory))
+	_show_cargo.pressed.connect(_show_tab.bind(false))
+	_show_parts.pressed.connect(_show_tab.bind(true))
+	for part: VehiclePart in runner.simulation.vehicles.settings.parts:
+		_add_row(part)
 	player.wreck_used.connect(open)
 	runner.simulation.vehicles.changed.connect(_on_vehicles_changed)
 	runner.simulation.vehicles.refused.connect(
@@ -61,7 +87,7 @@ func _process(_delta: float) -> void:
 	if _vehicle == null:
 		return
 	var is_covered: bool = machine_panel.visible or screens.any(func(screen: Control) -> bool: return screen.visible)
-	if placer.is_active() or is_covered or not _is_in_reach(_vehicle):
+	if placer.is_active() or is_covered or not runner.simulation.is_vehicle_in_reach(_vehicle):
 		close()
 	else:
 		_refresh()
@@ -76,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 		if vehicle != null:
 			get_viewport().set_input_as_handled()
-			if _is_in_reach(vehicle):
+			if runner.simulation.is_vehicle_in_reach(vehicle):
 				open(vehicle)
 			else:
 				build_bar.show_error("Too far away")
@@ -84,11 +110,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
+## Wrecks open with their parts.
 func open(vehicle: Vehicle) -> void:
 	machine_panel.close()
 	_vehicle = vehicle
 	_title.title = vehicle.definition.display_name
 	_picture_frame.atlas = vehicle.definition.sheet
+	_show_tab(vehicle.is_wreck())
 	_refresh()
 	show()
 
@@ -119,6 +147,8 @@ func _refresh() -> void:
 	)
 	_add_fuel.disabled = _vehicle.get_fuel_room() == 0 or runner.simulation.player_inventory.get_count(&"fuel") == 0
 	_refresh_cargo()
+	for part: VehiclePart in _rows:
+		_refresh_row(part, _rows[part])
 
 
 func _refresh_status() -> void:
@@ -203,8 +233,96 @@ func _refuel() -> void:
 	build_bar.show_status("Added %d Fuel" % added)
 
 
-func _is_in_reach(vehicle: Vehicle) -> bool:
-	return vehicle.get_distance(runner.simulation.player_position) <= runner.simulation.player_settings.reach
+func _show_tab(is_parts: bool) -> void:
+	_cargo_tab.visible = not is_parts
+	_parts_tab.visible = is_parts
+	_show_cargo.set_pressed_no_signal(not is_parts)
+	_show_parts.set_pressed_no_signal(is_parts)
+
+
+func _refresh_row(part: VehiclePart, row: Row) -> void:
+	var simulation: Simulation = runner.simulation
+	var is_there: bool = _vehicle.has_part(part.id)
+	var condition: float = _vehicle.get_condition(part.id)
+	var is_bad: bool = condition < _vehicle.settings.good_condition
+	row.icon.modulate.a = 1.0 if is_there else ItemSlot.EMPTY_ALPHA
+	row.title.modulate = Color.WHITE if is_there else UiColors.DIM
+	row.condition.value = condition / Vehicle.FULL
+	row.condition.color = UiColors.RED if is_bad else UiColors.GREEN
+	# 100% only when nothing needs a repair.
+	row.percent.text = "%d%%" % floori(condition) if is_there else "-"
+	var is_felt: bool = is_bad or (part.is_gradual and condition < Vehicle.FULL)
+	row.effect.text = part.bad_effect if is_felt else "Good"
+	row.effect.modulate = Color.WHITE
+	var cost: Dictionary[StringName, int] = _vehicle.get_repair_cost(part)
+	row.cost.text = Diagnostics.describe_items(cost)
+	row.button.text = "Repair"
+	if not is_there:
+		cost = {part.item.id: 1}
+		row.effect.text = "Missing"
+		row.effect.modulate = UiColors.RED
+		var held: int = simulation.player_inventory.get_count(part.item.id)
+		row.cost.text = "You have %d" % held if held > 0 else "Made in an Assembler"
+		row.button.text = "Install"
+	var can_pay: bool = simulation.get_missing_items(cost).is_empty()
+	row.cost.modulate = Color.WHITE if can_pay else UiColors.RED
+	row.cost.visible = not cost.is_empty()
+	row.button.visible = not cost.is_empty()
+	row.button.disabled = not can_pay
+
+
+func _use_button(part: VehiclePart) -> void:
+	var part_name: String = part.display_name.to_lower()
+	if _vehicle.has_part(part.id):
+		if runner.simulation.repair_part(_vehicle, part):
+			build_bar.show_status("Repaired the %s" % part_name)
+	elif runner.simulation.install_part(_vehicle, part):
+		build_bar.show_status("Installed the %s" % part_name)
+
+
+func _add_row(part: VehiclePart) -> void:
+	var row := Row.new()
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	row.icon = TextureRect.new()
+	row.icon.texture = part.item.icon
+	row.icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	row.icon.custom_minimum_size = Vector2.ONE * PART_ICON_SIDE
+	row.icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(row.icon)
+	var texts := VBoxContainer.new()
+	texts.custom_minimum_size.x = PART_WIDTH
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", 0)
+	box.add_child(texts)
+	var top := HBoxContainer.new()
+	texts.add_child(top)
+	row.title = _add_label(top, part.display_name, &"StrongLabel")
+	row.title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.condition = ColorBar.new()
+	row.condition.custom_minimum_size.x = CONDITION_WIDTH
+	top.add_child(row.condition)
+	row.percent = _add_label(top, "", &"StrongLabel")
+	row.percent.custom_minimum_size.x = 40.0
+	row.percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.effect = _add_label(texts, "", &"DimLabel")
+	row.cost = _add_label(texts, "", &"DimLabel")
+	row.button = Button.new()
+	row.button.focus_mode = Control.FOCUS_NONE
+	row.button.custom_minimum_size.x = 70.0
+	row.button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.button.pressed.connect(_use_button.bind(part))
+	box.add_child(row.button)
+	_parts_tab.add_child(box)
+	_rows[part] = row
+
+
+func _add_label(parent: Control, text: String, variation: StringName) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	parent.add_child(label)
+	return label
 
 
 func _on_vehicles_changed() -> void:

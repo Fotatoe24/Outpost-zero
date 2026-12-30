@@ -100,6 +100,9 @@ var _actions: Dictionary[StringName, Callable] = {
 	# This world has neither. tests/test_radiation.gd does them for real.
 	&"search_hospital": func(simulation: Simulation) -> void: simulation.progress.add(&"searched_hospital"),
 	&"repair_pump": func(simulation: Simulation) -> void: simulation.progress.add(&"repaired_pump"),
+	# There are no vehicles here, either. tests/test_vehicles.gd does them for real.
+	&"repair_vehicle": func(simulation: Simulation) -> void: simulation.progress.add(&"repaired_vehicle"),
+	&"drive_vehicle": func(simulation: Simulation) -> void: simulation.progress.add(&"driven_tiles", 200),
 	&"build_rich_drill": func(simulation: Simulation) -> void:
 		simulation.player_position = Vector2(101.5, 100.5)
 		simulation.tick()
@@ -190,7 +193,7 @@ func _initialize() -> void:
 
 func _test_each_alone() -> void:
 	var all: Array[ObjectiveDefinition] = ObjectiveCatalog.get_all()
-	_expect(all.size() == 39 and _actions.size() == 39, "39 objectives, all tested")
+	_expect(all.size() == 41 and _actions.size() == 41, "41 objectives, all tested")
 	for index: int in all.size():
 		var simulation := _create()
 		_actions[all[index].id].call(simulation)
@@ -219,7 +222,7 @@ func _test_any_order() -> void:
 				_actions[objective.id].call(simulation)
 				_remove_all(simulation)
 			is_right = is_right and simulation.progress.is_done(objective)
-		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 39
+		is_right = is_right and simulation.progress.get_current() == null and announced.size() == 41
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 

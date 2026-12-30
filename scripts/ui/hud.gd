@@ -32,8 +32,9 @@ var _slots: Dictionary[StringName, ItemSlot] = {}
 
 func _ready() -> void:
 	for item: ItemDefinition in ItemCatalog.get_all():
-		# Gear is in its own screen, because it would take too much room here.
-		if item.gear == null:
+		# Gear and vehicle parts are in windows of their own, because they would take
+		# too much room here.
+		if not item.is_rare():
 			_slots[item.id] = ItemSlot.new(item, false)
 			_items.add_child(_slots[item.id])
 	runner.simulation.player_inventory.changed.connect(_update_items)

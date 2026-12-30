@@ -267,7 +267,7 @@ func _filter_items(is_wanted: Callable) -> Array[StringName]:
 
 
 ## Storage has a slot for every item the player ever had, so that slots don't move
-## while items do. Gear only has one while there is some.
+## while items do. Gear and vehicle parts only have one while there are some.
 func _refresh_slots() -> void:
 	var player_inventory: Inventory = runner.simulation.player_inventory
 	var seen: Dictionary[StringName, bool] = runner.simulation.progress.seen_items
@@ -278,8 +278,8 @@ func _refresh_slots() -> void:
 		var shown: Array[StringName] = insertable.filter(func(id: StringName) -> bool:
 			return not limits.is_empty() or seen.has(id) or _machine.input.get_count(id) > 0
 		)
-		var inside: Array[StringName] = _leave_out_missing_gear(shown, _machine.input)
-		var held: Array[StringName] = _leave_out_missing_gear(shown, player_inventory)
+		var inside: Array[StringName] = _leave_out_missing(shown, _machine.input)
+		var held: Array[StringName] = _leave_out_missing(shown, player_inventory)
 		var columns: int = STORAGE_COLUMNS if maxi(inside.size(), held.size()) <= MANY_ITEMS else MANY_COLUMNS
 		_inside.columns = columns
 		_player_items.columns = columns
@@ -303,9 +303,9 @@ func _refresh_slots() -> void:
 		_player_slots[item_id].show_count(player_inventory.get_count(item_id))
 
 
-func _leave_out_missing_gear(ids: Array[StringName], inventory: Inventory) -> Array[StringName]:
+func _leave_out_missing(ids: Array[StringName], inventory: Inventory) -> Array[StringName]:
 	return ids.filter(
-		func(id: StringName) -> bool: return ItemCatalog.find(id).gear == null or inventory.get_count(id) > 0
+		func(id: StringName) -> bool: return not ItemCatalog.find(id).is_rare() or inventory.get_count(id) > 0
 	)
 
 

@@ -42,6 +42,8 @@ const PATHS: Array[String] = [
 	"res://data/objectives/make_detector.tres",
 	"res://data/objectives/search_hospital.tres",
 	"res://data/objectives/repair_pump.tres",
+	"res://data/objectives/repair_vehicle.tres",
+	"res://data/objectives/drive_vehicle.tres",
 	"res://data/objectives/research_everything.tres",
 	"res://data/objectives/call_for_help.tres",
 ]

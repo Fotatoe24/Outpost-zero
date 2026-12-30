@@ -17,3 +17,5 @@ extends Resource
 @export var needs_wear: bool = false
 ## Left out in worlds without hospitals and old pumps.
 @export var needs_places: bool = false
+## Left out where no vehicles are.
+@export var needs_vehicles: bool = false

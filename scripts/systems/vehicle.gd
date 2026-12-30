@@ -64,6 +64,17 @@ func get_missing_parts() -> Array[VehiclePart]:
 	return settings.parts.filter(func(part: VehiclePart) -> bool: return not has_part(part.id))
 
 
+## Item ID -> amount to make a part as good as new. Empty if it is, or missing.
+func get_repair_cost(part: VehiclePart) -> Dictionary[StringName, int]:
+	var cost: Dictionary[StringName, int] = {}
+	var damage: float = 1.0 - get_condition(part.id) / FULL
+	if has_part(part.id) and damage > 0.0:
+		for item_id: StringName in part.recipe.inputs:
+			# Rounded, because shares can end just above a whole number.
+			cost[item_id] = ceili(snappedf(part.recipe.inputs[item_id] * settings.repair_share * damage, 0.0001))
+	return cost
+
+
 ## It only drives with all parts, however worn they are.
 func is_wreck() -> bool:
 	return parts.size() < settings.parts.size()

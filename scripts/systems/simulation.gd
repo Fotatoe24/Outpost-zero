@@ -147,6 +147,7 @@ func _init(p_world_data: WorldData) -> void:
 	combat = Combat.new(buildings, machines, belts, clock, path_finder, player_inventory, workers)
 	defenses = Defenses.new(buildings, machines, combat, workers, player_inventory)
 	vehicles = Vehicles.new(buildings, path_finder, combat, clock)
+	vehicles.changed.connect(_on_vehicles_changed)
 	combat.health_changed.connect(_on_health_changed)
 	belts.item_delivered.connect(_on_item_delivered)
 	player_inventory.changed.connect(_on_player_inventory_changed)
@@ -416,8 +417,39 @@ func leave_vehicle() -> void:
 ## frame and not in tick().
 func drive(delta: float, throttle: float, steering: float) -> void:
 	if not is_travelling():
-		vehicles.drive(delta, throttle, steering, get_region(), clock.is_night() or weather.is_cold())
+		var tiles: int = vehicles.drive(delta, throttle, steering, get_region(), clock.is_night() or weather.is_cold())
+		if tiles > 0:
+			progress.add(ObjectiveProgress.DRIVEN_TILES, tiles)
 		player_position = vehicles.driven.position
+
+
+## Whether the player can reach a vehicle, to repair or load it.
+func is_vehicle_in_reach(vehicle: Vehicle) -> bool:
+	return vehicle.get_distance(player_position) <= player_settings.reach
+
+
+## Puts a new part where one is missing. Returns false, and takes nothing, if none
+## is missing, or the player has none or is too far away.
+func install_part(vehicle: Vehicle, part: VehiclePart) -> bool:
+	var cost: Dictionary[StringName, int] = {part.item.id: 1}
+	if vehicle.has_part(part.id) or not get_missing_items(cost).is_empty() or not is_vehicle_in_reach(vehicle):
+		return false
+	_pay(cost)
+	vehicle.set_part(part.id, Vehicle.FULL)
+	if not vehicle.is_wreck():
+		progress.add(ObjectiveProgress.REPAIRED_VEHICLE)
+	return true
+
+
+## Makes a worn part as good as new. Returns false, and takes nothing, if it
+## doesn't need it, or the player can't afford it or is too far away.
+func repair_part(vehicle: Vehicle, part: VehiclePart) -> bool:
+	var cost: Dictionary[StringName, int] = vehicle.get_repair_cost(part)
+	if cost.is_empty() or not get_missing_items(cost).is_empty() or not is_vehicle_in_reach(vehicle):
+		return false
+	_pay(cost)
+	vehicle.set_part(part.id, Vehicle.FULL)
+	return true
 
 
 ## Whether something solid is on a tile.
@@ -698,13 +730,14 @@ func load_dictionary(saved: Dictionary) -> bool:
 	_supplied_needs = loaded._supplied_needs
 	is_sleeping = false
 	_travel_target = null
+	# Before the progress, which says which objectives there are.
+	vehicles.copy_from(loaded.vehicles)
 	markers.copy_from(loaded.markers)
 	progress.copy_from(loaded.progress)
 	story.copy_from(loaded.story)
 	player_inventory.copy_from(loaded.player_inventory)
 	gear.copy_from(loaded.gear)
 	ailments.copy_from(loaded.ailments)
-	vehicles.copy_from(loaded.vehicles)
 	playtime = loaded.playtime
 	# Older saves don't say, so the player stays, but not in another world.
 	if saved["player_position"] != null or is_other_world:
@@ -1259,6 +1292,10 @@ func _find_technology() -> void:
 	research.mark_researched(found)
 	research.finished.emit(found)
 	technology_found.emit(found)
+
+
+func _on_vehicles_changed() -> void:
+	progress.has_vehicles = not vehicles.get_all().is_empty()
 
 
 ## Its items count as gathered.
