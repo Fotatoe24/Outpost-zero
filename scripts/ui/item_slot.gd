@@ -58,6 +58,11 @@ func show_count(count: int, limit: int = 0) -> void:
 	_icon.modulate.a = 1.0 if count > 0 else EMPTY_ALPHA
 
 
+## Instead of a count.
+func show_text(text: String) -> void:
+	_count.text = text
+
+
 func get_count_text() -> String:
 	return _count.text
 

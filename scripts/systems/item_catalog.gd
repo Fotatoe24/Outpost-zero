@@ -18,10 +18,22 @@ const PATHS: Array[String] = [
 	"res://data/items/wire.tres",
 	"res://data/items/circuit.tres",
 	"res://data/items/mechanical_component.tres",
+	"res://data/items/cloth.tres",
 	"res://data/items/ammo.tres",
 	"res://data/items/food.tres",
 	"res://data/items/water.tres",
 	"res://data/items/clean_water.tres",
+	"res://data/items/axe_scrap.tres",
+	"res://data/items/axe_iron.tres",
+	"res://data/items/axe_steel.tres",
+	"res://data/items/pickaxe_scrap.tres",
+	"res://data/items/pickaxe_iron.tres",
+	"res://data/items/pickaxe_steel.tres",
+	"res://data/items/patched_coat.tres",
+	"res://data/items/work_suit.tres",
+	"res://data/items/backpack_small.tres",
+	"res://data/items/backpack_medium.tres",
+	"res://data/items/backpack_large.tres",
 ]
 
 static var _definitions: Array[ItemDefinition] = []

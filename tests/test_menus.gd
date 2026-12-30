@@ -127,7 +127,7 @@ func _test_main_menu() -> void:
 	_expect(menu._continue.disabled and menu._load.disabled, "main menu: nothing to continue or load at first")
 	await _click(menu.get_node("%Settings"))
 	_expect(menu._settings.visible, "main menu: opens the settings")
-	_expect(not menu._settings._enemies.visible, "main menu: enemies are up to each game")
+	_expect(not menu._settings._enemies.visible and not menu._settings._gear.visible, "main menu: enemies and gear are up to each game")
 	menu._settings._sliders[&"Master"].value = 35.0
 	_expect(GameSettings.get_volume(&"Master") == 0.35, "main menu: sliders set the volume")
 	await _press(KEY_ESCAPE)
@@ -161,6 +161,9 @@ func _test_main_menu() -> void:
 	_expect(panel._enemies._buttons[&"normal"].button_pressed and panel._enemies._buttons.keys() == [&"peaceful", &"normal", &"hard"], "enemies are Normal at first")
 	await _click(panel._enemies._buttons[&"hard"])
 	_expect(panel._enemies._buttons[&"hard"].button_pressed and not panel._enemies._buttons[&"normal"].button_pressed, "and can be Hard")
+	_expect(panel._gear.has_weight and panel._gear.has_wear, "weight and wear are on at first")
+	await _click(panel._gear._wear)
+	_expect(panel._gear._wear.text == "Gear wear: Off" and panel._gear._weight.text == "Weight: On", "and can be turned off")
 	await _save_picture("new_game")
 	await _click(panel._start)
 	var game: Node = current_scene
@@ -178,6 +181,7 @@ func _test_main_menu() -> void:
 	_expect((game.get_node("Autosaver") as Autosaver).is_enabled, "with autosaves")
 	_expect(_get_simulation().weather.is_on, "and with weather")
 	_expect(_get_simulation().combat.difficulty.id == &"hard" and _get_simulation().combat.attacks.size() == 1, "and Hard enemies")
+	_expect(_get_simulation().gear.has_weight and not _get_simulation().gear.has_wear, "with weight, but without wear")
 	var simulation: Simulation = _get_simulation()
 	simulation.clock.ticks = 7000
 	simulation.free_building = true
@@ -194,6 +198,9 @@ func _test_main_menu() -> void:
 	await _save_picture("settings")
 	await _click(settings._enemies._buttons[&"peaceful"])
 	_expect(_get_simulation().combat.difficulty.id == &"peaceful" and _get_simulation().combat.attacks.is_empty(), "and can switch them off")
+	await _click(settings._gear._weight)
+	await _click(settings._gear._wear)
+	_expect(not _get_simulation().gear.has_weight and _get_simulation().gear.has_wear, "and switch weight and wear")
 	await _press(KEY_ESCAPE)
 	await _click(game.get_node("Interface/PauseMenu/%MainMenu"))
 	menu = current_scene
@@ -204,6 +211,7 @@ func _test_main_menu() -> void:
 	player = current_scene.get_node("Entities/Player")
 	_expect(simulation.weather.is_on, "Continue: still with weather")
 	_expect(simulation.combat.difficulty.id == &"peaceful", "Continue: still Peaceful")
+	_expect(not simulation.gear.has_weight and simulation.gear.has_wear, "Continue: still with wear, but no weight")
 	_expect(simulation.buildings.get_all().size() == 1 and player.global_position.distance_to(Grid.grid_to_screen(Vector2(262.5, 260.5))) < 2.0, "Continue: same place, same buildings")
 	_expect((current_scene.get_node("BuildingManager") as BuildingManager)._views.size() == 1, "Continue: buildings are shown")
 	_expect((current_scene.get_node("BuildingManager") as BuildingManager)._views.values()[0]._sprite.texture != null, "with their sprites")

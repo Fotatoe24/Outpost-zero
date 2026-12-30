@@ -7,5 +7,6 @@
 script = ExtResource("1")
 id = &"clean_water"
 display_name = "Clean water"
+weight = 0.5
 icon = ExtResource("2")
 water = 35.0

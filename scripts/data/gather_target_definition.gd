@@ -5,3 +5,5 @@ extends Resource
 ## IDs of animations in data/animations.
 @export var gather_animation: StringName = &"mine"
 @export var hit_effect: StringName = &"fx_stone"
+## Slot of the tool that makes it faster. Empty if none does.
+@export var tool: StringName

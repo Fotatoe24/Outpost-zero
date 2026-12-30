@@ -110,11 +110,9 @@ func _swing_tool() -> void:
 	var gathering: Gathering = _runner.simulation.gathering
 	var tile: Vector2i = gathering.target
 	var definition: GatherTargetDefinition = gathering.get_target_definition(tile)
-	var ruin: RuinData.Ruin = gathering.get_target_ruin()
 	_face_point(Grid.get_footprint_center(gathering.get_target_footprint()))
 
-	# Searching a ruin is never faster than normal.
-	var per_tick: float = 1.0 if ruin != null else gathering.speed
+	var per_tick: float = gathering.get_target_speed()
 	var ticks: float = gathering.duration / per_tick
 	var seconds: float = ticks / (Simulation.TICKS_PER_SECOND * _runner.get_current_speed())
 	var swings: int = maxi(1, roundi(seconds / _runner.simulation.player_settings.swing_seconds))

@@ -1,6 +1,6 @@
 class_name Hud
 extends Control
-## The player's items, the objective, the most important keys, the simulation
+## The player's items and their weight, the objective, the most important keys, the simulation
 ## speed and whether building is free.
 
 @export var runner: SimulationRunner
@@ -9,6 +9,8 @@ extends Control
 var _slots: Dictionary[StringName, ItemSlot] = {}
 
 @onready var _items: HBoxContainer = %Items
+@onready var _weight: Control = %Weight
+@onready var _weight_text: Label = %WeightText
 @onready var _speed: Label = %Speed
 @onready var _free_building: Label = %FreeBuilding
 @onready var _sleeping: Label = %Sleeping
@@ -16,8 +18,10 @@ var _slots: Dictionary[StringName, ItemSlot] = {}
 
 func _ready() -> void:
 	for item: ItemDefinition in ItemCatalog.get_all():
-		_slots[item.id] = ItemSlot.new(item, false)
-		_items.add_child(_slots[item.id])
+		# Gear is in its own screen, because it would take too much room here.
+		if item.gear == null:
+			_slots[item.id] = ItemSlot.new(item, false)
+			_items.add_child(_slots[item.id])
 	runner.simulation.player_inventory.changed.connect(_update_items)
 	runner.speed_changed.connect(_update_speed)
 	runner.free_building_changed.connect(_free_building.set_visible)
@@ -29,7 +33,7 @@ func _ready() -> void:
 ## Items the player has never had stay hidden.
 func _update_items() -> void:
 	var seen: Dictionary[StringName, bool] = runner.simulation.progress.seen_items
-	_items.visible = not seen.is_empty()
+	_items.visible = _slots.keys().any(func(id: StringName) -> bool: return seen.has(id))
 	for item_id: StringName in _slots:
 		_slots[item_id].visible = seen.has(item_id)
 		_slots[item_id].show_count(runner.simulation.player_inventory.get_count(item_id))
@@ -42,3 +46,11 @@ func _update_speed(speed: int) -> void:
 
 func _process(_delta: float) -> void:
 	_sleeping.visible = runner.simulation.is_sleeping
+	var gear: Gear = runner.simulation.gear
+	_weight.visible = gear.has_weight and _items.visible
+	if _weight.visible:
+		_weight_text.text = "%d / %d kg" % [ceili(gear.get_weight()), roundi(gear.get_capacity())]
+		_weight_text.modulate = Color.WHITE
+		if gear.is_overloaded():
+			_weight_text.text += ", walking slower"
+			_weight_text.modulate = UiColors.RED

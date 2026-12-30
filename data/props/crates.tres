@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+tool = &"pickaxe"
 gather_animation = &"chop"
 hit_effect = &"fx_wood"
 id = &"crates"

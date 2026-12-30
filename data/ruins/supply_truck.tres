@@ -13,6 +13,7 @@ tile = Vector2i(44, 49)
 items = Dictionary[StringName, int]({
 &"food": 6,
 &"clean_water": 6,
-&"wood": 10
+&"wood": 10,
+&"cloth": 4
 })
 sprite = ExtResource("2")

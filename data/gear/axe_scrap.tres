@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GearDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_scrap.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+slot = &"axe"
+palette_row = 1
+recipe = ExtResource("2")
+uses_per_percent = 10
+speed = 1.25

@@ -63,6 +63,8 @@ var workers: Workers
 ## Peaceful until another difficulty is set.
 var combat: Combat
 var defenses: Defenses
+## What the player wears. Weight and wear are off until turned on.
+var gear := Gear.new(player_inventory)
 
 ## Real seconds played, however fast time passes in the game.
 var playtime: float = 0.0
@@ -112,7 +114,7 @@ func _init(p_world_data: WorldData) -> void:
 	buildings.world_data = world_data
 	exploration.map_size = world_data.size
 	gathering = Gathering.new(
-		gatherables, world_data, buildings, player_inventory, ruins, props, exploration_settings.search_seconds
+		gatherables, world_data, buildings, player_inventory, ruins, props, gear, exploration_settings.search_seconds
 	)
 	gathering.ruin_searched.connect(_on_ruin_searched)
 	gathering.prop_dismantled.connect(_on_prop_dismantled)
@@ -123,6 +125,7 @@ func _init(p_world_data: WorldData) -> void:
 	research.changed.connect(_on_research_changed)
 	research.finished.connect(_on_research_finished)
 	weather.changed.connect(_on_weather_changed)
+	gear.changed.connect(_update_warmth_time)
 	path_finder = PathFinder.new(buildings, gatherables, ruins, props)
 	workers = Workers.new(buildings, machines, player_inventory, clock, path_finder)
 	workers.road_speed = player_settings.road_speed
@@ -189,10 +192,13 @@ func tick() -> void:
 	gatherables.tick(buildings, _is_anyone_on)
 	# Toxic barrels hurt whoever is too near.
 	var harmful: PropData.Prop = props.get_harmful_at(player_position)
+	var harm: float = harmful.definition.harm * gear.get_harm_share() if harmful != null else 0.0
+	if harmful != null:
+		gear.take_harm()
 	survival.tick(
 		clock.is_night() or weather.is_cold(), _is_warm(), is_sleeping,
 		region.water_rate * weather.get_water_rate(), region.warmth_rate * weather.get_warmth_rate(),
-		harmful.definition.harm if harmful != null else 0.0
+		harm
 	)
 	_use_supplies()
 	_count_hands_free()
@@ -342,6 +348,25 @@ func insert_items(machine: MachineState, item_id: StringName, amount: int) -> vo
 		progress.add(ObjectiveProgress.get_inserted_key(item_id, machine.definition.id), inserted)
 
 
+## Whether the player is near a building where gear can be repaired.
+func can_repair_gear_here() -> bool:
+	return buildings.get_all().any(func(building: PlacedBuilding) -> bool:
+		if not building.definition.repairs_gear or building.is_broken():
+			return false
+		return Grid.get_distance(player_position, building.get_footprint()) <= player_settings.reach)
+
+
+## Pays for and repairs everything the player wears. Returns false, and takes
+## nothing, if nothing needs it, or the player can't afford it or is too far away.
+func repair_gear() -> bool:
+	var cost: Dictionary[StringName, int] = gear.get_repair_cost()
+	if cost.is_empty() or not get_missing_items(cost).is_empty() or not can_repair_gear_here():
+		return false
+	_pay(cost)
+	gear.repair_all()
+	return true
+
+
 ## Whether something solid is on a tile.
 func is_solid(tile: Vector2i) -> bool:
 	return path_finder.is_solid(tile)
@@ -473,7 +498,7 @@ func get_region() -> RegionDefinition:
 ## How fast the player walks compared to normal.
 func get_walk_speed() -> float:
 	var is_on_road: bool = path_finder.is_on_road(Vector2i(player_position.floor()))
-	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0)
+	return research.walk_speed * (player_settings.road_speed if is_on_road else 1.0) * gear.get_walk_share()
 
 
 ## Null if the generator has no fuel.
@@ -534,6 +559,7 @@ func to_dictionary() -> Dictionary:
 	saved["removed_props"] = props.to_array()
 	saved["explored"] = exploration.to_array()
 	saved["player_inventory"] = player_inventory.to_dictionary()
+	saved["gear"] = gear.to_dictionary()
 	saved["progress"] = progress.to_dictionary()
 	saved["research"] = research.to_dictionary()
 	saved["production"] = production.to_dictionary()
@@ -601,6 +627,7 @@ func load_dictionary(saved: Dictionary) -> bool:
 	progress.copy_from(loaded.progress)
 	story.copy_from(loaded.story)
 	player_inventory.copy_from(loaded.player_inventory)
+	gear.copy_from(loaded.gear)
 	playtime = loaded.playtime
 	# Older saves don't say, so the player stays, but not in another world.
 	if saved["player_position"] != null or is_other_world:
@@ -661,6 +688,8 @@ func _read(saved: Dictionary) -> bool:
 	if not _read_survival(saved) or not _read_hands_free(saved) or not _read_session(saved):
 		return false
 	if not player_inventory.read(saved.get("player_inventory")) or not saved.has("progress"):
+		return false
+	if not saved.has("gear") or (saved["gear"] != null and not gear.read(saved["gear"])):
 		return false
 	if saved["progress"] == null:
 		_estimate_progress()
@@ -1190,9 +1219,13 @@ func _on_building_upgraded(building: PlacedBuilding) -> void:
 		machines[building.id].update_duration()
 
 
+func _update_warmth_time() -> void:
+	survival.warmth_time = research.warmth_time * gear.get_warmth_time()
+
+
 func _on_research_changed() -> void:
 	gathering.speed = research.hand_speed
-	survival.warmth_time = research.warmth_time
+	_update_warmth_time()
 	for machine: MachineState in machines.values():
 		if machine.research != null:
 			machine.follow_research()

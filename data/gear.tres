@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="GearSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+carry_kg = 40.0
+slowest_walk = 0.5
+slowest_at = 2.0
+worn_out_strength = 0.5
+low_condition = 20
+hit_seconds = 1.0
+repair_share = 0.5

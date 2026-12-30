@@ -219,6 +219,12 @@ layout_mode = 2
 focus_mode = 0
 text = "Choose technology (Y)"
 
+[node name="GearButton" type="Button" parent="Panel/Layout/Margin/Content/StatusTab"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Repair gear (I)"
+
 [node name="SettingsTab" type="VBoxContainer" parent="Panel/Layout/Margin/Content"]
 unique_name_in_owner = true
 visible = false

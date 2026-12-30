@@ -514,7 +514,7 @@ func _test_dismantling() -> void:
 		simulation.is_gathering = false
 		_run_ticks(simulation, 1)
 		var is_paid: bool = prop.definition.items.keys().all(func(id: StringName) -> bool:
-			return id in [&"scrap", &"wood", &"steel"] and simulation.player_inventory.get_count(id) == before[id] + prop.definition.items[id])
+			return id in [&"scrap", &"wood", &"steel", &"cloth"] and simulation.player_inventory.get_count(id) == before[id] + prop.definition.items[id])
 		_expect(is_paid and ticks <= prop.definition.seconds * 10 + 10 and not simulation.is_solid(tile), "%s gives %s in %.1f s" % [prop.definition.display_name, prop.definition.items, ticks / 10.0])
 	_expect(kinds.size() == PropCatalog.get_all().size(), "all %d kinds" % kinds.size())
 	_expect(simulation.progress.has_counted(ObjectiveProgress.get_gathered_key(&"scrap")), "it counts as gathering")

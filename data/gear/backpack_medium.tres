@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GearDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gear_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_medium.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+slot = &"back"
+palette_row = 2
+recipe = ExtResource("2")
+uses_per_percent = 0
+carry_kg = 110.0

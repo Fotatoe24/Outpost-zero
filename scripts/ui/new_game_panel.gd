@@ -1,9 +1,11 @@
 class_name NewGamePanel
 extends Control
 ## Shows the seed of the world of a new game, and whether it has weather,
-## workers and enemies. The player can change all of them.
+## workers, enemies, weight and wear. The player can change all of them.
 
-signal chosen(world_seed: int, has_weather: bool, has_workers: bool, difficulty: StringName)
+signal chosen(
+	world_seed: int, has_weather: bool, has_workers: bool, difficulty: StringName, has_weight: bool, has_wear: bool
+)
 
 const USUAL_DIFFICULTY := &"normal"
 
@@ -15,6 +17,7 @@ var _difficulty: StringName = USUAL_DIFFICULTY
 @onready var _weather: Button = %Weather
 @onready var _workers: Button = %Workers
 @onready var _enemies: DifficultyRow = %Enemies
+@onready var _gear: GearOptions = %Gear
 @onready var _start: Button = %Start
 
 
@@ -45,6 +48,7 @@ func open() -> void:
 	_set_workers(true)
 	_difficulty = USUAL_DIFFICULTY
 	_enemies.show_chosen(_difficulty)
+	_gear.show_chosen(true, true)
 	show()
 
 
@@ -79,4 +83,4 @@ func _on_text_changed(text: String) -> void:
 func _choose() -> void:
 	if not _seed.text.is_empty():
 		hide()
-		chosen.emit(int(_seed.text), _has_weather, _has_workers, _difficulty)
+		chosen.emit(int(_seed.text), _has_weather, _has_workers, _difficulty, _gear.has_weight, _gear.has_wear)

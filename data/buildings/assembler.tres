@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/assembler_off.png" id="2"]
@@ -8,12 +8,23 @@
 [ext_resource type="Resource" path="res://data/recipes/make_circuit.tres" id="r2"]
 [ext_resource type="Resource" path="res://data/recipes/assemble_component.tres" id="r3"]
 [ext_resource type="Resource" path="res://data/recipes/assemble_ammo.tres" id="r4"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_scrap.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_iron.tres" id="g1"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_steel.tres" id="g2"]
+[ext_resource type="Resource" path="res://data/recipes/make_pickaxe_scrap.tres" id="g3"]
+[ext_resource type="Resource" path="res://data/recipes/make_pickaxe_iron.tres" id="g4"]
+[ext_resource type="Resource" path="res://data/recipes/make_pickaxe_steel.tres" id="g5"]
+[ext_resource type="Resource" path="res://data/recipes/make_patched_coat.tres" id="g6"]
+[ext_resource type="Resource" path="res://data/recipes/make_work_suit.tres" id="g7"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_small.tres" id="g8"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_medium.tres" id="g9"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_large.tres" id="g10"]
 
 [resource]
 script = ExtResource("1")
 id = &"assembler"
 display_name = "Assembler"
-description = "Makes wire, circuits, components or ammo, chosen in its settings."
+description = "Makes wire, circuits, components, ammo or gear, chosen in its settings."
 category = 0
 footprint = Vector2i(2, 2)
 cost = Dictionary[StringName, int]({
@@ -27,7 +38,7 @@ solid = true
 working_sprite = ExtResource("3")
 working_frame_count = 4
 recipe = ExtResource("4")
-other_recipes = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4")])
+other_recipes = Array[ExtResource("r1")]([ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10")])
 input_capacity = 12
 output_capacity = 10
 power_use_kw = 40

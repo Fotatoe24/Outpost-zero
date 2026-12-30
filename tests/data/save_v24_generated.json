@@ -1,0 +1,213 @@
+{
+	"version": 24,
+	"world": {
+		"generator": 3,
+		"width": 512,
+		"height": 512,
+		"seed": 5
+	},
+	"next_id": 2,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "workbench",
+			"x": 259,
+			"y": 256,
+			"rotation": 0,
+			"free": false,
+			"upgrades": [],
+			"damage": 0
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+
+			},
+			"output": {
+
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+
+			},
+			"history": {
+				"seconds": 30,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "make_component"
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 0,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [],
+	"removed_props": [
+		[
+			78,
+			7
+		],
+		[
+			78,
+			20
+		],
+		[
+			78,
+			33
+		],
+		[
+			78,
+			46
+		],
+		[
+			78,
+			59
+		],
+		[
+			78,
+			72
+		],
+		[
+			78,
+			85
+		]
+	],
+	"explored": [
+		{
+			"x": 7,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAAAA+AAAAP4AAAD/AACA/wAAwP8AAMD/AADg/wAA4P8AAPD/AADw/wAA8P8="
+		},
+		{
+			"x": 7,
+			"y": 8,
+			"tiles": "AADw/wAA8P8AAPD/AADw/wAA4P8AAOD/AADA/wAAwP8AAID/AAAA/wAAAP4AAAD4AAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 8,
+			"y": 7,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAPwAAAP8AAAD/AQAA/wMAAP8HAAD/BwAA/w8AAP8PAAD/HwAA/x8AAP8fAAA="
+		},
+		{
+			"x": 8,
+			"y": 8,
+			"tiles": "/x8AAP8fAAD/HwAA/x8AAP8PAAD/DwAA/wcAAP8HAAD/AwAA/wEAAP8AAAA/AAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+		"wood": 40,
+		"stone": 60,
+		"scrap": 60,
+		"steel": 60
+	},
+	"progress": {
+		"counts": {
+			"built_workbench": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_workbench"
+		],
+		"seen_items": [
+			"scrap",
+			"steel",
+			"stone",
+			"wood"
+		]
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 0,
+		"current": {
+
+		},
+		"series": {
+
+		}
+	},
+	"clock": 300,
+	"survival": {
+		"health": 36000000,
+		"food": 34800000,
+		"water": 34200000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 300,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [],
+	"weather": {
+		"seed": 5,
+		"count": 1,
+		"current": null,
+		"next": {
+			"weather": "dust_storm",
+			"start": 14509,
+			"length": 2760,
+			"done": 0
+		}
+	},
+	"workers": {
+		"is_on": true,
+		"next_arrival": 12000,
+		"waiting": [
+			"mara",
+			"jonah",
+			"petra",
+			"abel",
+			"ida",
+			"wren",
+			"halvard",
+			"noor",
+			"emil"
+		],
+		"workers": []
+	},
+	"combat": {
+		"difficulty": "normal",
+		"threat": 0,
+		"count": 2,
+		"rats": [],
+		"wave_sides": [],
+		"attacks": [
+			{
+				"start": 32002,
+				"side": "east",
+				"wave": 0
+			}
+		],
+		"drops": [],
+		"enemies": []
+	},
+	"story": {
+		"found": [],
+		"events": [],
+		"is_over": false,
+		"mornings": 0
+	},
+	"player_position": [
+		256.5,
+		256.5
+	]
+}

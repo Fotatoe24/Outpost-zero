@@ -6,6 +6,8 @@ extends Control
 
 ## The player wants to see the research screen.
 signal research_requested
+## The player wants to see what they wear.
+signal gear_requested
 
 const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 	MachineState.Status.IDLE: "Idle, no power needed",
@@ -21,6 +23,9 @@ const STATUS_TEXT: Dictionary[MachineState.Status, String] = {
 }
 ## Slots in a row, for storage and for the inputs of a machine.
 const STORAGE_COLUMNS := 6
+## With more items than this, storage gets more slots in a row to stay low enough.
+const MANY_ITEMS := 18
+const MANY_COLUMNS := 8
 const INPUT_COLUMNS := 2
 ## Those of a machine are larger than usual.
 const MACHINE_SLOT_SIDE := 54.0
@@ -66,6 +71,7 @@ var _copied_from: BuildingDefinition
 @onready var _network: StatRow = %Network
 @onready var _notes: Label = %Notes
 @onready var _research_button: Button = %ResearchButton
+@onready var _gear_button: Button = %GearButton
 @onready var _status_tab: Control = %StatusTab
 @onready var _settings_tab: MachineSettings = %SettingsTab
 @onready var _take_all_button: Button = %TakeAll
@@ -76,12 +82,11 @@ var _copied_from: BuildingDefinition
 func _ready() -> void:
 	_title.closed.connect(close)
 	_inputs.columns = INPUT_COLUMNS
-	_inside.columns = STORAGE_COLUMNS
-	_player_items.columns = STORAGE_COLUMNS
 	_take_all_button.pressed.connect(_take_all)
 	_fill_button.pressed.connect(_fill)
 	_settings_button.toggled.connect(_show_settings)
 	_research_button.pressed.connect(research_requested.emit)
+	_gear_button.pressed.connect(gear_requested.emit)
 	runner.simulation.buildings.building_removed.connect(_on_building_removed)
 	hide()
 
@@ -178,6 +183,7 @@ func _open(machine: MachineState) -> void:
 	_power.visible = definition.power_use_kw > 0 or is_source
 	_network.visible = is_source
 	_research_button.visible = machine.research != null
+	_gear_button.visible = definition.repairs_gear and runner.simulation.gear.has_wear
 	_take_all_button.visible = machine.is_storage() or _rate.visible or (definition.acts() and has_items)
 	_fill_button.visible = machine.is_storage() or definition.input_capacity > 0 or machine.research != null
 	_settings_button.visible = not machine.is_storage()
@@ -261,7 +267,7 @@ func _filter_items(is_wanted: Callable) -> Array[StringName]:
 
 
 ## Storage has a slot for every item the player ever had, so that slots don't move
-## while items do.
+## while items do. Gear only has one while there is some.
 func _refresh_slots() -> void:
 	var player_inventory: Inventory = runner.simulation.player_inventory
 	var seen: Dictionary[StringName, bool] = runner.simulation.progress.seen_items
@@ -272,8 +278,13 @@ func _refresh_slots() -> void:
 		var shown: Array[StringName] = insertable.filter(func(id: StringName) -> bool:
 			return not limits.is_empty() or seen.has(id) or _machine.input.get_count(id) > 0
 		)
-		_update_slots(_input_slots, _inside, shown, _on_storage_slot_clicked, "Click: take 1\nShift+click: take all")
-		_update_slots(_player_slots, _player_items, shown, _on_input_slot_clicked, "Click: put in 1\nShift+click: put in all")
+		var inside: Array[StringName] = _leave_out_missing_gear(shown, _machine.input)
+		var held: Array[StringName] = _leave_out_missing_gear(shown, player_inventory)
+		var columns: int = STORAGE_COLUMNS if maxi(inside.size(), held.size()) <= MANY_ITEMS else MANY_COLUMNS
+		_inside.columns = columns
+		_player_items.columns = columns
+		_update_slots(_input_slots, _inside, inside, _on_storage_slot_clicked, "Click: take 1\nShift+click: take all")
+		_update_slots(_player_slots, _player_items, held, _on_input_slot_clicked, "Click: put in 1\nShift+click: put in all")
 	else:
 		var hint: String = "Click: put in 1\nShift+click: put in all"
 		if _machine.research == null:
@@ -290,6 +301,12 @@ func _refresh_slots() -> void:
 		_output_slots[item_id].show_count(_machine.output.get_count(item_id))
 	for item_id: StringName in _player_slots:
 		_player_slots[item_id].show_count(player_inventory.get_count(item_id))
+
+
+func _leave_out_missing_gear(ids: Array[StringName], inventory: Inventory) -> Array[StringName]:
+	return ids.filter(
+		func(id: StringName) -> bool: return ItemCatalog.find(id).gear == null or inventory.get_count(id) > 0
+	)
 
 
 ## Only replaces the slots when other items are shown.

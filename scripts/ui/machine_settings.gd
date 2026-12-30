@@ -9,6 +9,9 @@ const PRIORITY_TEXT: Dictionary[BuildingDefinition.Priority, String] = {
 	BuildingDefinition.Priority.LOW: "Low",
 }
 
+## Of buttons with a picture instead of a name.
+const PICTURE_SIZE := Vector2(44.0, 40.0)
+
 var _simulation: Simulation
 var _machine: MachineState
 ## Button -> function that says whether it is the current choice.
@@ -57,13 +60,20 @@ func setup(simulation: Simulation, machine: MachineState) -> void:
 		_add_button(row, "+").pressed.connect(_change_limit.bind(1))
 	if machine.has_recipe_choice():
 		row = _add_row("Makes", HFlowContainer.new())
+		var gear_row: Container = null
 		for recipe: RecipeDefinition in definition.get_recipes():
+			var item: ItemDefinition = ItemCatalog.find(recipe.outputs.keys()[0])
+			if item.gear != null and gear_row == null:
+				gear_row = _add_row("Makes gear", HFlowContainer.new())
 			var button: Button = _add_choice(
-				row, ItemCatalog.find(recipe.outputs.keys()[0]).display_name,
+				row if item.gear == null else gear_row, item.display_name,
 				func() -> void: simulation.set_recipe(machine, recipe),
 				func() -> bool: return machine.recipe == recipe
 			)
 			_recipe_buttons[button] = recipe
+			if item.gear != null:
+				# There is much of it, so only its picture is shown.
+				_show_picture(button, recipe, item)
 		row = _add_row("")
 		_recipe_locks = Label.new()
 		_recipe_locks.modulate = UiColors.RED
@@ -85,7 +95,7 @@ func refresh() -> void:
 		var lock: TechnologyDefinition = _simulation.get_upgrade_lock(next)
 		var can_buy: bool = lock == null and _simulation.get_missing_items(next.cost).is_empty()
 		_upgrade.disabled = not can_buy
-		_upgrade_cost.text = "Needs %s" % lock.display_name if lock != null else _describe_cost(next)
+		_upgrade_cost.text = "Needs %s" % lock.display_name if lock != null else _describe_cost(next.cost)
 		_upgrade_cost.modulate = Color.WHITE if can_buy else UiColors.RED
 	if _recipe_locks != null:
 		_refresh_recipe_locks()
@@ -102,11 +112,22 @@ func _refresh_recipe_locks() -> void:
 	(_recipe_locks.get_parent() as Control).visible = not texts.is_empty()
 
 
-func _describe_cost(upgrade: UpgradeDefinition) -> String:
+func _describe_cost(cost: Dictionary[StringName, int]) -> String:
 	var parts: Array[String] = []
-	for item_id: StringName in upgrade.cost:
-		parts.append("%d %s" % [upgrade.cost[item_id], ItemCatalog.find(item_id).display_name.to_lower()])
+	for item_id: StringName in cost:
+		parts.append("%d %s" % [cost[item_id], ItemCatalog.find(item_id).display_name.to_lower()])
 	return ", ".join(parts)
+
+
+## Its name and what it needs are shown while the mouse is over it.
+func _show_picture(button: Button, recipe: RecipeDefinition, item: ItemDefinition) -> void:
+	button.text = ""
+	button.icon = item.icon
+	button.expand_icon = true
+	button.custom_minimum_size = PICTURE_SIZE
+	button.tooltip_text = "%s\n%s\nNeeds %s" % [
+		item.display_name, GearScreen.describe_effect(item.gear), _describe_cost(recipe.inputs)
+	]
 
 
 ## Counts from 1 to the capacity, with no limit after that and before 1.

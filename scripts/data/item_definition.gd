@@ -6,6 +6,10 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var icon: Texture2D
+## In kg.
+@export var weight: float = 0.0
+## Set if the player can wear it.
+@export var gear: GearDefinition
 
 @export_group("When eaten or drunk")
 @export var food: float = 0.0

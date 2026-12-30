@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/difficulty_row.gd" id="difficulty"]
 [ext_resource type="Script" path="res://scripts/ui/new_game_panel.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/gear_options.gd" id="gear"]
 [ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="title"]
 
 [node name="NewGamePanel" type="Control"]
@@ -97,6 +98,11 @@ text = "Workers: On"
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("difficulty")
+
+[node name="Gear" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("gear")
 
 [node name="Buttons" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
 layout_mode = 2

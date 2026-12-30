@@ -26,6 +26,7 @@ const FINGERPRINTS: Dictionary[int, String] = {
 	21: "cbbcd33956f1648636d825994fd6efe0b86e9d4df5ea37b585fbf7fad68a66d2",
 	22: "cbbcd33956f1648636d825994fd6efe0b86e9d4df5ea37b585fbf7fad68a66d2",
 	23: "cbbcd33956f1648636d825994fd6efe0b86e9d4df5ea37b585fbf7fad68a66d2",
+	24: "cbbcd33956f1648636d825994fd6efe0b86e9d4df5ea37b585fbf7fad68a66d2",
 }
 
 var _failures: int = 0
@@ -72,7 +73,7 @@ func _test_layout() -> void:
 	var ids: Dictionary[StringName, bool] = {}
 	var kinds: Dictionary[String, int] = {}
 	var allowed: Dictionary[String, Array] = {
-		"ruin_truck": [&"food", &"clean_water", &"wood", &"fuel"],
+		"ruin_truck": [&"food", &"clean_water", &"wood", &"fuel", &"cloth"],
 		"ruin_factory": [&"mechanical_component", &"iron_ingot"],
 		"ruin_tower": [],
 	}
@@ -290,7 +291,7 @@ func _test_saves() -> void:
 ## Version 12 was written with storages where two ruins would be, a Warehouse on
 ## an iron patch and a smelter on the rich one.
 func _test_old_saves() -> void:
-	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]:
+	for version: int in [4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]:
 		var path: String = "res://tests/data/save_v%d.json" % version
 		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 		var simulation := _create()

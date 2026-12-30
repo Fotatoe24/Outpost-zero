@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="BuildingDefinition" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_definition.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/workbench.png" id="2"]
@@ -8,12 +8,23 @@
 [ext_resource type="Resource" path="res://data/upgrades/workbench_conveyors.tres" id="w2"]
 [ext_resource type="Script" path="res://scripts/data/recipe_definition.gd" id="w3"]
 [ext_resource type="Script" path="res://scripts/data/upgrade_definition.gd" id="w4"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_scrap.tres" id="g0"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_iron.tres" id="g1"]
+[ext_resource type="Resource" path="res://data/recipes/make_axe_steel.tres" id="g2"]
+[ext_resource type="Resource" path="res://data/recipes/make_pickaxe_scrap.tres" id="g3"]
+[ext_resource type="Resource" path="res://data/recipes/make_pickaxe_iron.tres" id="g4"]
+[ext_resource type="Resource" path="res://data/recipes/make_pickaxe_steel.tres" id="g5"]
+[ext_resource type="Resource" path="res://data/recipes/make_patched_coat.tres" id="g6"]
+[ext_resource type="Resource" path="res://data/recipes/make_work_suit.tres" id="g7"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_small.tres" id="g8"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_medium.tres" id="g9"]
+[ext_resource type="Resource" path="res://data/recipes/make_backpack_large.tres" id="g10"]
 
 [resource]
 script = ExtResource("1")
 id = &"workbench"
 display_name = "Workbench"
-description = "Makes parts, fuel or ammo by hand, without power."
+description = "Makes parts, fuel, ammo or gear by hand, without power. Repairs gear."
 category = 0
 footprint = Vector2i(1, 1)
 solid = true
@@ -26,5 +37,6 @@ recipe = ExtResource("3")
 input_capacity = 20
 output_capacity = 10
 hand_loaded = true
-other_recipes = Array[ExtResource("w3")]([ExtResource("w1"), ExtResource("w5")])
+repairs_gear = true
+other_recipes = Array[ExtResource("w3")]([ExtResource("w1"), ExtResource("w5"), ExtResource("g0"), ExtResource("g1"), ExtResource("g2"), ExtResource("g3"), ExtResource("g4"), ExtResource("g5"), ExtResource("g6"), ExtResource("g7"), ExtResource("g8"), ExtResource("g9"), ExtResource("g10")])
 upgrades = Array[ExtResource("w4")]([ExtResource("w2")])

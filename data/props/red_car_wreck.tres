@@ -6,6 +6,7 @@
 
 [resource]
 script = ExtResource("1")
+tool = &"pickaxe"
 gather_animation = &"mine"
 hit_effect = &"fx_spark"
 id = &"red_car_wreck"
@@ -16,7 +17,8 @@ turned_sprite = ExtResource("3")
 seconds = 6.0
 items = Dictionary[StringName, int]({
 &"scrap": 4,
-&"steel": 1
+&"steel": 1,
+&"cloth": 1
 })
 roadside_share = 10
 on_road_share = 16

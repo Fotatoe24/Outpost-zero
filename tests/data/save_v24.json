@@ -1,0 +1,534 @@
+{
+	"version": 24,
+	"world": {
+		"generator": 1,
+		"width": 128,
+		"height": 128,
+		"seed": 68
+	},
+	"next_id": 6,
+	"buildings": [
+		{
+			"id": 1,
+			"type": "shelter",
+			"x": 66,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 60
+		},
+		{
+			"id": 2,
+			"type": "generator",
+			"x": 62,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 0
+		},
+		{
+			"id": 3,
+			"type": "smelter",
+			"x": 66,
+			"y": 64,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 0
+		},
+		{
+			"id": 4,
+			"type": "farm",
+			"x": 62,
+			"y": 66,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 0
+		},
+		{
+			"id": 5,
+			"type": "storage",
+			"x": 63,
+			"y": 62,
+			"rotation": 0,
+			"free": true,
+			"upgrades": [],
+			"damage": 0
+		}
+	],
+	"machines": [
+		{
+			"id": 1,
+			"input": {
+				"food": 10,
+				"clean_water": 10
+			}
+		},
+		{
+			"id": 2,
+			"input": {
+				"coal": 17
+			},
+			"output": {
+
+			},
+			"progress": 100,
+			"last_output": 0,
+			"conveyed_input": {
+				"coal": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+
+				},
+				"current": {
+
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "burn_coal"
+		},
+		{
+			"id": 3,
+			"input": {
+				"coal": 10
+			},
+			"output": {
+				"iron_ingot": 10
+			},
+			"progress": 0,
+			"last_output": 0,
+			"conveyed_input": {
+				"iron_ore": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"stop_4": [
+						10,
+						60
+					]
+				},
+				"current": {
+					"stop_4": 1
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0,
+			"recipe": "smelt_iron"
+		},
+		{
+			"id": 4,
+			"input": {
+				"water": 4
+			},
+			"output": {
+				"food": 6
+			},
+			"progress": 381,
+			"last_output": 0,
+			"conveyed_input": {
+				"water": 0
+			},
+			"history": {
+				"seconds": 60,
+				"series": {
+					"busy": [
+						10,
+						60
+					],
+					"cycles": [
+						0,
+						21,
+						1,
+						1,
+						0,
+						38
+					]
+				},
+				"current": {
+					"busy": 1
+				}
+			},
+			"is_on": true,
+			"priority": "normal",
+			"output_limit": 0
+		},
+		{
+			"id": 5,
+			"input": {
+				"coal": 30
+			}
+		}
+	],
+	"belts": [],
+	"splitters": [],
+	"second_ticks": 1,
+	"gatherables": [],
+	"changed_gatherables": [],
+	"ruins": [
+		{
+			"id": "old_workshop",
+			"x": 84,
+			"y": 74,
+			"searched": false
+		},
+		{
+			"id": "supply_truck",
+			"x": 44,
+			"y": 49,
+			"searched": false
+		},
+		{
+			"id": "collapsed_factory",
+			"x": 42,
+			"y": 106,
+			"searched": false
+		},
+		{
+			"id": "stranded_truck",
+			"x": 13,
+			"y": 56,
+			"searched": false
+		},
+		{
+			"id": "old_power_station",
+			"x": 76,
+			"y": 16,
+			"searched": false
+		},
+		{
+			"id": "radio_tower",
+			"x": 112,
+			"y": 88,
+			"searched": false
+		},
+		{
+			"id": "survey_tower",
+			"x": 106,
+			"y": 25,
+			"searched": false
+		},
+		{
+			"id": "weather_tower",
+			"x": 15,
+			"y": 111,
+			"searched": false
+		}
+	],
+	"removed_props": [],
+	"explored": [
+		{
+			"x": 1,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAD/AADg/wAA8P8AAPz/AAD+/wCA//8AwP//AOD//wDg//8A8P//APj//wD4//8A/P//AP7//wD+//8A/v//AP///wD///8A////gP///4D///+A////gP///4D///8="
+		},
+		{
+			"x": 1,
+			"y": 2,
+			"tiles": "gP///4D///+A////gP///4D///+A////AP///wD///8A////AP7//wD+//8A/v//APz//wD4//8A+P//APD//wDg//8A4P//AMD//wCA//8AAP7/AAD8/wAA8P8AAOD/AAAA/wAAAPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		},
+		{
+			"x": 2,
+			"y": 1,
+			"tiles": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAD/AQAA/w8AAP8fAAD/fwAA//8AAP//AwD//wcA//8PAP//DwD//x8A//8/AP//PwD//38A////AP///wD///8A////Af///wH///8B////A////wP///8D////A////wM="
+		},
+		{
+			"x": 2,
+			"y": 2,
+			"tiles": "////A////wP///8D////A////wP///8D////Af///wH///8B////AP///wD///8A//9/AP//PwD//z8A//8fAP//DwD//w8A//8HAP//AwD//wAA/38AAP8fAAD/DwAA/wEAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+		}
+	],
+	"player_inventory": {
+
+	},
+	"progress": {
+		"counts": {
+			"built_shelter": 1,
+			"built_generator": 1,
+			"built_smelter": 1,
+			"built_farm": 1,
+			"built_storage": 1,
+			"made_iron_ingot": 10,
+			"hands_free_minutes": 9,
+			"made_food": 6,
+			"survived_night": 1,
+			"worker_arrived": 1,
+			"workers_with_jobs": 1
+		},
+		"recent_ages": {
+			"conveyor_fed_iron_ingot": []
+		},
+		"done": [
+			"build_farm",
+			"build_generator_and_smelter",
+			"build_shelter",
+			"smelt_ingots",
+			"survive_night",
+			"welcome_worker"
+		],
+		"seen_items": []
+	},
+	"research": {
+		"done": [],
+		"started": {
+
+		},
+		"current": ""
+	},
+	"production": {
+		"ticks": 81,
+		"current": {
+
+		},
+		"series": {
+			"food": [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				2,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				2,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				2,
+				0,
+				0,
+				0
+			]
+		}
+	},
+	"clock": 31681,
+	"survival": {
+		"health": 30960000,
+		"food": 28080000,
+		"water": 27720000,
+		"warmth": 36000000
+	},
+	"surviving_night": false,
+	"hands_free_ticks": 7581,
+	"supplied_needs": [],
+	"playtime": 0,
+	"markers": [],
+	"weather": {
+		"seed": 68,
+		"count": 2,
+		"current": null,
+		"next": {
+			"weather": "heatwave",
+			"start": 34006,
+			"length": 2939,
+			"done": 0
+		}
+	},
+	"workers": {
+		"is_on": true,
+		"next_arrival": 42000,
+		"waiting": [
+			"jonah",
+			"petra",
+			"abel",
+			"ida",
+			"wren",
+			"halvard",
+			"noor",
+			"emil"
+		],
+		"workers": [
+			{
+				"person": "mara",
+				"home": 1,
+				"job": "operator",
+				"targets": [
+					3
+				],
+				"item": "",
+				"carried": 0,
+				"farms": [],
+				"x": 68.5,
+				"y": 64.5,
+				"at": 3,
+				"on_duty": true,
+				"meal_ticks": 718,
+				"hungry_ticks": 0
+			}
+		]
+	},
+	"combat": {
+		"difficulty": "normal",
+		"threat": 0,
+		"count": 3,
+		"rats": [],
+		"wave_sides": [],
+		"attacks": [
+			{
+				"start": 42436,
+				"side": "north",
+				"wave": 0
+			}
+		],
+		"drops": [],
+		"enemies": [
+			{
+				"type": "mite",
+				"health": 40,
+				"state": 0,
+				"x": 55.3485336303711,
+				"y": 50.3485336303711,
+				"home_x": 47,
+				"home_y": 41,
+				"leaves_at": 32801,
+				"target": 0,
+				"carried": {
+
+				},
+				"wait_ticks": 0
+			},
+			{
+				"type": "mite",
+				"health": 40,
+				"state": 0,
+				"x": 54.5,
+				"y": 54.9000015258789,
+				"home_x": 48,
+				"home_y": 44,
+				"leaves_at": 32801,
+				"target": 0,
+				"carried": {
+
+				},
+				"wait_ticks": 0
+			},
+			{
+				"type": "mite",
+				"health": 40,
+				"state": 0,
+				"x": 54.4899559020996,
+				"y": 52.4899559020996,
+				"home_x": 45,
+				"home_y": 44,
+				"leaves_at": 32801,
+				"target": 0,
+				"carried": {
+
+				},
+				"wait_ticks": 0
+			},
+			{
+				"type": "mite",
+				"health": 40,
+				"state": 0,
+				"x": 53.3485336303711,
+				"y": 51.3485336303711,
+				"home_x": 45,
+				"home_y": 42,
+				"leaves_at": 32801,
+				"target": 0,
+				"carried": {
+
+				},
+				"wait_ticks": 0
+			},
+			{
+				"type": "mite",
+				"health": 40,
+				"state": 0,
+				"x": 53.9242668151855,
+				"y": 48.9242668151855,
+				"home_x": 46,
+				"home_y": 40,
+				"leaves_at": 32801,
+				"target": 0,
+				"carried": {
+
+				},
+				"wait_ticks": 0
+			},
+			{
+				"type": "mite",
+				"health": 40,
+				"state": 0,
+				"x": 57.0656890869141,
+				"y": 52.0656890869141,
+				"home_x": 48,
+				"home_y": 43,
+				"leaves_at": 32801,
+				"target": 0,
+				"carried": {
+
+				},
+				"wait_ticks": 0
+			}
+		]
+	},
+	"story": {
+		"found": [
+			"log_1"
+		],
+		"events": [
+			"night_started",
+			"survived_night"
+		],
+		"is_over": true,
+		"mornings": 1
+	},
+	"player_position": [
+		64.5,
+		64.5
+	]
+}

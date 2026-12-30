@@ -102,6 +102,8 @@ enum Priority { HIGH, NORMAL, LOW }
 @export var is_beacon: bool = false
 ## Farmers look after it, and operators don't.
 @export var is_farm: bool = false
+## The player can repair gear near it.
+@export var repairs_gear: bool = false
 
 @export_group("Survival")
 ## Keeps the player warm, while working if it is a machine.

@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+tool = &"pickaxe"
 gather_animation = &"mine"
 hit_effect = &"fx_spark"
 id = &"pylon"

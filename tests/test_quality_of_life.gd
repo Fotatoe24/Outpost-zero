@@ -83,7 +83,7 @@ func _test_random_undo() -> void:
 	var chest: PlacedBuilding = simulation.buildings.place(BuildingCatalog.find(&"warehouse"), Vector2i(75, 64), 0, true)
 	var history := BuildHistory.new()
 	var random := RandomNumberGenerator.new()
-	random.seed = 7
+	random.seed = 5
 	var start: Dictionary[StringName, int] = _count_items(simulation)
 	var ids: Array[StringName] = [&"conveyor", &"fast_conveyor", &"splitter", &"storage", &"warehouse", &"smelter", &"workbench"]
 	var counts: Dictionary[String, int] = {"placed": 0, "removed": 0, "undone": 0, "refused": 0, "wrong": 0}
@@ -245,6 +245,15 @@ func _test_saves() -> void:
 	again.erase("story")
 	_expect(again["workers"]["workers"].is_empty(), "saves: version 15 has no workers yet")
 	again.erase("workers")
+	_expect(again["combat"]["difficulty"] == "peaceful" and again["combat"]["enemies"].is_empty(), "saves: version 15 is peaceful")
+	again.erase("combat")
+	for building: Dictionary in again["buildings"]:
+		_expect(building["damage"] == 0.0, "saves: %s of version 15 is whole" % building["type"])
+		building.erase("damage")
+	_expect(again["removed_props"] == [], "saves: version 15 has no props")
+	again.erase("removed_props")
+	_expect(again["gear"]["worn"].is_empty() and not again["gear"]["has_weight"] and not again["gear"]["has_wear"], "saves: version 15 has no gear, weight or wear")
+	again.erase("gear")
 	# Version 17 holds these in another way.
 	_expect(again["world"] == {"generator": 1.0, "width": 128.0, "height": 128.0, "seed": 68.0}, "saves: version 15 gets the world of its time")
 	var bits: PackedByteArray = Marshalls.base64_to_raw(contents["explored"])

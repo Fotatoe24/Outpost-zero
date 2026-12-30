@@ -14,7 +14,7 @@ var target: Vector2i = NO_TILE
 ## counts each tick for more.
 var progress: float = 0.0
 var duration: int = 1
-## Compared to normal.
+## Compared to normal, without tools.
 var speed: float = 1.0
 ## Whether something was being gathered in the last tick.
 var is_busy: bool = false
@@ -26,13 +26,14 @@ var _buildings: BuildingData
 var _inventory: Inventory
 var _ruins: RuinData
 var _props: PropData
+var _gear: Gear
 ## Ticks to search a ruin.
 var _search_duration: int
 
 
 func _init(
 	gatherables: GatherableData, p_world_data: WorldData, buildings: BuildingData, inventory: Inventory,
-	ruins: RuinData, props: PropData, search_seconds: float
+	ruins: RuinData, props: PropData, gear: Gear, search_seconds: float
 ) -> void:
 	_gatherables = gatherables
 	world_data = p_world_data
@@ -40,6 +41,7 @@ func _init(
 	_inventory = inventory
 	_ruins = ruins
 	_props = props
+	_gear = gear
 	_search_duration = maxi(1, roundi(search_seconds * Simulation.TICKS_PER_SECOND))
 
 
@@ -65,9 +67,10 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	var prop: PropData.Prop = _props.get_at(target)
 	if prop != null:
 		duration = maxi(1, roundi(prop.definition.seconds * Simulation.TICKS_PER_SECOND))
-		progress += speed
+		progress += get_target_speed()
 		if progress >= duration:
 			progress = 0.0
+			_gear.use_tool(prop.definition.tool)
 			prop_dismantled.emit(prop)
 			# It is gone now.
 			target = _find_target(position, reach)
@@ -77,10 +80,11 @@ func tick(position: Vector2, reach: float, is_active: bool) -> StringName:
 	var deposit: DepositDefinition = world_data.get_deposit_under(Rect2i(target, Vector2i.ONE))
 	var seconds: float = gatherable.definition.seconds_per_item if gatherable != null else deposit.hand_seconds
 	duration = maxi(1, roundi(seconds * Simulation.TICKS_PER_SECOND))
-	progress += speed
+	progress += get_target_speed()
 	if progress < duration:
 		return &""
 	progress -= duration
+	_gear.use_tool(get_target_definition(target).tool)
 	var item_id: StringName = gatherable.definition.item_id if gatherable != null else deposit.item_id
 	_inventory.add(item_id, 1)
 	if gatherable != null:
@@ -96,6 +100,14 @@ func get_target_ruin() -> RuinData.Ruin:
 ## Null if the target isn't a prop.
 func get_target_prop() -> PropData.Prop:
 	return _props.get_at(target)
+
+
+## How fast the target is gathered, compared to normal. Searching a ruin is never
+## faster.
+func get_target_speed() -> float:
+	if get_target_ruin() != null:
+		return 1.0
+	return speed * _gear.get_tool_speed(get_target_definition(target).tool)
 
 
 ## All tiles of the target.

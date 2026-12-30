@@ -13,6 +13,7 @@ is_small = true
 items = Dictionary[StringName, int]({
 &"food": 1,
 &"wood": 3,
-&"scrap": 2
+&"scrap": 2,
+&"cloth": 3
 })
 sprite = ExtResource("2")

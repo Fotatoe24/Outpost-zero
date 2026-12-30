@@ -1,0 +1,138 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/gear_screen.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/ui/title_bar.tscn" id="title"]
+[ext_resource type="Script" path="res://scripts/ui/color_bar.gd" id="bar"]
+[ext_resource type="Texture2D" path="res://assets/sprites/Update1_Gear/icon_weight.png" id="weight"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player_idle.png" id="player"]
+
+[sub_resource type="AtlasTexture" id="player"]
+atlas = ExtResource("player")
+region = Rect2(14, 8, 36, 56)
+
+[node name="GearScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Window" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+
+[node name="Title" parent="Panel/Window" instance=ExtResource("title")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "Gear"
+
+[node name="Margin" type="MarginContainer" parent="Panel/Window"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Layout" type="VBoxContainer" parent="Panel/Window/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Picture" type="TextureRect" parent="Panel/Window/Margin/Layout/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 224)
+layout_mode = 2
+size_flags_vertical = 4
+texture = SubResource("player")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slots" type="VBoxContainer" parent="Panel/Window/Margin/Layout/Top"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(530, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Weight" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Panel/Window/Margin/Layout/Weight"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("weight")
+expand_mode = 1
+
+[node name="WeightText" type="Label" parent="Panel/Window/Margin/Layout/Weight"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"StrongLabel"
+
+[node name="WeightBar" type="ProgressBar" parent="Panel/Window/Margin/Layout/Weight"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 12)
+layout_mode = 2
+size_flags_vertical = 4
+script = ExtResource("bar")
+
+[node name="WeightNote" type="Label" parent="Panel/Window/Margin/Layout/Weight"]
+unique_name_in_owner = true
+modulate = Color(0.878431, 0.376471, 0.352941, 1)
+layout_mode = 2
+
+[node name="BagTitle" type="Label" parent="Panel/Window/Margin/Layout"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Your other gear"
+
+[node name="Nothing" type="Label" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "None. Make some at a Workbench, chosen in its settings."
+
+[node name="Bag" type="HFlowContainer" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RepairRow" type="HBoxContainer" parent="Panel/Window/Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Repair" type="Button" parent="Panel/Window/Margin/Layout/RepairRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 40)
+layout_mode = 2
+focus_mode = 0
+text = "Repair all"
+
+[node name="RepairNote" type="Label" parent="Panel/Window/Margin/Layout/RepairRow"]
+unique_name_in_owner = true
+layout_mode = 2

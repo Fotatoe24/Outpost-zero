@@ -38,7 +38,8 @@ static func is_stopped(machine: MachineState) -> bool:
 	return not is_waiting or not _has_worked(machine)
 
 
-## Items that some machine can make or use, in display order.
+## Items that some machine can make or use, in display order. Without gear, which
+## is only made now and then.
 static func get_machine_items() -> Array[ItemDefinition]:
 	var ids: Array[StringName] = []
 	for deposit: DepositDefinition in DepositCatalog.get_all():
@@ -47,7 +48,9 @@ static func get_machine_items() -> Array[ItemDefinition]:
 		for recipe: RecipeDefinition in building.get_recipes():
 			ids.append_array(recipe.inputs.keys())
 			ids.append_array(recipe.outputs.keys())
-	return ItemCatalog.get_all().filter(func(item: ItemDefinition) -> bool: return ids.has(item.id))
+	return ItemCatalog.get_all().filter(
+		func(item: ItemDefinition) -> bool: return item.gear == null and ids.has(item.id)
+	)
 
 
 ## Amount of an item all current machines made in the last minute.

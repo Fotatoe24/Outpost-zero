@@ -7,4 +7,5 @@
 script = ExtResource("1")
 id = &"fuel"
 display_name = "Fuel"
+weight = 0.5
 icon = ExtResource("2")
