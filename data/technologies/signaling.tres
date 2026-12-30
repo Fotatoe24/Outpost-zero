@@ -13,7 +13,7 @@ place = Vector2i(0, 7)
 cost = Dictionary[StringName, int]({
 &"mechanical_component": 50,
 &"steel": 30,
-&"circuit": 30
+&"circuit": 15
 })
 seconds = 300.0
 buildings = Array[StringName]([&"beacon"])

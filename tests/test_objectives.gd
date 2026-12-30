@@ -117,9 +117,7 @@ var _actions: Dictionary[StringName, Callable] = {
 	&"upgrade_workbench": func(simulation: Simulation) -> void:
 		simulation.upgrade_building(_build(simulation, &"workbench", Vector2i(65, 65)).building.id),
 	&"convey_fuel": func(simulation: Simulation) -> void:
-		_build(simulation, &"generator", Vector2i(63, 59)).add_from_belt(&"fuel")
-		_build(simulation, &"smelter", Vector2i(61, 63)).input.add(&"iron_ore", 10)
-		_run_ticks(simulation, 310),
+		_deliver_fuel(simulation, &"generator"),
 	&"hands_free_day": func(simulation: Simulation) -> void:
 		var shelter: MachineState = _build(simulation, &"shelter", Vector2i(65, 65))
 		shelter.input.add(&"food", 10)
@@ -194,10 +192,38 @@ func _test_any_order() -> void:
 		_expect(is_right, "%s order: all done, each announced once" % ("reverse" if round_number == 0 else "random"))
 
 
+## A Workbench that makes Fuel, a conveyor and a generator that nothing needs.
+func _deliver_fuel(simulation: Simulation, generator_id: StringName) -> void:
+	var workbench: MachineState = _build(simulation, &"workbench", Vector2i(63, 59))
+	simulation.upgrade_building(workbench.building.id)
+	simulation.set_recipe(workbench, workbench.definition.other_recipes[0])
+	workbench.input.add(&"wood", 2)
+	_build(simulation, &"conveyor", Vector2i(64, 59))
+	_build(simulation, generator_id, Vector2i(65, 59))
+	_run_ticks(simulation, 130)
+
+
 func _test_limits() -> void:
 	var simulation := _create()
 	_gather(simulation, &"wood", 19)
 	_expect(not _is_done(simulation, &"gather_wood"), "19 wood isn't enough")
+	for id: StringName in [&"generator", &"advanced_generator"]:
+		var other := _create()
+		_deliver_fuel(other, id)
+		var generator: MachineState = other.machines.values().back()
+		_expect(generator.input.get_count(&"fuel") == 1 and generator.status == MachineState.Status.IDLE, "%s: has Fuel but isn't needed" % id)
+		_expect(_is_done(other, &"convey_fuel"), "%s: Fuel by conveyor counts all the same" % id)
+	var by_hand := _create()
+	by_hand.player_inventory.add(&"fuel", 5)
+	by_hand.insert_items(_build(by_hand, &"generator", Vector2i(63, 59)), &"fuel", 5)
+	_build(by_hand, &"smelter", Vector2i(61, 63)).input.add(&"iron_ore", 10)
+	_run_ticks(by_hand, 700)
+	_expect(not _is_done(by_hand, &"convey_fuel"), "Fuel by hand doesn't count, burned or not")
+	# A save in which it was delivered but never burned.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(_create().to_dictionary()))
+	saved["progress"]["counts"]["conveyed_fuel_to_generator"] = 3.0
+	var loaded := _create()
+	_expect(loaded.load_dictionary(saved) and _is_done(loaded, &"convey_fuel"), "older saves: Fuel delivered before counts")
 	simulation.free_building = false
 	simulation.player_inventory.add(&"wood", 20)
 	var workbench: MachineState = _build(simulation, &"workbench", Vector2i(65, 65))

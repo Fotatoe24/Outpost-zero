@@ -12,8 +12,8 @@ columns = 2
 place = Vector2i(0, 6)
 cost = Dictionary[StringName, int]({
 &"iron_ingot": 100,
-&"mechanical_component": 50,
-&"fuel": 50,
+&"mechanical_component": 25,
+&"fuel": 20,
 &"food": 50,
 &"clean_water": 50
 })

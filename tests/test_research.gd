@@ -24,14 +24,14 @@ const EXPECTED: Dictionary[StringName, Array] = {
 	&"warehousing": [{&"iron_ingot": 60, &"mechanical_component": 20}, 150, [&"splitters"]],
 	&"electronics": [{&"iron_ingot": 40, &"mechanical_component": 20}, 120, [&"workshop_automation"]],
 	&"metallurgy": [{&"iron_ingot": 40, &"coal": 20}, 120, [&"improved_smelting"]],
-	&"autonomous_industry": [{&"iron_ingot": 100, &"mechanical_component": 50, &"fuel": 50, &"food": 50, &"clean_water": 50}, 300, [
+	&"autonomous_industry": [{&"iron_ingot": 100, &"mechanical_component": 25, &"fuel": 20, &"food": 50, &"clean_water": 50}, 300, [
 		&"water_treatment", &"agriculture", &"forestry", &"hand_tools", &"workshop_automation", &"better_farming",
 		&"efficient_generators", &"field_gear", &"improved_drills", &"improved_smelting", &"power_poles", &"solar",
 		&"batteries", &"splitters", &"warehousing",
 	]],
 	&"fast_logistics": [{&"mechanical_component": 20, &"steel": 20}, 150, [&"splitters", &"metallurgy"]],
 	&"advanced_power": [{&"steel": 20, &"circuit": 20}, 150, [&"electronics", &"metallurgy"]],
-	&"signaling": [{&"mechanical_component": 50, &"steel": 30, &"circuit": 30}, 300, [&"autonomous_industry", &"advanced_power"]],
+	&"signaling": [{&"mechanical_component": 50, &"steel": 30, &"circuit": 15}, 300, [&"autonomous_industry", &"advanced_power"]],
 }
 
 var _failures: int = 0
@@ -100,7 +100,7 @@ func _test_objectives() -> void:
 				needed = TechnologyCatalog.find_for_building(counter.trim_prefix("built_"))
 			elif counter.begins_with("upgraded_"):
 				needed = TechnologyCatalog.find_for_upgrade(BuildingCatalog.find(counter.trim_prefix("upgraded_")).upgrades[0].id)
-			elif counter == "burned_conveyed_fuel":
+			elif counter == "conveyed_fuel_to_generator":
 				needed = TechnologyCatalog.find_for_recipe(&"make_fuel")
 			if needed != null:
 				_expect(is_researched and objective.hint.contains(needed.display_name), "%s: after research, and names %s" % [objective.id, needed.display_name])
